@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>乘法表 · Multiplication Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f2f7f5;
+    --bg-soft:#e8f2ee;
+    --card:#ffffff;
+    --card-2:#f7faf9;
+    --ink:#17332e;
+    --ink-2:#4a655f;
+    --ink-3:#7d968f;
+    --line:#d9e6e1;
+    --teal:#0e9594;
+    --teal-dark:#0a7372;
+    --teal-soft:#d9f2f1;
+    --coral:#ff6b4a;
+    --coral-soft:#ffe6df;
+    --sun:#ffb703;
+    --sun-soft:#fff0c2;
+    --sky:#3a86ff;
+    --sky-soft:#dceaff;
+    --green:#2fb457;
+    --green-soft:#d9f5e1;
+    --shadow:0 10px 30px rgba(23,51,46,.08);
+    --shadow-sm:0 4px 14px rgba(23,51,46,.07);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101c1a;
+      --bg-soft:#162623;
+      --card:#1a2c29;
+      --card-2:#203632;
+      --ink:#eef7f4;
+      --ink-2:#b9d1cb;
+      --ink-3:#87a29b;
+      --line:#2d4741;
+      --teal:#2ec4c3;
+      --teal-dark:#2ec4c3;
+      --teal-soft:#173d3c;
+      --coral:#ff8a70;
+      --coral-soft:#3d2620;
+      --sun:#ffc53d;
+      --sun-soft:#3a3014;
+      --sky:#6ea8ff;
+      --sky-soft:#1d2f4d;
+      --green:#4ed07a;
+      --green-soft:#1a3826;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --shadow-sm:0 4px 14px rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Nunito","Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  button{font-family:inherit;cursor:pointer}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 16px 56px}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    background:var(--teal);
+    color:#fff;
+    overflow:hidden;
+    position:relative;
+  }
+  @media (prefers-color-scheme: dark){ .hero{background:#0d4f4e} }
+  .hero-inner{max-width:1060px;margin:0 auto;padding:30px 16px 26px;position:relative;z-index:1}
+  .hero-nums{
+    position:absolute;inset:0;pointer-events:none;overflow:hidden;
+    font-family:"Fredoka",sans-serif;font-weight:700;color:rgba(255,255,255,.10);
+    user-select:none;
+  }
+  .hero-nums span{position:absolute;line-height:1}
+  .hero-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:18px;justify-content:space-between}
+  .hero h1{
+    font-family:"Fredoka","Noto Sans SC",sans-serif;
+    font-size:clamp(2rem,6vw,3.4rem);
+    line-height:1.08;margin:0;font-weight:700;letter-spacing:.01em;
+  }
+  .hero h1 .en{display:block;font-size:.52em;font-weight:600;opacity:.92;margin-top:6px;letter-spacing:.04em}
+  .hero p.lead{margin:12px 0 0;font-size:1.02rem;max-width:560px;opacity:.95;font-weight:600}
+  .hero p.lead .en{opacity:.85;font-weight:700}
+  .hero-badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .badge{
+    background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.35);
+    padding:6px 12px;border-radius:999px;font-size:.86rem;font-weight:800;
+  }
+  .hero-example{
+    background:#fff;color:#17332e;border-radius:18px;padding:16px 18px;min-width:230px;
+    box-shadow:0 14px 30px rgba(0,0,0,.18);transform:rotate(2deg);
+  }
+  @media (prefers-color-scheme: dark){ .hero-example{background:#eef7f4} }
+  .hero-example .eq{font-family:"Fredoka",sans-serif;font-size:2rem;font-weight:700;text-align:center;line-height:1.1}
+  .hero-example .eq b{color:#0e9594}
+  .hero-example .read{text-align:center;font-weight:800;font-size:.92rem;margin-top:6px;color:#33524c}
+  .hero-example .read-en{text-align:center;font-size:.82rem;color:#6b857f;font-weight:700}
+  .hero-dots{display:flex;flex-direction:column;gap:4px;align-items:center;margin-top:10px}
+  .hero-dots .drow{display:flex;gap:4px}
+  .hero-dots i{width:11px;height:11px;border-radius:50%;background:#ffb703;display:block}
+  .hero-dots i:nth-child(even){background:#ff6b4a}
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    position:sticky;top:0;z-index:20;background:var(--bg);
+    padding:14px 0 10px;
+  }
+  .tabs-in{
+    display:flex;gap:8px;background:var(--card);border:1.5px solid var(--line);
+    border-radius:999px;padding:5px;box-shadow:var(--shadow-sm);
+  }
+  .tab-btn{
+    flex:1;border:0;background:transparent;color:var(--ink-2);
+    border-radius:999px;padding:10px 6px;font-size:1rem;font-weight:900;line-height:1.2;
+  }
+  .tab-btn small{display:block;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+  .tab-btn[aria-selected="true"]{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){ .tab-btn[aria-selected="true"]{color:#0b2422} }
+
+  /* ---------- Mode switch (9x9 / 19x19) ---------- */
+  .mode-bar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+    background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
+    padding:12px 14px;margin-top:16px;box-shadow:var(--shadow-sm);
+  }
+  .mode-label{font-weight:900;font-size:1rem}
+  .mode-label .en{color:var(--teal);font-size:.85em;margin-left:6px}
+  .mode-switch{
+    display:flex;gap:4px;background:var(--bg-soft);border:1.5px solid var(--line);
+    border-radius:999px;padding:4px;margin-left:auto;
+  }
+  .mode-btn{
+    border:0;background:transparent;color:var(--ink-2);border-radius:999px;
+    padding:8px 18px;font-family:"Fredoka",sans-serif;font-size:1.05rem;font-weight:700;line-height:1.15;min-height:44px;
+  }
+  .mode-btn small{display:block;font-family:"Nunito",sans-serif;font-size:.66rem;font-weight:800;letter-spacing:.02em}
+  .mode-btn[aria-pressed="true"]{background:var(--coral);color:#fff;box-shadow:0 4px 12px rgba(255,107,74,.35)}
+  .mode-btn:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+  @media (max-width:560px){ .mode-switch{margin-left:0;width:100%} .mode-btn{flex:1} }
+
+  section.panel{display:none}
+  section.panel.active{display:block;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){ section.panel.active{animation:none} html{scroll-behavior:auto} }
+
+  .sec-head{margin:18px 0 6px}
+  .sec-head h2{font-family:"Fredoka","Noto Sans SC",sans-serif;font-size:1.55rem;margin:0;line-height:1.2}
+  .sec-head h2 .en{color:var(--teal);font-size:.72em;margin-left:8px}
+  .sec-head p{margin:6px 0 0;color:var(--ink-2);font-weight:600;font-size:.95rem}
+
+  /* ---------- Table ---------- */
+  .table-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .tool-btn{
+    border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:999px;padding:8px 14px;font-weight:800;font-size:.9rem;min-height:40px;
+  }
+  .tool-btn[aria-pressed="true"]{background:var(--sun-soft);border-color:var(--sun);color:var(--ink)}
+  .tool-hint{font-size:.85rem;color:var(--ink-3);font-weight:700}
+  .table-layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+  @media (max-width:820px){ .table-layout{grid-template-columns:1fr} }
+  .grid-card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow-sm);overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .mtable{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+  .mtable.big{grid-template-columns:repeat(20,minmax(31px,1fr));gap:3px}
+  .mtable.big .cell{border-radius:7px}
+  .mtable.big .cell .prod{font-size:.92rem}
+  .mtable.big .cell .fac{font-size:.52rem}
+  .mtable.big .cell.head{font-size:.95rem}
+  .cell{
+    border:0;border-radius:10px;aspect-ratio:1/1;min-height:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:"Fredoka",sans-serif;font-weight:600;line-height:1.05;
+    background:var(--card-2);color:var(--ink);padding:0;position:relative;
+    transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .cell .prod{font-size:clamp(.95rem,3.4vw,1.3rem)}
+  .cell .fac{font-size:clamp(.5rem,1.7vw,.66rem);color:var(--ink-3);font-weight:700}
+  .cell.head{background:var(--teal-soft);color:var(--teal-dark);font-size:clamp(.85rem,3vw,1.1rem);cursor:default}
+  /* 19x19 only: the 10 row/column in pale text, forming a cross that splits the grid into four parts */
+  .cell.cross{color:var(--ink-3)}
+  .cell.cross .prod{color:var(--ink-3)}
+  .cell.cross .fac{color:var(--ink-3);opacity:.7}
+  .cell.head.cross{background:var(--card-2);color:var(--ink-3)}
+  .cell.selected.cross{color:#fff}
+  @media (prefers-color-scheme: dark){ .cell.selected.cross{color:#0b2422} }
+  .cell.selected.cross .fac{color:inherit;opacity:.8}
+  .cell.corner{background:var(--sun-soft);color:var(--ink);font-size:1rem}
+  .cell.diag{box-shadow:inset 0 0 0 2px var(--sun)}
+  .cell.hl-row,.cell.hl-col{background:var(--teal-soft)}
+  .cell.selected{background:var(--teal);color:#fff;transform:scale(1.06);box-shadow:0 6px 16px rgba(14,149,148,.4);z-index:2}
+  @media (prefers-color-scheme: dark){ .cell.selected{color:#0b2422} }
+  .cell.selected .fac{color:inherit;opacity:.8}
+  .cell.hidden-answer .prod{visibility:hidden}
+  .cell.hidden-answer::after{content:"?";position:absolute;font-size:1.1rem;color:var(--ink-3)}
+  .cell.hidden-answer.revealed .prod{visibility:visible}
+  .cell.hidden-answer.revealed::after{content:""}
+  .cell:focus-visible,.tab-btn:focus-visible,.tool-btn:focus-visible,.num-btn:focus-visible,.opt-btn:focus-visible,.big-btn:focus-visible,.speak-btn:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+  .detail{
+    background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
+    padding:20px;box-shadow:var(--shadow-sm);position:sticky;top:86px;
+  }
+  @media (max-width:820px){ .detail{position:static} }
+  .detail .big-eq{font-family:"Fredoka",sans-serif;font-size:2.6rem;font-weight:700;text-align:center;line-height:1.1}
+  .detail .big-eq .ans{color:var(--coral)}
+  .detail .chant{
+    text-align:center;background:var(--sun-soft);border-radius:12px;
+    font-weight:900;font-size:1.25rem;padding:10px 8px;margin-top:12px;letter-spacing:.08em;
+  }
+  .detail .full-cn{text-align:center;font-weight:800;margin-top:10px;font-size:1rem}
+  .detail .full-en{text-align:center;color:var(--ink-2);font-weight:700;font-size:.92rem;margin-top:2px}
+  .detail .array-box{margin-top:14px;background:var(--card-2);border:1.5px dashed var(--line);border-radius:12px;padding:12px}
+  .detail .array-label{text-align:center;font-size:.8rem;font-weight:800;color:var(--ink-3);margin-bottom:8px}
+  .array{display:flex;flex-direction:column;gap:4px;align-items:center}
+  .array .arow{display:flex;gap:4px}
+  .array i{width:14px;height:14px;border-radius:50%;background:var(--teal);display:block}
+  .array i.alt{background:var(--coral)}
+  .array.small{gap:3px}
+  .array.small .arow{gap:3px}
+  .array.small i{width:8px;height:8px}
+  .detail .swap-note{text-align:center;font-size:.85rem;color:var(--ink-2);font-weight:700;margin-top:12px}
+  .speak-row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .speak-btn{
+    border:0;border-radius:999px;padding:9px 16px;font-weight:900;font-size:.9rem;min-height:42px;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .speak-btn.cn{background:var(--teal);color:#fff}
+  .speak-btn.en{background:var(--sky);color:#fff}
+  @media (prefers-color-scheme: dark){ .speak-btn.cn,.speak-btn.en{color:#0d1b29} .speak-btn.cn{color:#0b2422} }
+  .speak-btn svg{width:17px;height:17px;flex:none}
+  .speak-btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.5)}
+  .audio-note{flex-basis:100%;text-align:center;font-size:.82rem;color:var(--ink-3);font-weight:700}
+
+  /* ---------- Learn ---------- */
+  .num-picker{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  .num-btn{
+    width:52px;height:52px;border-radius:16px;border:1.5px solid var(--line);
+    background:var(--card);font-family:"Fredoka",sans-serif;font-size:1.4rem;font-weight:700;color:var(--ink);
+  }
+  .num-btn small{display:block;font-size:.6rem;font-family:"Nunito",sans-serif;font-weight:800;color:var(--ink-3);line-height:1}
+  .num-btn[aria-pressed="true"]{background:var(--coral);border-color:var(--coral);color:#fff}
+  .num-btn[aria-pressed="true"] small{color:rgba(255,255,255,.85)}
+  .chant-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .chant-card{
+    background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;
+    display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-sm);text-align:left;width:100%;color:var(--ink);
+  }
+  .chant-card .cc-eq{font-family:"Fredoka",sans-serif;font-weight:700;font-size:1.25rem;white-space:nowrap}
+  .chant-card .cc-eq b{color:var(--coral)}
+  .chant-card .cc-txt{min-width:0}
+  .chant-card .cc-chant{font-weight:900;font-size:1.05rem;letter-spacing:.05em}
+  .chant-card .cc-en{font-size:.8rem;color:var(--ink-2);font-weight:700}
+  .chant-card.playing{border-color:var(--teal);background:var(--teal-soft)}
+  .chant-card.no-audio{cursor:default}
+  .chant-card .cc-note{font-size:.72rem;color:var(--ink-3);font-weight:800}
+  .tip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px}
+  .tip{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow-sm)}
+  .tip h3{margin:0 0 6px;font-size:1.02rem}
+  .tip h3 .en{color:var(--teal);font-size:.82em}
+  .tip p{margin:0;color:var(--ink-2);font-weight:600;font-size:.92rem}
+  .tip p .en{display:block;margin-top:4px;font-size:.86rem;opacity:.85}
+
+  /* ---------- Quiz ---------- */
+  .quiz-card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-top:14px}
+  .diff-row{display:flex;gap:8px;flex-wrap:wrap}
+  .diff-btn{
+    border:1.5px solid var(--line);background:var(--card-2);color:var(--ink);
+    border-radius:14px;padding:10px 14px;font-weight:900;font-size:.95rem;text-align:left;min-height:52px;
+  }
+  .diff-btn small{display:block;font-size:.72rem;color:var(--ink-3);font-weight:800}
+  .diff-btn[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft)}
+  .big-btn{
+    border:0;border-radius:999px;background:var(--coral);color:#fff;font-weight:900;
+    font-size:1.05rem;padding:13px 30px;min-height:52px;box-shadow:0 8px 20px rgba(255,107,74,.35);
+  }
+  .big-btn.secondary{background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+  .quiz-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-weight:900}
+  .quiz-meta .score-chip{background:var(--sun-soft);border-radius:999px;padding:5px 14px;font-size:.92rem}
+  .quiz-meta .streak-chip{background:var(--coral-soft);border-radius:999px;padding:5px 14px;font-size:.92rem}
+  .progress{height:12px;background:var(--bg-soft);border-radius:999px;overflow:hidden;margin:12px 0 4px}
+  .progress i{display:block;height:100%;background:var(--teal);border-radius:999px;transition:width .3s ease;width:0}
+  .timer-track{height:8px;background:var(--bg-soft);border-radius:999px;overflow:hidden;margin-top:8px;display:none}
+  .timer-track i{display:block;height:100%;background:var(--sun);width:100%}
+  .timer-track.on{display:block}
+  .q-zone{text-align:center;padding:14px 0 6px}
+  .q-eq{font-family:"Fredoka",sans-serif;font-size:clamp(2.6rem,9vw,4rem);font-weight:700;line-height:1.1}
+  .q-eq .qm{color:var(--coral)}
+  .q-read{font-weight:800;color:var(--ink-2);margin-top:4px}
+  .q-read .en{font-size:.88em;opacity:.85}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:480px;margin:18px auto 4px}
+  .opt-btn{
+    border:2px solid var(--line);background:var(--card-2);color:var(--ink);border-radius:16px;
+    font-family:"Fredoka",sans-serif;font-size:1.6rem;font-weight:700;padding:14px 8px;min-height:64px;
+  }
+  .opt-btn:disabled{cursor:default;opacity:1}
+  .opt-btn.correct{background:var(--green-soft);border-color:var(--green);color:var(--ink)}
+  .opt-btn.wrong{background:var(--coral-soft);border-color:var(--coral);color:var(--ink)}
+  .opt-btn.dim{opacity:.45}
+  .feedback{min-height:56px;text-align:center;padding-top:10px}
+  .feedback .fb-main{font-size:1.2rem;font-weight:900}
+  .feedback .fb-main.good{color:var(--green)}
+  .feedback .fb-main.bad{color:var(--coral)}
+  .feedback .fb-sub{color:var(--ink-2);font-weight:700;font-size:.92rem}
+  .quiz-actions{text-align:center;margin-top:6px}
+  .stars{font-size:2.6rem;letter-spacing:.15em;text-align:center;line-height:1.2}
+  .stars .on{color:var(--sun)}
+  .stars .off{color:var(--line)}
+  .result-score{text-align:center;font-family:"Fredoka",sans-serif;font-size:2rem;font-weight:700}
+  .result-msg{text-align:center;font-weight:800;color:var(--ink-2);max-width:440px;margin:6px auto 0}
+  .wrong-list{max-width:440px;margin:16px auto 0;text-align:left}
+  .wrong-list h3{font-size:.95rem;margin:0 0 8px;text-align:center}
+  .wrong-list ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .wrong-list li{background:var(--card-2);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;font-size:.92rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .wrong-list li .wl-chant{color:var(--teal-dark)}
+  .hidden{display:none !important}
+  footer{margin-top:40px;text-align:center;color:var(--ink-3);font-weight:700;font-size:.85rem}
+  @media (max-width:560px){
+    .wrap{padding:0 10px 48px}
+    .grid-card{padding:8px}
+    .mtable{gap:3px}
+    .cell{border-radius:7px}
+    .hero-example{display:none}
+    .quiz-card{padding:16px}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-nums" aria-hidden="true">
+    <span style="left:4%;top:8%;font-size:3.2rem">×</span>
+    <span style="left:14%;top:58%;font-size:2.2rem">7</span>
+    <span style="right:22%;top:10%;font-size:2.6rem">9</span>
+    <span style="right:6%;top:52%;font-size:3rem">=</span>
+    <span style="left:44%;top:66%;font-size:2rem">3</span>
+    <span style="right:38%;top:6%;font-size:1.8rem">5</span>
+  </div>
+  <div class="hero-inner">
+    <div class="hero-top">
+      <div>
+        <h1>乘法小达人<span class="en">Multiplication Master</span></h1>
+        <p class="lead">点一点、念一念、玩一玩，九九乘法表轻松记住！<br><span class="en">Tap it, say it, play it — mastering the times table is fun!</span></p>
+        <div class="hero-badges">
+          <span class="badge">九九乘法表 · 9×9 Table</span>
+          <span class="badge">中文口诀 + English</span>
+          <span class="badge">小测验 · Quiz</span>
+        </div>
+      </div>
+      <div class="hero-example" aria-hidden="true">
+        <div class="eq">3 × 4 = <b>12</b></div>
+        <div class="hero-dots">
+          <div class="drow"><i></i><i></i><i></i><i></i></div>
+          <div class="drow"><i></i><i></i><i></i><i></i></div>
+          <div class="drow"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="read">三四十二</div>
+        <div class="read-en">Three fours are twelve</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="mode-bar">
+    <span class="mode-label">📐 表格大小 <span class="en">Table Size</span></span>
+    <div class="mode-switch" role="group" aria-label="表格大小 / Table size">
+      <button type="button" class="mode-btn" data-mode="9" aria-pressed="true">9 × 9<small>九九表 · Classic</small></button>
+      <button type="button" class="mode-btn" data-mode="19" aria-pressed="false">19 × 19<small>扩展版 · Extended</small></button>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="学习模式 / Modes">
+    <div class="tabs-in" role="tablist">
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="table">乘法表<small>Times Table</small></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="learn">背口诀<small>Learn the Chants</small></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="quiz">小测验<small>Quiz Time</small></button>
+    </div>
+  </nav>
+
+  <!-- ============ TABLE ============ -->
+  <section class="panel active" id="panel-table" role="tabpanel">
+    <div class="sec-head">
+      <h2>互动乘法表 <span class="en">Interactive Times Table</span></h2>
+      <p>点任意一个格子，看看它的口诀和图示。同一行、同一列会亮起来哦！<br>Tap any square to see its chant and picture. Its row and column will light up!</p>
+    </div>
+    <div class="table-tools">
+      <button class="tool-btn" id="hideToggle" aria-pressed="false">🙈 藏起答案 · Hide Answers</button>
+      <span class="tool-hint">藏起答案后，先自己想一想，再点格子看对不对。Hide the answers, think first, then tap to check!</span>
+    </div>
+    <div class="table-layout">
+      <div class="grid-card">
+        <div class="mtable" id="mtable" role="grid" aria-label="乘法表"></div>
+      </div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ============ LEARN ============ -->
+  <section class="panel" id="panel-learn" role="tabpanel">
+    <div class="sec-head">
+      <h2>跟着念口诀 <span class="en">Chant Along</span></h2>
+      <p>选一个数字，一句一句念出声。点任意一句，还可以听发音！<br>Pick a number and chant out loud, line by line. Tap a line to hear it!</p>
+    </div>
+    <div class="num-picker" id="numPicker" aria-label="选择数字 / Choose a number"></div>
+    <div class="chant-list" id="chantList"></div>
+
+    <div class="sec-head" style="margin-top:34px">
+      <h2>记忆小窍门 <span class="en">Memory Tricks</span></h2>
+    </div>
+    <div class="tip-grid">
+      <div class="tip">
+        <h3>🖐️ 9 的手指法 <span class="en">The 9 Fingers Trick</span></h3>
+        <p>伸出十根手指，算 9×4 就弯下第 4 根：左边 3 根、右边 6 根，答案就是 36！<span class="en">Hold up ten fingers. For 9×4, bend the 4th finger: 3 fingers on the left, 6 on the right — the answer is 36!</span></p>
+      </div>
+      <div class="tip">
+        <h3>🔁 交换律 <span class="en">Swap It!</span></h3>
+        <p>3×4 和 4×3 答案一样！记住一半，另一半自然就会了。<span class="en">3×4 and 4×3 give the same answer. Learn one, and you get the other one free!</span></p>
+      </div>
+      <div class="tip">
+        <h3>🪜 5 的规律 <span class="en">Count by Fives</span></h3>
+        <p>5 的答案个位总是 5、0、5、0……像跳格子一样：5、10、15、20！<span class="en">Answers for 5 always end in 5, 0, 5, 0… Hop along: 5, 10, 15, 20!</span></p>
+      </div>
+      <div class="tip">
+        <h3>🎵 唱出来 <span class="en">Sing It</span></h3>
+        <p>口诀要大声念，边念边拍手。听得越多、说得越多，记得越牢！<span class="en">Say the chants out loud and clap along. The more you hear and say them, the better you remember!</span></p>
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-top:34px">
+      <h2>跟着唱 · Sing Along</h2>
+      <p>Numberblocks 乘法表系列（播放列表 Numberblocks Times Tables from 1-10），1 到 10 的表各一首歌，句式和本站英文口诀一样（Three fours are twelve）。第一张是 1 到 10 的歌连起来一口气播完的连播版。点开在 YouTube 上免费看——视频是 BBC 版权内容，本站只放链接，不存音频。</p>
+    </div>
+    <div class="tip-grid">
+      <div class="tip">
+        <h3>🎬 1–10 连播 <span class="en">Times Tables Songs 1–10</span></h3>
+        <p>1 到 10 的乘法歌连起来，一口气播完。<span class="en">All the times tables songs from 1 to 10 in one video.</span><br><a href="https://www.youtube.com/watch?v=JxvX-bytrUU" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>1 的表 <span class="en">Fun Times One</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=0wrG2g2RnLQ" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>2 的表 <span class="en">Two Times Shoe Shop</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=MYVeEh4ncuE" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>3 的表 <span class="en">Circus of Threes</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=O7ksWrvSn5k" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>4 的表 <span class="en">Four On The Floor</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=L8pXlMXbLBo" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>5 的表 <span class="en">Sky High Fives</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=jEC-xeM4gio" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>6 的表 <span class="en">Remix the Sixes</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=MT_byjHRC78" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>7 的表 <span class="en">Sail the Seven Seas</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=mkyI5Aww1GQ" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>8 的表 <span class="en">Super Eights Assemble</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=kC5C1mx7pto" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>9 的表 <span class="en">Nine's Time to Shine</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=qbjaIN2xrx4" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+      <div class="tip">
+        <h3>10 的表 <span class="en">Heroes with Zeroes</span></h3>
+        <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=mtcTEOWcPTA" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="panel" id="panel-quiz" role="tabpanel">
+    <div class="sec-head">
+      <h2>乘法小测验 <span class="en">Quiz Time</span></h2>
+      <p>一共 10 道题，看看你能拿几颗星星！<br>10 questions — how many stars can you earn?</p>
+    </div>
+
+    <!-- setup -->
+    <div class="quiz-card" id="quizSetup">
+      <p style="margin:0 0 10px;font-weight:900">选难度 · Choose your level</p>
+      <div class="diff-row" id="diffRow">
+        <button class="diff-btn" data-diff="easy" aria-pressed="true">⭐ 简单 Easy<small id="diffNoteEasy">1 – 5 的乘法 · Tables 1–5</small></button>
+        <button class="diff-btn" data-diff="medium" aria-pressed="false">⭐⭐ 中等 Medium<small id="diffNoteMedium">1 – 9 的乘法 · Tables 1–9</small></button>
+        <button class="diff-btn" data-diff="hard" aria-pressed="false">⭐⭐⭐ 挑战 Challenge<small id="diffNoteHard">1 – 9 + 计时 · Tables 1–9, timed!</small></button>
+      </div>
+      <div style="text-align:center;margin-top:20px">
+        <button class="big-btn" id="startQuiz">开始测验 · Start Quiz</button>
+      </div>
+    </div>
+
+    <!-- playing -->
+    <div class="quiz-card hidden" id="quizPlay">
+      <div class="quiz-meta">
+        <span id="qCount">第 1 / 10 题 · Q 1 of 10</span>
+        <span>
+          <span class="score-chip">得分 Score: <span id="qScore">0</span></span>
+          <span class="streak-chip" id="qStreakChip">🔥 连对 Streak: <span id="qStreak">0</span></span>
+        </span>
+      </div>
+      <div class="progress"><i id="qProgress"></i></div>
+      <div class="timer-track" id="timerTrack"><i id="timerBar"></i></div>
+      <div class="q-zone">
+        <div class="q-eq" id="qEq">3 × 4 = <span class="qm">?</span></div>
+        <div class="q-read" id="qRead"></div>
+      </div>
+      <div class="opts" id="qOpts"></div>
+      <div class="feedback" id="qFeedback" aria-live="polite"></div>
+      <div class="quiz-actions">
+        <button class="big-btn hidden" id="nextBtn">下一题 · Next</button>
+      </div>
+    </div>
+
+    <!-- result -->
+    <div class="quiz-card hidden" id="quizResult">
+      <div class="stars" id="resultStars"></div>
+      <div class="result-score" id="resultScore"></div>
+      <p class="result-msg" id="resultMsg"></p>
+      <div class="wrong-list hidden" id="wrongList">
+        <h3>再练一练这些题 · Practise these again</h3>
+        <ul id="wrongUl"></ul>
+      </div>
+      <div style="text-align:center;margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="big-btn" id="againBtn">再来一次 · Play Again</button>
+        <button class="big-btn secondary" id="backTableBtn">回乘法表 · Back to Table</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>每天练 5 分钟，乘法变高手！· Practise 5 minutes a day and become a multiplication master!</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- number words ---------- */
+  var CN_DIGIT = ["零","一","二","三","四","五","六","七","八","九"];
+  var EN_SMALL = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+  var EN_TENS = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+
+  function cnNum(n){
+    if(n < 10) return CN_DIGIT[n];
+    if(n === 10) return "十";
+    if(n < 20) return "十" + CN_DIGIT[n - 10];
+    if(n < 100){
+      var t = Math.floor(n / 10), r = n % 10;
+      return CN_DIGIT[t] + "十" + (r ? CN_DIGIT[r] : "");
+    }
+    var h = Math.floor(n / 100), rem = n % 100;
+    var s = CN_DIGIT[h] + "百";
+    if(rem === 0) return s;
+    if(rem < 10) return s + "零" + CN_DIGIT[rem];
+    if(rem < 20) return s + "一" + cnNum(rem);
+    return s + cnNum(rem);
+  }
+  function enNum(n){
+    if(n < 20) return EN_SMALL[n];
+    if(n < 100){
+      var t = Math.floor(n / 10), r = n % 10;
+      return EN_TENS[t] + (r ? "-" + EN_SMALL[r] : "");
+    }
+    var h = Math.floor(n / 100), rem = n % 100;
+    return EN_SMALL[h] + " hundred" + (rem ? " " + enNum(rem) : "");
+  }
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  /* Traditional short chant, e.g. 三四十二 / 二三得六 */
+  function chant(a, b){
+    var p = a * b, head = CN_DIGIT[a] + CN_DIGIT[b];
+    if(p < 10) return head + "得" + CN_DIGIT[p];
+    if(p === 10) return head + "一十";
+    return head + cnNum(p);
+  }
+  function fullCN(a, b){
+    return cnNum(a) + "乘" + cnNum(b) + "等于" + cnNum(a * b);
+  }
+  var EN_PLURAL = {one:"ones", two:"twos", three:"threes", four:"fours", five:"fives", six:"sixes", seven:"sevens", eight:"eights", nine:"nines",
+    ten:"tens", eleven:"elevens", twelve:"twelves", thirteen:"thirteens", fourteen:"fourteens", fifteen:"fifteens", sixteen:"sixteens", seventeen:"seventeens", eighteen:"eighteens", nineteen:"nineteens"};
+  /* Display chant: traditional short form inside 9x9; combos involving
+     10-19 have no traditional short chant, so use the full sentence. */
+  function chantText(a, b){
+    if(a <= 9 && b <= 9) return chant(a, b);
+    return fullCN(a, b);
+  }
+  /* Pre-recorded chant and English audio covers every combo up to 19x19.
+     The Chinese full-sentence recording only exists within 9x9; for combos
+     involving 10-19 the chant text IS the full sentence, so the detail page
+     plays the chant file instead of a separate full file. */
+  function hasAudio(a, b){ return true; }
+  function hasFullCN(a, b){ return a <= 9 && b <= 9; }
+  /* Short chant form, e.g. "Three fours are twelve" (singular: "One four is four") */
+  function fullEN(a, b){
+    if(a === 1) return cap(enNum(a)) + " " + enNum(b) + " is " + enNum(a * b);
+    return cap(enNum(a)) + " " + EN_PLURAL[enNum(b)] + " are " + enNum(a * b);
+  }
+  function questionEN(a, b){
+    if(a === 1) return cap(enNum(a)) + " " + enNum(b) + " is ?";
+    return cap(enNum(a)) + " " + EN_PLURAL[enNum(b)] + " are ?";
+  }
+
+  /* ---------- speech ---------- */
+  /* Both languages ship as pre-recorded audio files. The read-aloud text is
+     fixed, and device speechSynthesis is unreliable here: many phones and
+     tablets have no matching voice installed (or block it in an in-app
+     webview), so the utterance plays silence. One recording plays at a time. */
+  var cnAudio = null;
+  function playAudio(file, onEnded){
+    try{
+      if(cnAudio){ cnAudio.pause(); cnAudio.onended = null; }
+      cnAudio = new Audio("https://pub-a886d783a3d846509b925a6f46147540.r2.dev/" + file);
+      if(onEnded) cnAudio.onended = onEnded;
+      var p = cnAudio.play();
+      if(p && p.catch) p.catch(function(){ if(onEnded) onEnded(); });
+    }catch(e){ if(onEnded) onEnded(); }
+  }
+  function playCN(kind, a, b, onEnded){
+    playAudio(kind + "-" + a + "-" + b + ".mp3", onEnded);
+  }
+  function playEN(a, b, onEnded){
+    playAudio("en-" + a + "-" + b + ".mp3", onEnded);
+  }
+  var SPEAK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+
+  /* ---------- tabs ---------- */
+  var tabBtns = document.querySelectorAll(".tab-btn");
+  function showTab(name){
+    tabBtns.forEach(function(b){ b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
+    document.querySelectorAll("section.panel").forEach(function(p){ p.classList.toggle("active", p.id === "panel-" + name); });
+    window.scrollTo({top: 0, behavior: "smooth"});
+  }
+  tabBtns.forEach(function(b){ b.addEventListener("click", function(){ showTab(b.dataset.tab); }); });
+
+  /* ---------- mode (9x9 / 19x19) ---------- */
+  var maxN = 9;
+
+  /* ---------- interactive table ---------- */
+  var mtable = document.getElementById("mtable");
+  var detail = document.getElementById("detail");
+  var hideAnswers = false;
+  var selA = 3, selB = 4;
+  var cells = {}; // "a,b" -> element
+
+  function buildTable(){
+    cells = {};
+    mtable.classList.toggle("big", maxN > 9);
+    var html = "";
+    var big = maxN > 9; // cross divider on the 10 row/column only in 19x19 mode
+    html += '<div class="cell head corner" aria-hidden="true">×</div>';
+    for(var c = 1; c <= maxN; c++) html += '<div class="cell head' + (big && c === 10 ? " cross" : "") + '" aria-hidden="true">' + c + '</div>';
+    for(var a = 1; a <= maxN; a++){
+      html += '<div class="cell head' + (big && a === 10 ? " cross" : "") + '" aria-hidden="true">' + a + '</div>';
+      for(var b = 1; b <= maxN; b++){
+        html += '<button type="button" class="cell' + (a === b ? " diag" : "") + (big && (a === 10 || b === 10) ? " cross" : "") + (hideAnswers ? " hidden-answer" : "") + '" data-a="' + a + '" data-b="' + b + '" role="gridcell" aria-label="' + a + ' 乘 ' + b + ' 等于 ' + (a*b) + '，' + fullEN(a,b) + '">'
+          + '<span class="prod">' + (a*b) + '</span>'
+          + '<span class="fac">' + a + '×' + b + '</span>'
+          + '</button>';
+      }
+    }
+    mtable.innerHTML = html;
+    mtable.querySelectorAll(".cell[data-a]").forEach(function(el){
+      cells[el.dataset.a + "," + el.dataset.b] = el;
+      el.addEventListener("click", function(){
+        var a = +el.dataset.a, b = +el.dataset.b;
+        if(hideAnswers && !el.classList.contains("revealed")){
+          el.classList.add("revealed");
+        }
+        selectCell(a, b);
+      });
+      el.addEventListener("mouseenter", function(){ highlight(+el.dataset.a, +el.dataset.b, true); });
+      el.addEventListener("mouseleave", function(){ highlight(selA, selB, true); });
+    });
+  }
+
+  function highlight(a, b, on){
+    Object.keys(cells).forEach(function(k){
+      var parts = k.split(","), x = +parts[0], y = +parts[1];
+      cells[k].classList.toggle("hl-row", on && x === a && y !== b);
+      cells[k].classList.toggle("hl-col", on && y === b && x !== a);
+    });
+  }
+
+  function renderDetail(a, b){
+    var p = a * b;
+    /* The full-cn sentence line stays hidden for 10-19 combos: there the
+       chant line already shows the same full sentence, so showing both
+       would repeat it. Audio is available for every combo. */
+    var showFullCN = hasFullCN(a, b);
+    var dots = "";
+    for(var r = 0; r < a; r++){
+      dots += '<div class="arow">';
+      for(var c = 0; c < b; c++) dots += '<i class="' + (r % 2 ? "alt" : "") + '"></i>';
+      dots += '</div>';
+    }
+    var swap = (a !== b)
+      ? '<div class="swap-note">🔁 ' + b + ' × ' + a + ' 也是 ' + p + '！交换位置，答案不变。<br>' + b + ' × ' + a + ' is also ' + p + ' — swapping changes nothing!</div>'
+      : '<div class="swap-note">⭐ ' + a + ' × ' + a + ' 是平方数！<br>' + a + ' × ' + a + ' is a square number!</div>';
+    detail.innerHTML =
+      '<div class="big-eq">' + a + ' × ' + b + ' = <span class="ans">' + p + '</span></div>'
+      + '<div class="chant">' + chantText(a, b) + '</div>'
+      + (showFullCN ? '<div class="full-cn">' + fullCN(a, b) + '</div>' : '')
+      + '<div class="full-en">' + fullEN(a, b) + '</div>'
+      + '<div class="array-box"><div class="array-label">' + a + ' 排，每排 ' + b + ' 个，一共 ' + p + ' 个 · ' + a + ' rows of ' + b + ' = ' + p + '</div>'
+      + '<div class="array' + (Math.max(a, b) > 12 ? ' small' : '') + '">' + dots + '</div></div>'
+      + swap
+      + '<div class="speak-row">'
+      + '<button type="button" class="speak-btn cn" id="spCN">' + SPEAK_ICON + ' 听中文</button>'
+      + '<button type="button" class="speak-btn en" id="spEN">' + SPEAK_ICON + ' Hear English</button>'
+      + '</div>';
+    /* 1-9 plays the full-sentence recording; 10-19 plays the chant
+       recording, whose text is the same full sentence. */
+    document.getElementById("spCN").addEventListener("click", function(){ playCN(showFullCN ? "full" : "chant", a, b); });
+    document.getElementById("spEN").addEventListener("click", function(){ playEN(a, b); });
+  }
+
+  function selectCell(a, b){
+    selA = a; selB = b;
+    Object.keys(cells).forEach(function(k){ cells[k].classList.toggle("selected", k === a + "," + b); });
+    highlight(a, b, true);
+    renderDetail(a, b);
+  }
+
+  buildTable();
+  selectCell(3, 4);
+
+  var hideToggle = document.getElementById("hideToggle");
+  hideToggle.addEventListener("click", function(){
+    hideAnswers = !hideAnswers;
+    hideToggle.setAttribute("aria-pressed", hideAnswers ? "true" : "false");
+    hideToggle.textContent = hideAnswers ? "👀 显示答案 · Show Answers" : "🙈 藏起答案 · Hide Answers";
+    Object.keys(cells).forEach(function(k){
+      cells[k].classList.toggle("hidden-answer", hideAnswers);
+      cells[k].classList.remove("revealed");
+    });
+  });
+
+  /* ---------- learn / chants ---------- */
+  var picker = document.getElementById("numPicker");
+  var chantList = document.getElementById("chantList");
+  var learnN = 7;
+  function buildPicker(){
+    picker.innerHTML = "";
+    for(var n = 1; n <= maxN; n++){
+      (function(n){
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "num-btn";
+        btn.setAttribute("aria-pressed", n === learnN ? "true" : "false");
+        btn.innerHTML = n + "<small>" + cnNum(n) + "</small>";
+        btn.setAttribute("aria-label", n + " 的乘法 · Table of " + n);
+        btn.addEventListener("click", function(){
+          learnN = n;
+          picker.querySelectorAll(".num-btn").forEach(function(x){ x.setAttribute("aria-pressed", "false"); });
+          btn.setAttribute("aria-pressed", "true");
+          renderChants();
+        });
+        picker.appendChild(btn);
+      })(n);
+    }
+  }
+  function renderChants(){
+    chantList.innerHTML = "";
+    for(var b = 1; b <= maxN; b++){
+      (function(b){
+        var a = learnN, p = a * b;
+        var audio = hasAudio(a, b);
+        var card = document.createElement(audio ? "button" : "div");
+        if(audio) card.type = "button";
+        card.className = "chant-card" + (audio ? "" : " no-audio");
+        card.setAttribute("aria-label", fullCN(a,b) + "，" + fullEN(a,b) + (audio ? "。点按听发音 Tap to listen" : ""));
+        card.innerHTML = '<span class="cc-eq">' + a + '×' + b + '=<b>' + p + '</b></span>'
+          + '<span class="cc-txt"><span class="cc-chant">' + chantText(a,b) + '</span><br>'
+          + '<span class="cc-en">' + fullEN(a,b) + '</span>'
+          + (audio ? '' : '<br><span class="cc-note">🔇 录音待补 · Audio coming soon</span>')
+          + '</span>';
+        if(audio){
+          card.addEventListener("click", function(){
+            chantList.querySelectorAll(".chant-card").forEach(function(x){ x.classList.remove("playing"); });
+            card.classList.add("playing");
+            playCN("chant", a, b, function(){ card.classList.remove("playing"); });
+            setTimeout(function(){ card.classList.remove("playing"); }, 4000);
+          });
+        }
+        chantList.appendChild(card);
+      })(b);
+    }
+  }
+  buildPicker();
+  renderChants();
+
+  /* ---------- quiz ---------- */
+  var TOTAL = 10, TIME_PER_Q = 15;
+  var difficulty = "easy";
+  var quiz = null; // {list, idx, score, streak, best, wrongs, locked, timerId, timeLeft}
+  var setupEl = document.getElementById("quizSetup"),
+      playEl = document.getElementById("quizPlay"),
+      resultEl = document.getElementById("quizResult");
+
+  document.getElementById("diffRow").querySelectorAll(".diff-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      difficulty = b.dataset.diff;
+      document.querySelectorAll(".diff-btn").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    });
+  });
+
+  function randInt(lo, hi){ return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+  function shuffle(arr){
+    for(var i = arr.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function makeQuestions(){
+    var maxF = difficulty === "easy" ? (maxN > 9 ? 9 : 5) : maxN;
+    var seen = {}, list = [], guard = 0;
+    while(list.length < TOTAL && guard++ < 500){
+      var a = randInt(2, maxF), b = randInt(1, maxF);
+      if(Math.random() < 0.15) a = randInt(1, maxF);
+      var key = Math.min(a,b) + "x" + Math.max(a,b);
+      if(seen[key]) continue;
+      seen[key] = true;
+      var p = a * b;
+      var opts = { };
+      opts[p] = true;
+      var tries = 0;
+      while(Object.keys(opts).length < 4 && tries++ < 60){
+        var d = [p + a, p - a, p + b, p - b, p + 1, p - 1, p + 10, p - 10, (a+1)*b, a*(b+1)][randInt(0,9)];
+        if(d > 0 && d !== p) opts[d] = true;
+      }
+      var arr = shuffle(Object.keys(opts).map(Number));
+      list.push({a:a, b:b, p:p, opts:arr});
+    }
+    return list;
+  }
+
+  var PRAISE = [
+    ["太棒了！","Amazing!"], ["答对啦！","You got it!"], ["好厉害！","Brilliant!"],
+    ["完全正确！","Exactly right!"], ["你真聪明！","Super smart!"]
+  ];
+
+  function stopTimer(){
+    if(quiz && quiz.timerId){ clearInterval(quiz.timerId); quiz.timerId = null; }
+  }
+  function startTimer(){
+    stopTimer();
+    var track = document.getElementById("timerTrack"), bar = document.getElementById("timerBar");
+    if(difficulty !== "hard"){ track.classList.remove("on"); return; }
+    track.classList.add("on");
+    quiz.timeLeft = TIME_PER_Q;
+    bar.style.width = "100%";
+    quiz.timerId = setInterval(function(){
+      quiz.timeLeft -= 0.1;
+      bar.style.width = Math.max(0, quiz.timeLeft / TIME_PER_Q * 100) + "%";
+      if(quiz.timeLeft <= 0){ stopTimer(); timeOut(); }
+    }, 100);
+  }
+
+  function showQuestion(){
+    var q = quiz.list[quiz.idx];
+    quiz.locked = false;
+    document.getElementById("qCount").textContent = "第 " + (quiz.idx+1) + " / " + TOTAL + " 题 · Q " + (quiz.idx+1) + " of " + TOTAL;
+    document.getElementById("qScore").textContent = quiz.score;
+    document.getElementById("qStreak").textContent = quiz.streak;
+    document.getElementById("qProgress").style.width = (quiz.idx / TOTAL * 100) + "%";
+    document.getElementById("qEq").innerHTML = q.a + " × " + q.b + ' = <span class="qm">?</span>';
+    document.getElementById("qRead").innerHTML = cnNum(q.a) + "乘" + cnNum(q.b) + "等于几？ <span class=\"en\">· " + questionEN(q.a, q.b) + "</span>";
+    document.getElementById("qFeedback").innerHTML = "";
+    document.getElementById("nextBtn").classList.add("hidden");
+    var optsEl = document.getElementById("qOpts");
+    optsEl.innerHTML = "";
+    q.opts.forEach(function(v){
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "opt-btn"; btn.textContent = v;
+      btn.addEventListener("click", function(){ answer(v, btn); });
+      optsEl.appendChild(btn);
+    });
+    startTimer();
+  }
+
+  function lockOptions(chosenVal){
+    var q = quiz.list[quiz.idx];
+    document.querySelectorAll("#qOpts .opt-btn").forEach(function(b){
+      var v = +b.textContent;
+      b.disabled = true;
+      if(v === q.p) b.classList.add("correct");
+      else if(v === chosenVal) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+    var nb = document.getElementById("nextBtn");
+    nb.textContent = quiz.idx === TOTAL - 1 ? "看结果 · See Results" : "下一题 · Next";
+    nb.classList.remove("hidden");
+  }
+
+  function answer(v, btn){
+    if(!quiz || quiz.locked) return;
+    quiz.locked = true; stopTimer();
+    var q = quiz.list[quiz.idx];
+    var fb = document.getElementById("qFeedback");
+    if(v === q.p){
+      quiz.score++; quiz.streak++;
+      quiz.best = Math.max(quiz.best, quiz.streak);
+      var pr = PRAISE[randInt(0, PRAISE.length - 1)];
+      fb.innerHTML = '<div class="fb-main good">🎉 ' + pr[0] + ' ' + pr[1] + '</div>'
+        + '<div class="fb-sub">' + q.a + ' × ' + q.b + ' = ' + q.p + ' · ' + chantText(q.a,q.b) + ' · ' + fullEN(q.a,q.b) + '</div>';
+      if(hasAudio(q.a, q.b)) playCN("chant", q.a, q.b);
+    } else {
+      quiz.streak = 0;
+      quiz.wrongs.push(q);
+      fb.innerHTML = '<div class="fb-main bad">就差一点！Not quite!</div>'
+        + '<div class="fb-sub">' + q.a + ' × ' + q.b + ' = ' + q.p + ' · ' + chantText(q.a,q.b) + ' · ' + fullEN(q.a,q.b) + '，记住它！</div>';
+    }
+    document.getElementById("qScore").textContent = quiz.score;
+    document.getElementById("qStreak").textContent = quiz.streak;
+    lockOptions(v);
+  }
+
+  function timeOut(){
+    if(!quiz || quiz.locked) return;
+    quiz.locked = true;
+    var q = quiz.list[quiz.idx];
+    quiz.streak = 0;
+    quiz.wrongs.push(q);
+    document.getElementById("qStreak").textContent = 0;
+    document.getElementById("qFeedback").innerHTML = '<div class="fb-main bad">⏰ 时间到！Time\'s up!</div>'
+      + '<div class="fb-sub">' + q.a + ' × ' + q.b + ' = ' + q.p + ' · ' + chantText(q.a,q.b) + ' · ' + fullEN(q.a,q.b) + '</div>';
+    lockOptions(null);
+  }
+
+  function showResult(){
+    stopTimer();
+    playEl.classList.add("hidden");
+    resultEl.classList.remove("hidden");
+    var s = quiz.score;
+    var starCount = s >= 9 ? 3 : (s >= 7 ? 2 : (s >= 4 ? 1 : 0));
+    var starsHtml = "";
+    for(var i = 0; i < 3; i++) starsHtml += '<span class="' + (i < starCount ? "on" : "off") + '">★</span>';
+    document.getElementById("resultStars").innerHTML = starsHtml;
+    document.getElementById("resultScore").textContent = s + " / " + TOTAL + " 分 · points";
+    var msg;
+    if(s === 10) msg = "满分！你就是乘法小达人！🏆 Perfect score — you are a Multiplication Master!";
+    else if(s >= 7) msg = "非常出色！再练一练错题就满分啦！Great job! Practise the missed ones and you'll ace it!";
+    else if(s >= 4) msg = "不错的开始！回乘法表多念几遍口诀，再来挑战！Good start! Chant the table a few more times and try again!";
+    else msg = "没关系，学习就是一步一步来。先去背口诀区念一念，再回来玩！That's okay — learning takes steps. Visit the chants first, then come back!";
+    if(quiz.best >= 5) msg += " 最高连对 " + quiz.best + " 题！Best streak: " + quiz.best + "!";
+    document.getElementById("resultMsg").textContent = msg;
+    var wl = document.getElementById("wrongList"), ul = document.getElementById("wrongUl");
+    if(quiz.wrongs.length){
+      wl.classList.remove("hidden");
+      ul.innerHTML = "";
+      quiz.wrongs.forEach(function(q){
+        var li = document.createElement("li");
+        li.innerHTML = "<span>" + q.a + " × " + q.b + " = " + q.p + "</span><span class='wl-chant'>" + chantText(q.a,q.b) + "</span>";
+        ul.appendChild(li);
+      });
+    } else {
+      wl.classList.add("hidden");
+    }
+  }
+
+  document.getElementById("startQuiz").addEventListener("click", function(){
+    quiz = { list: makeQuestions(), idx: 0, score: 0, streak: 0, best: 0, wrongs: [], locked: false, timerId: null, timeLeft: 0 };
+    setupEl.classList.add("hidden");
+    resultEl.classList.add("hidden");
+    playEl.classList.remove("hidden");
+    showQuestion();
+  });
+  document.getElementById("nextBtn").addEventListener("click", function(){
+    if(!quiz) return;
+    quiz.idx++;
+    if(quiz.idx >= TOTAL){
+      document.getElementById("qProgress").style.width = "100%";
+      showResult();
+    } else showQuestion();
+  });
+  document.getElementById("againBtn").addEventListener("click", function(){
+    resultEl.classList.add("hidden");
+    setupEl.classList.remove("hidden");
+  });
+  document.getElementById("backTableBtn").addEventListener("click", function(){
+    resultEl.classList.add("hidden");
+    setupEl.classList.remove("hidden");
+    showTab("table");
+  });
+
+  /* ---------- mode switch wiring ---------- */
+  function updateDiffLabels(){
+    if(maxN > 9){
+      document.getElementById("diffNoteEasy").textContent = "1 – 9 的乘法 · Tables 1–9";
+      document.getElementById("diffNoteMedium").textContent = "1 – 19 的乘法 · Tables 1–19";
+      document.getElementById("diffNoteHard").textContent = "1 – 19 + 计时 · Tables 1–19, timed!";
+    } else {
+      document.getElementById("diffNoteEasy").textContent = "1 – 5 的乘法 · Tables 1–5";
+      document.getElementById("diffNoteMedium").textContent = "1 – 9 的乘法 · Tables 1–9";
+      document.getElementById("diffNoteHard").textContent = "1 – 9 + 计时 · Tables 1–9, timed!";
+    }
+  }
+  function setMode(n){
+    if(n === maxN) return;
+    maxN = n;
+    document.querySelectorAll(".mode-btn").forEach(function(b){ b.setAttribute("aria-pressed", +b.dataset.mode === n ? "true" : "false"); });
+    buildTable();
+    selectCell(selA, selB);
+    buildPicker();
+    renderChants();
+    updateDiffLabels();
+    stopTimer();
+    quiz = null;
+    playEl.classList.add("hidden");
+    resultEl.classList.add("hidden");
+    setupEl.classList.remove("hidden");
+  }
+  document.querySelectorAll(".mode-btn").forEach(function(b){
+    b.addEventListener("click", function(){ setMode(+b.dataset.mode); });
+  });
+})();
+</script>
+</body>
+</html>
