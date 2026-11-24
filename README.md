@@ -59,7 +59,7 @@
 - Cloudflare Pages 项目：`multiplication-master`
 - 生产地址：https://multiplication-master.pages.dev/
 - Cloudflare 账户：Suphy888，账户 ID `48815845641a41abfcd9560a8f78c3f7`
-- Git 集成：推到 `main` 分支自动部署。构建设置：无构建命令，输出目录为仓库根目录（`index.html` 所在目录）。
+- Git 集成：已接通（仓库 `suphy888/multiplication-master`，生产分支 `main`）；推到 `main` 分支自动部署。构建设置：无构建命令，输出目录为仓库根目录（`index.html` 所在目录）。
 - R2 桶 `multiplication-master-audio` 与仓库分离，网站只引用其公开地址。
 - 注意：muse.ai 上另有一个公开链接（artifact 分享），仍是最初的旧版本；只有用户明确要求时才重新分享，不要主动提议公开/重发。
 
@@ -77,4 +77,4 @@
 - 2026-11-23：定下“音频放 R2、代码走 git、网站放 Cloudflare Pages”；243 个 1–9 音频上传 R2 并核对；英文读法改成短版口诀式并重录。
 - 2026-11-24：加 Numberblocks“跟着唱 · Sing Along”；加 9×9 / 19×19 切换；加十字线；补齐 10–19 录音 560 条并全部点亮上线。
 - 2026-11-24：Sing Along 换成 Numberblocks 系列 10 个视频 + 1–10 连播，撤掉旧合集与 CBeebies 数数歌。
-- 2026-11-24：代码入 GitHub，Pages 接 GitHub 自动部署。
+- 2026-11-24：代码入 GitHub，私有仓库 `suphy888/multiplication-master`，提交 `5b7b1b5` 已在 `main`；同日 Pages 接通 GitHub 自动部署（生产分支 `main`），推 main 即自动部署。
