@@ -327,6 +327,20 @@
   .wrong-list ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
   .wrong-list li{background:var(--card-2);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;font-size:.92rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .wrong-list li .wl-chant{color:var(--teal-dark)}
+
+  /* ---------- 3D chip towers ---------- */
+  .tower-layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+  @media (max-width:820px){ .tower-layout{grid-template-columns:1fr} }
+  .tower-card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow-sm)}
+  #towerWrap{position:relative;height:clamp(340px,58vh,540px);border-radius:14px;overflow:hidden;background:var(--bg-soft);touch-action:none}
+  #towerWrap canvas{display:block;width:100%;height:100%}
+  .tower-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:800;color:var(--ink-2)}
+  .tower-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .tower-legend{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:800;font-size:.85rem;color:var(--ink-2);flex-wrap:wrap}
+  .legend-bar{flex:0 1 150px;min-width:90px;height:12px;border-radius:999px;background:linear-gradient(90deg,#0e9594,#2fb457,#ffb703,#ff8a3d,#ff6b4a)}
+  .legend-total{margin-left:auto;color:var(--ink-3);font-size:.82rem}
+  .detail .chip-note{text-align:center;font-weight:800;margin-top:12px;color:var(--ink-2);font-size:.95rem;background:var(--card-2);border:1.5px dashed var(--line);border-radius:12px;padding:9px 8px}
+
   .hidden{display:none !important}
   footer{margin-top:40px;text-align:center;color:var(--ink-3);font-weight:700;font-size:.85rem}
   @media (max-width:560px){
@@ -359,6 +373,7 @@
           <span class="badge">九九乘法表 · 9×9 Table</span>
           <span class="badge">中文口诀 + English</span>
           <span class="badge">小测验 · Quiz</span>
+          <span class="badge">3D 筹码塔 · 3D Towers</span>
         </div>
       </div>
       <div class="hero-example" aria-hidden="true">
@@ -389,6 +404,7 @@
       <button class="tab-btn" role="tab" aria-selected="true" data-tab="table">乘法表<small>Times Table</small></button>
       <button class="tab-btn" role="tab" aria-selected="false" data-tab="learn">背口诀<small>Learn the Chants</small></button>
       <button class="tab-btn" role="tab" aria-selected="false" data-tab="quiz">小测验<small>Quiz Time</small></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="towers">3D 筹码塔<small>Chip Towers</small></button>
     </div>
   </nav>
 
@@ -551,9 +567,39 @@
     </div>
   </section>
 
+  <!-- ============ 3D TOWERS ============ -->
+  <section class="panel" id="panel-towers" role="tabpanel">
+    <div class="sec-head">
+      <h2>3D 筹码塔 <span class="en">Chip Towers</span></h2>
+      <p>乘法表变成了一片筹码塔！每一格都有一摞筹码，筹码的个数就是那一格的答案。越往右下角走，塔就长得越高——拖动画面转一转，从侧面看看数字是怎么长大的！<br>The times table turned into a city of chip towers! Every square holds a stack of chips, and the number of chips is the answer. Towers grow taller towards the bottom-right corner — drag to spin the view and watch the numbers grow!</p>
+    </div>
+    <div class="tower-layout">
+      <div class="tower-card">
+        <div id="towerWrap">
+          <div class="tower-fallback hidden" id="towerFallback">3D 画面没能加载出来，请检查网络后刷新页面试试。<br>The 3D view couldn't load — please check your connection and refresh.</div>
+        </div>
+        <div class="tower-tools">
+          <button class="tool-btn" id="rotToggle" aria-pressed="true">🔄 自动旋转 · Auto-rotate</button>
+          <button class="tool-btn" id="viewReset">🎯 重置视角 · Reset View</button>
+          <span class="tool-hint">拖动旋转 · Drag to spin ｜ 滚轮或双指缩放 · Scroll or pinch to zoom ｜ 点一摞筹码看看 · Tap a stack</span>
+        </div>
+        <div class="tower-legend">
+          <span>小 Small · 1</span>
+          <div class="legend-bar" aria-hidden="true"></div>
+          <span>大 Big · <span id="legendMax">81</span></span>
+          <span class="legend-total" id="towerTotal"></span>
+        </div>
+      </div>
+      <aside class="detail" id="towerReadout" aria-live="polite">
+        <p style="text-align:center;font-weight:800;color:var(--ink-2);margin:8px 0">点一摞筹码，这里会显示它的算式和口诀。<br>Tap a stack of chips to see its sum and chant here.</p>
+      </aside>
+    </div>
+  </section>
+
   <footer>每天练 5 分钟，乘法变高手！· Practise 5 minutes a day and become a multiplication master!</footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -652,11 +698,357 @@
     tabBtns.forEach(function(b){ b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
     document.querySelectorAll("section.panel").forEach(function(p){ p.classList.toggle("active", p.id === "panel-" + name); });
     window.scrollTo({top: 0, behavior: "smooth"});
+    if(name === "towers") ensureTowers();
   }
   tabBtns.forEach(function(b){ b.addEventListener("click", function(){ showTab(b.dataset.tab); }); });
 
   /* ---------- mode (9x9 / 19x19) ---------- */
   var maxN = 9;
+
+  /* ---------- 3D chip towers ---------- */
+  /* The flat table becomes a platform; every cell holds a stack of chip
+     cylinders and the stack height IS the product, so the growth of the
+     numbers is visible as towers rising towards the far corner. All chips
+     live in one InstancedMesh (2,025 chips at 9x9, 36,100 at 19x19).
+     Three.js loads from a CDN above; if it fails, the panel shows a
+     fallback note instead of breaking the page. */
+  var REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var towerState = {
+    built: false, failed: false,
+    renderer: null, scene: null, camera: null, group: null,
+    chips: null, ring: null, pickA: [], pickB: [],
+    theta: -0.7, phi: 0.92, radius: 24,
+    tTheta: -0.7, tPhi: 0.92, tRadius: 24, defRadius: 24,
+    autoRotate: !REDUCED_MOTION, dragging: false,
+    growStart: 0, _w: 0, _h: 0
+  };
+  var towerWrap = document.getElementById("towerWrap");
+  var towerReadout = document.getElementById("towerReadout");
+  var rotToggle = document.getElementById("rotToggle");
+  rotToggle.setAttribute("aria-pressed", towerState.autoRotate ? "true" : "false");
+  rotToggle.addEventListener("click", function(){
+    towerState.autoRotate = !towerState.autoRotate;
+    rotToggle.setAttribute("aria-pressed", towerState.autoRotate ? "true" : "false");
+  });
+  document.getElementById("viewReset").addEventListener("click", function(){
+    towerState.tTheta = -0.7;
+    towerState.tPhi = 0.92;
+    towerState.tRadius = towerState.defRadius;
+  });
+
+  function cellX(b){ return -maxN / 2 + b - 0.5; }
+  function cellZ(a){ return -maxN / 2 + a - 0.5; }
+  function clampRadius(r){
+    return Math.max(maxN * 0.85, Math.min(maxN * 3.6 + 10, r));
+  }
+
+  /* Chip colour by product size: teal -> green -> sun -> orange -> coral */
+  var TOWER_PALETTE = [[14,149,148],[47,180,87],[255,183,3],[255,138,61],[255,107,74]];
+  function towerColor(t){
+    var x = Math.max(0, Math.min(1, t)) * (TOWER_PALETTE.length - 1);
+    var i = Math.min(TOWER_PALETTE.length - 2, Math.floor(x)), f = x - i;
+    var c1 = TOWER_PALETTE[i], c2 = TOWER_PALETTE[i + 1];
+    return new THREE.Color(
+      (c1[0] + (c2[0] - c1[0]) * f) / 255,
+      (c1[1] + (c2[1] - c1[1]) * f) / 255,
+      (c1[2] + (c2[2] - c1[2]) * f) / 255);
+  }
+
+  function makeNumSprite(n, dark){
+    var c = document.createElement("canvas");
+    c.width = c.height = 128;
+    var g = c.getContext("2d");
+    g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2);
+    g.fillStyle = dark ? "#173d3c" : "#d9f2f1"; g.fill();
+    g.lineWidth = 6; g.strokeStyle = dark ? "#2ec4c3" : "#0e9594"; g.stroke();
+    g.fillStyle = dark ? "#eef7f4" : "#0a7372";
+    g.font = "700 60px Fredoka, sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(String(n), 64, 68);
+    var tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true}));
+    sp.scale.set(0.95, 0.95, 1);
+    return sp;
+  }
+
+  function ensureTowers(){
+    if(towerState.failed) return;
+    if(towerState.built){ resizeTower(); return; }
+    if(!window.THREE){
+      towerState.failed = true;
+      document.getElementById("towerFallback").classList.remove("hidden");
+      return;
+    }
+    try{
+      initTowers();
+      towerState.built = true;
+      buildTowers();
+      resizeTower();
+    }catch(e){
+      towerState.failed = true;
+      document.getElementById("towerFallback").classList.remove("hidden");
+    }
+  }
+
+  function initTowers(){
+    var renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.domElement.setAttribute("aria-label", "3D 乘法筹码塔：拖动可以旋转视角 · 3D chip towers: drag to spin the view");
+    towerWrap.appendChild(renderer.domElement);
+    towerState.renderer = renderer;
+    towerState.scene = new THREE.Scene();
+    towerState.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 600);
+    towerState.scene.add(new THREE.HemisphereLight(0xffffff, 0x9db8ad, 0.95));
+    var sun = new THREE.DirectionalLight(0xffffff, 0.75);
+    sun.position.set(18, 30, 12);
+    towerState.scene.add(sun);
+    var fill = new THREE.DirectionalLight(0xffffff, 0.25);
+    fill.position.set(-14, 10, -16);
+    towerState.scene.add(fill);
+    var ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.58, 40),
+      new THREE.MeshBasicMaterial({color: 0xff6b4a, side: THREE.DoubleSide, transparent: true, opacity: 0.95})
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.03;
+    ring.visible = false;
+    towerState.ring = ring;
+    towerState.scene.add(ring);
+    wireTowerControls(renderer.domElement);
+    requestAnimationFrame(towerLoop);
+  }
+
+  function buildTowers(){
+    var scene = towerState.scene;
+    if(towerState.group){
+      scene.remove(towerState.group);
+      towerState.group.traverse(function(o){
+        if(o.geometry) o.geometry.dispose();
+        if(o.material){
+          (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(mt){
+            if(mt.map) mt.map.dispose();
+            mt.dispose();
+          });
+        }
+      });
+    }
+    var group = new THREE.Group();
+    towerState.group = group;
+    scene.add(group);
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var size = maxN, maxP = maxN * maxN;
+
+    /* platform block */
+    var plat = new THREE.Mesh(
+      new THREE.BoxGeometry(size + 0.7, 0.7, size + 0.7),
+      new THREE.MeshStandardMaterial({color: dark ? 0x0d4f4e : 0x0e9594, roughness: 0.85})
+    );
+    plat.position.y = -0.36;
+    group.add(plat);
+
+    /* platform top: grid lines and product numbers on a canvas texture */
+    var cv = document.createElement("canvas");
+    cv.width = cv.height = 2048;
+    var g = cv.getContext("2d");
+    g.fillStyle = dark ? "#203632" : "#f7faf9";
+    g.fillRect(0, 0, 2048, 2048);
+    var inner = 2048 * size / (size + 0.7), off = (2048 - inner) / 2, cell = inner / size;
+    var a, b, i;
+    g.fillStyle = dark ? "rgba(255,197,61,.16)" : "rgba(255,183,3,.16)";
+    for(i = 1; i <= size; i++) g.fillRect(off + (i - 1) * cell, off + (i - 1) * cell, cell, cell);
+    g.strokeStyle = dark ? "#2d4741" : "#d9e6e1";
+    g.lineWidth = 3;
+    for(i = 0; i <= size; i++){
+      g.beginPath(); g.moveTo(off + i * cell, off); g.lineTo(off + i * cell, off + inner); g.stroke();
+      g.beginPath(); g.moveTo(off, off + i * cell); g.lineTo(off + inner, off + i * cell); g.stroke();
+    }
+    g.fillStyle = dark ? "#87a29b" : "#7d968f";
+    g.font = "700 " + Math.round(cell * 0.42) + "px Fredoka, sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    for(a = 1; a <= size; a++) for(b = 1; b <= size; b++){
+      g.fillText(String(a * b), off + (b - 0.5) * cell, off + (a - 0.5) * cell);
+    }
+    var topTex = new THREE.CanvasTexture(cv);
+    topTex.encoding = THREE.sRGBEncoding;
+    topTex.anisotropy = 4;
+    var top = new THREE.Mesh(
+      new THREE.PlaneGeometry(size + 0.7, size + 0.7),
+      new THREE.MeshStandardMaterial({map: topTex, roughness: 0.9})
+    );
+    top.rotation.x = -Math.PI / 2;
+    top.position.y = 0.002;
+    group.add(top);
+
+    /* factor numbers floating along the front and left edges */
+    for(i = 1; i <= size; i++){
+      var sFront = makeNumSprite(i, dark);
+      sFront.position.set(cellX(i), 0.1, size / 2 + 1.15);
+      group.add(sFront);
+      var sLeft = makeNumSprite(i, dark);
+      sLeft.position.set(-size / 2 - 1.15, 0.1, cellZ(i));
+      group.add(sLeft);
+    }
+
+    /* the chips: one instanced cylinder per chip, stack height = product */
+    var sum = size * (size + 1) / 2, total = sum * sum;
+    var chipH = (size * 0.92) / maxP; /* tallest tower ≈ platform width */
+    var geo = new THREE.CylinderGeometry(0.37, 0.37, 1, 20);
+    var mat = new THREE.MeshStandardMaterial({roughness: 0.5, metalness: 0.05});
+    var chips = new THREE.InstancedMesh(geo, mat, total);
+    var m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(),
+        pv = new THREE.Vector3(), sv = new THREE.Vector3();
+    var pickA = [], pickB = [], idx = 0;
+    for(a = 1; a <= size; a++){
+      for(b = 1; b <= size; b++){
+        var p = a * b, col = towerColor(p / maxP);
+        for(var l = 0; l < p; l++){
+          pv.set(cellX(b), chipH * (l + 0.5), cellZ(a));
+          sv.set(1, chipH * 0.78, 1);
+          m4.compose(pv, qt, sv);
+          chips.setMatrixAt(idx, m4);
+          chips.setColorAt(idx, col);
+          pickA[idx] = a; pickB[idx] = b; idx++;
+        }
+      }
+    }
+    chips.instanceMatrix.needsUpdate = true;
+    if(chips.instanceColor) chips.instanceColor.needsUpdate = true;
+    towerState.chips = chips;
+    towerState.pickA = pickA;
+    towerState.pickB = pickB;
+    group.add(chips);
+
+    towerState.defRadius = size * 1.55 + 7;
+    towerState.tRadius = towerState.defRadius;
+    towerState.radius = towerState.defRadius * 1.15;
+    document.getElementById("legendMax").textContent = maxP;
+    document.getElementById("towerTotal").textContent =
+      "一共 " + total.toLocaleString("en-US") + " 个筹码 · " + total.toLocaleString("en-US") + " chips in all";
+    towerState.growStart = REDUCED_MOTION ? -100000 : performance.now();
+    syncTowerSelection();
+  }
+
+  function syncTowerSelection(){
+    if(!towerState.built) return;
+    var a = selA, b = selB, p = a * b;
+    if(towerState.ring){
+      towerState.ring.visible = true;
+      towerState.ring.position.x = cellX(b);
+      towerState.ring.position.z = cellZ(a);
+    }
+    var showFullCN = hasFullCN(a, b);
+    towerReadout.innerHTML =
+      '<div class="big-eq">' + a + ' × ' + b + ' = <span class="ans">' + p + '</span></div>'
+      + '<div class="chant">' + chantText(a, b) + '</div>'
+      + '<div class="full-en">' + fullEN(a, b) + '</div>'
+      + '<div class="chip-note">🧮 这一摞有 ' + p + ' 个筹码 · This stack has ' + p + ' chips</div>'
+      + '<div class="speak-row">'
+      + '<button type="button" class="speak-btn cn" id="tspCN">' + SPEAK_ICON + ' 听中文</button>'
+      + '<button type="button" class="speak-btn en" id="tspEN">' + SPEAK_ICON + ' Hear English</button>'
+      + '</div>';
+    document.getElementById("tspCN").addEventListener("click", function(){ playCN(showFullCN ? "full" : "chant", a, b); });
+    document.getElementById("tspEN").addEventListener("click", function(){ playEN(a, b); });
+  }
+
+  function resizeTower(){
+    if(!towerState.renderer) return;
+    var w = towerWrap.clientWidth, h = towerWrap.clientHeight;
+    if(!w || !h || (towerState._w === w && towerState._h === h)) return;
+    towerState._w = w; towerState._h = h;
+    towerState.renderer.setSize(w, h, false);
+    towerState.camera.aspect = w / h;
+    towerState.camera.updateProjectionMatrix();
+  }
+
+  function wireTowerControls(el){
+    var pointers = new Map();
+    var downT = 0, moved = 0, lastPinch = 0;
+    el.addEventListener("pointerdown", function(e){
+      try{ el.setPointerCapture(e.pointerId); }catch(err){}
+      pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+      if(pointers.size === 1){ downT = performance.now(); moved = 0; }
+      towerState.dragging = true;
+      if(towerState.autoRotate){
+        towerState.autoRotate = false;
+        rotToggle.setAttribute("aria-pressed", "false");
+      }
+    });
+    el.addEventListener("pointermove", function(e){
+      if(!pointers.has(e.pointerId)) return;
+      var prev = pointers.get(e.pointerId);
+      var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+      if(pointers.size === 1){
+        moved += Math.abs(dx) + Math.abs(dy);
+        towerState.tTheta -= dx * 0.008;
+        towerState.tPhi = Math.max(0.18, Math.min(1.35, towerState.tPhi - dy * 0.008));
+      } else if(pointers.size === 2){
+        var pts = Array.from(pointers.values());
+        var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if(lastPinch > 0 && d > 0) towerState.tRadius = clampRadius(towerState.tRadius * lastPinch / d);
+        lastPinch = d;
+      }
+    });
+    function endPointer(e){
+      var wasTap = pointers.size === 1 && moved < 8 && performance.now() - downT < 500;
+      pointers.delete(e.pointerId);
+      if(pointers.size < 2) lastPinch = 0;
+      if(pointers.size === 0){
+        towerState.dragging = false;
+        if(wasTap) pickTower(e);
+      }
+    }
+    el.addEventListener("pointerup", endPointer);
+    el.addEventListener("pointercancel", endPointer);
+    el.addEventListener("wheel", function(e){
+      e.preventDefault();
+      towerState.tRadius = clampRadius(towerState.tRadius * (e.deltaY > 0 ? 1.12 : 0.89));
+    }, {passive: false});
+  }
+
+  function pickTower(e){
+    if(!towerState.chips || !towerState.renderer) return;
+    var rect = towerState.renderer.domElement.getBoundingClientRect();
+    if(!rect.width || !rect.height) return;
+    var nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    var ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    var ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(nx, ny), towerState.camera);
+    var hits = ray.intersectObject(towerState.chips);
+    if(hits.length && hits[0].instanceId !== undefined && towerState.pickA[hits[0].instanceId]){
+      selectCell(towerState.pickA[hits[0].instanceId], towerState.pickB[hits[0].instanceId]);
+    }
+  }
+
+  function towerLoop(now){
+    requestAnimationFrame(towerLoop);
+    if(!towerState.built) return;
+    if(!document.getElementById("panel-towers").classList.contains("active")) return;
+    resizeTower();
+    var st = towerState;
+    if(st.autoRotate && !st.dragging) st.tTheta += 0.0032;
+    st.theta += (st.tTheta - st.theta) * 0.14;
+    st.phi += (st.tPhi - st.phi) * 0.14;
+    st.radius += (st.tRadius - st.radius) * 0.14;
+    var ty = maxN * 0.22;
+    st.camera.position.set(
+      st.radius * Math.sin(st.phi) * Math.sin(st.theta),
+      ty + st.radius * Math.cos(st.phi),
+      st.radius * Math.sin(st.phi) * Math.cos(st.theta)
+    );
+    st.camera.lookAt(0, ty, 0);
+    if(st.chips){
+      var gp = Math.min(1, (now - st.growStart) / 900);
+      st.chips.scale.y = Math.max(1 - Math.pow(1 - gp, 3), 0.0001);
+    }
+    if(st.ring && st.ring.visible){
+      var s = 1 + 0.07 * Math.sin(now * 0.005);
+      st.ring.scale.set(s, s, 1);
+    }
+    st.renderer.render(st.scene, st.camera);
+  }
 
   /* ---------- interactive table ---------- */
   var mtable = document.getElementById("mtable");
@@ -742,6 +1134,7 @@
     Object.keys(cells).forEach(function(k){ cells[k].classList.toggle("selected", k === a + "," + b); });
     highlight(a, b, true);
     renderDetail(a, b);
+    syncTowerSelection();
   }
 
   buildTable();
@@ -1024,6 +1417,7 @@
     document.querySelectorAll(".mode-btn").forEach(function(b){ b.setAttribute("aria-pressed", +b.dataset.mode === n ? "true" : "false"); });
     buildTable();
     selectCell(selA, selB);
+    if(towerState.built) buildTowers();
     buildPicker();
     renderChants();
     updateDiffLabels();
