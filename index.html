@@ -513,7 +513,7 @@
   <section class="panel" id="panel-quiz" role="tabpanel">
     <div class="sec-head">
       <h2>乘法小测验 <span class="en">Quiz Time</span></h2>
-      <p>一共 10 道题，看看你能拿几颗星星！<br>10 questions — how many stars can you earn?</p>
+      <p>一共 10 道题，看看你能拿几颗星星！每答一题，都会把正确的中文口诀和英文读法念给你听；答错的题会记下来，测验结束后打乱顺序再过一遍，再错的继续留下来练，直到全部答对！<br>10 questions — how many stars can you earn? After every answer you'll hear the correct chant in Chinese and English. Missed questions are shuffled and asked again at the end — and keep coming back until you get them all right!</p>
     </div>
 
     <!-- setup -->
@@ -557,7 +557,7 @@
       <div class="result-score" id="resultScore"></div>
       <p class="result-msg" id="resultMsg"></p>
       <div class="wrong-list hidden" id="wrongList">
-        <h3>再练一练这些题 · Practise these again</h3>
+        <h3 id="wrongListTitle">再练一练这些题 · Practise these again</h3>
         <ul id="wrongUl"></ul>
       </div>
       <div style="text-align:center;margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
@@ -1207,7 +1207,7 @@
   /* ---------- quiz ---------- */
   var TOTAL = 10, TIME_PER_Q = 15;
   var difficulty = "easy";
-  var quiz = null; // {list, idx, score, streak, best, wrongs, locked, timerId, timeLeft}
+  var quiz = null; // {list, idx, score, streak, best, phase, round, firstWrongs, roundWrongs, pendingReview, locked, timerId, timeLeft}
   var setupEl = document.getElementById("quizSetup"),
       playEl = document.getElementById("quizPlay"),
       resultEl = document.getElementById("quizResult");
@@ -1275,10 +1275,13 @@
   function showQuestion(){
     var q = quiz.list[quiz.idx];
     quiz.locked = false;
-    document.getElementById("qCount").textContent = "第 " + (quiz.idx+1) + " / " + TOTAL + " 题 · Q " + (quiz.idx+1) + " of " + TOTAL;
+    var total = quiz.list.length;
+    document.getElementById("qCount").textContent = quiz.phase === "review"
+      ? "🔁 错题复习第 " + (quiz.round - 1) + " 轮 · 第 " + (quiz.idx+1) + " / " + total + " 题 · Review round " + (quiz.round - 1) + " · Q " + (quiz.idx+1) + " of " + total
+      : "第 " + (quiz.idx+1) + " / " + total + " 题 · Q " + (quiz.idx+1) + " of " + total;
     document.getElementById("qScore").textContent = quiz.score;
     document.getElementById("qStreak").textContent = quiz.streak;
-    document.getElementById("qProgress").style.width = (quiz.idx / TOTAL * 100) + "%";
+    document.getElementById("qProgress").style.width = (quiz.idx / total * 100) + "%";
     document.getElementById("qEq").innerHTML = q.a + " × " + q.b + ' = <span class="qm">?</span>';
     document.getElementById("qRead").innerHTML = cnNum(q.a) + "乘" + cnNum(q.b) + "等于几？ <span class=\"en\">· " + questionEN(q.a, q.b) + "</span>";
     document.getElementById("qFeedback").innerHTML = "";
@@ -1304,8 +1307,28 @@
       else b.classList.add("dim");
     });
     var nb = document.getElementById("nextBtn");
-    nb.textContent = quiz.idx === TOTAL - 1 ? "看结果 · See Results" : "下一题 · Next";
+    if(quiz.idx === quiz.list.length - 1){
+      nb.textContent = quiz.roundWrongs.length ? "完成这一轮 · Finish Round" : "看结果 · See Results";
+    } else {
+      nb.textContent = "下一题 · Next";
+    }
     nb.classList.remove("hidden");
+  }
+
+  /* Announce the correct answer out loud — Chinese chant first, then the
+     English reading — after EVERY answer, right or wrong (and on timeout),
+     so the child always hears the correct version at the moment it matters. */
+  function playCorrectBoth(a, b){
+    playCN("chant", a, b, function(){ playEN(a, b); });
+  }
+  function feedbackHtml(mainCls, mainTxt, q, extra){
+    return '<div class="fb-main ' + mainCls + '">' + mainTxt + '</div>'
+      + '<div class="fb-sub">' + q.a + ' × ' + q.b + ' = ' + q.p + ' · ' + chantText(q.a,q.b) + ' · ' + fullEN(q.a,q.b) + (extra || '') + '</div>'
+      + '<div style="margin-top:8px"><button type="button" class="speak-btn cn" id="qReplay">' + SPEAK_ICON + ' 再听一遍 · Listen again</button></div>';
+  }
+  function wireReplay(q){
+    var rb = document.getElementById("qReplay");
+    if(rb) rb.addEventListener("click", function(){ playCorrectBoth(q.a, q.b); });
   }
 
   function answer(v, btn){
@@ -1314,18 +1337,19 @@
     var q = quiz.list[quiz.idx];
     var fb = document.getElementById("qFeedback");
     if(v === q.p){
-      quiz.score++; quiz.streak++;
+      if(quiz.phase === "main") quiz.score++;
+      quiz.streak++;
       quiz.best = Math.max(quiz.best, quiz.streak);
       var pr = PRAISE[randInt(0, PRAISE.length - 1)];
-      fb.innerHTML = '<div class="fb-main good">🎉 ' + pr[0] + ' ' + pr[1] + '</div>'
-        + '<div class="fb-sub">' + q.a + ' × ' + q.b + ' = ' + q.p + ' · ' + chantText(q.a,q.b) + ' · ' + fullEN(q.a,q.b) + '</div>';
-      if(hasAudio(q.a, q.b)) playCN("chant", q.a, q.b);
+      fb.innerHTML = feedbackHtml("good", '🎉 ' + pr[0] + ' ' + pr[1], q);
     } else {
       quiz.streak = 0;
-      quiz.wrongs.push(q);
-      fb.innerHTML = '<div class="fb-main bad">就差一点！Not quite!</div>'
-        + '<div class="fb-sub">' + q.a + ' × ' + q.b + ' = ' + q.p + ' · ' + chantText(q.a,q.b) + ' · ' + fullEN(q.a,q.b) + '，记住它！</div>';
+      quiz.roundWrongs.push(q);
+      if(quiz.phase === "main") quiz.firstWrongs.push(q);
+      fb.innerHTML = feedbackHtml("bad", '就差一点！Not quite!', q, '，记住它！');
     }
+    wireReplay(q);
+    playCorrectBoth(q.a, q.b);
     document.getElementById("qScore").textContent = quiz.score;
     document.getElementById("qStreak").textContent = quiz.streak;
     lockOptions(v);
@@ -1336,10 +1360,12 @@
     quiz.locked = true;
     var q = quiz.list[quiz.idx];
     quiz.streak = 0;
-    quiz.wrongs.push(q);
+    quiz.roundWrongs.push(q);
+    if(quiz.phase === "main") quiz.firstWrongs.push(q);
     document.getElementById("qStreak").textContent = 0;
-    document.getElementById("qFeedback").innerHTML = '<div class="fb-main bad">⏰ 时间到！Time\'s up!</div>'
-      + '<div class="fb-sub">' + q.a + ' × ' + q.b + ' = ' + q.p + ' · ' + chantText(q.a,q.b) + ' · ' + fullEN(q.a,q.b) + '</div>';
+    document.getElementById("qFeedback").innerHTML = feedbackHtml("bad", "⏰ 时间到！Time's up!", q);
+    wireReplay(q);
+    playCorrectBoth(q.a, q.b);
     lockOptions(null);
   }
 
@@ -1359,12 +1385,14 @@
     else if(s >= 4) msg = "不错的开始！回乘法表多念几遍口诀，再来挑战！Good start! Chant the table a few more times and try again!";
     else msg = "没关系，学习就是一步一步来。先去背口诀区念一念，再回来玩！That's okay — learning takes steps. Visit the chants first, then come back!";
     if(quiz.best >= 5) msg += " 最高连对 " + quiz.best + " 题！Best streak: " + quiz.best + "!";
+    if(quiz.firstWrongs.length) msg += " 错题复习完成：第一轮错过的题目已经全部答对啦！Review complete — every question you missed is now right!";
     document.getElementById("resultMsg").textContent = msg;
     var wl = document.getElementById("wrongList"), ul = document.getElementById("wrongUl");
-    if(quiz.wrongs.length){
+    if(quiz.firstWrongs.length){
+      document.getElementById("wrongListTitle").textContent = "第一轮错过、后来全部练对的题 · Missed at first — now all correct";
       wl.classList.remove("hidden");
       ul.innerHTML = "";
-      quiz.wrongs.forEach(function(q){
+      quiz.firstWrongs.forEach(function(q){
         var li = document.createElement("li");
         li.innerHTML = "<span>" + q.a + " × " + q.b + " = " + q.p + "</span><span class='wl-chant'>" + chantText(q.a,q.b) + "</span>";
         ul.appendChild(li);
@@ -1375,19 +1403,49 @@
   }
 
   document.getElementById("startQuiz").addEventListener("click", function(){
-    quiz = { list: makeQuestions(), idx: 0, score: 0, streak: 0, best: 0, wrongs: [], locked: false, timerId: null, timeLeft: 0 };
+    quiz = { list: makeQuestions(), idx: 0, score: 0, streak: 0, best: 0, phase: "main", round: 1, firstWrongs: [], roundWrongs: [], pendingReview: false, locked: false, timerId: null, timeLeft: 0 };
     setupEl.classList.add("hidden");
     resultEl.classList.add("hidden");
     playEl.classList.remove("hidden");
     showQuestion();
   });
+  /* A round just ended. Any missed questions loop back in a fresh review
+     round, shuffled into a random order; questions missed again stay in
+     the pile for yet another round. Only a round with no misses at all
+     finishes the quiz and shows the result. */
+  function endRound(){
+    document.getElementById("qProgress").style.width = "100%";
+    document.getElementById("timerTrack").classList.remove("on");
+    if(!quiz.roundWrongs.length){ showResult(); return; }
+    quiz.pendingReview = true;
+    var n = quiz.roundWrongs.length;
+    document.getElementById("qCount").textContent = quiz.phase === "main" ? "第一轮完成 · Round 1 done" : "这一轮完成 · Round done";
+    document.getElementById("qEq").innerHTML = "🔁";
+    document.getElementById("qRead").innerHTML = "";
+    document.getElementById("qOpts").innerHTML = "";
+    document.getElementById("qFeedback").innerHTML =
+      '<div class="fb-main">还剩 ' + n + ' 道错题 · ' + n + ' missed</div>'
+      + '<div class="fb-sub">把答错的题目打乱顺序，再过一遍！这一轮再答错的，还会继续留下来练，直到全部答对。<br>The missed questions are shuffled and asked again — any you miss stay in the pile until every one is right!</div>';
+    var nb = document.getElementById("nextBtn");
+    nb.textContent = "开始错题复习 · Start Review";
+    nb.classList.remove("hidden");
+  }
+  function startReviewRound(){
+    quiz.phase = "review";
+    quiz.round++;
+    quiz.list = shuffle(quiz.roundWrongs.slice()).map(function(q){
+      return {a: q.a, b: q.b, p: q.p, opts: shuffle(q.opts.slice())};
+    });
+    quiz.roundWrongs = [];
+    quiz.idx = 0;
+    showQuestion();
+  }
   document.getElementById("nextBtn").addEventListener("click", function(){
     if(!quiz) return;
+    if(quiz.pendingReview){ quiz.pendingReview = false; startReviewRound(); return; }
     quiz.idx++;
-    if(quiz.idx >= TOTAL){
-      document.getElementById("qProgress").style.width = "100%";
-      showResult();
-    } else showQuestion();
+    if(quiz.idx >= quiz.list.length) endRound();
+    else showQuestion();
   });
   document.getElementById("againBtn").addEventListener("click", function(){
     resultEl.classList.add("hidden");
