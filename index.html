@@ -346,6 +346,27 @@
   .finger-hint{text-align:center;font-size:.82rem;color:var(--ink-3);font-weight:700;margin-top:10px}
   @media (prefers-reduced-motion: reduce){ .frame-nail.show{animation:none} .frame-num,.frame-nail{transition:none} }
 
+  /* ---------- Ones-digit circle trick ---------- */
+  .circle-demo{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin:0 0 16px}
+  .circle-demo-head h3{margin:0;font-size:1.25rem;line-height:1.25}
+  .circle-demo-head h3 .en{color:var(--teal);font-size:.82em}
+  .circle-demo-head p{margin:6px 0 0;color:var(--ink-2);font-weight:600;font-size:.92rem;max-width:660px}
+  .circle-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px}
+  @media (max-width:860px){ .circle-grid{grid-template-columns:repeat(3,1fr)} }
+  @media (max-width:520px){ .circle-grid{grid-template-columns:repeat(2,1fr)} }
+  .circle-fig{margin:0;background:var(--card-2);border:1.5px solid var(--line);border-radius:16px;padding:10px 8px 12px;text-align:center}
+  .circle-fig svg{display:block;width:100%;height:auto;max-width:190px;margin:0 auto}
+  .circle-fig figcaption{margin-top:6px}
+  .circle-fig .cf-title{font-weight:900;font-size:1rem;line-height:1.3}
+  .circle-fig .cf-title .en{color:var(--teal);font-size:.8em}
+  .circle-fig .cf-shape{color:var(--ink-2);font-weight:800;font-size:.85rem;margin-top:2px}
+  .circle-fig .cf-shape .en{font-size:.88em;opacity:.85}
+  .circle-fig .cf-seq{font-family:"Fredoka",sans-serif;font-weight:600;font-size:.78rem;color:var(--ink-3);margin-top:5px;letter-spacing:.02em}
+  .cd-ring{fill:none;stroke:var(--line);stroke-width:1.5}
+  .cd-path{fill:none;stroke:var(--green);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+  .cd-dot{fill:var(--card);stroke:var(--green);stroke-width:2}
+  .cd-num{fill:var(--ink);font-family:"Fredoka",sans-serif;font-weight:700;font-size:15px;text-anchor:middle;dominant-baseline:central}
+
   /* ---------- Quiz ---------- */
   .quiz-card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-top:14px}
   .diff-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -568,6 +589,81 @@
         <input type="range" id="fingerRange" min="0" max="4" step="1" value="0" aria-label="动画进度 / Animation progress">
       </div>
       <p class="finger-hint">也可以直接点任意一根手指选算式，拖动滑杆或点圆点跳到某一步。Tap any finger to pick its sum — drag the slider or tap a dot to jump to a step.</p>
+    </div>
+
+    <!-- Ones-digit circle trick: complement pairs share one picture -->
+    <div class="circle-demo" id="circleDemo">
+      <div class="circle-demo-head">
+        <h3>⭕ 个位数的圆圈图 <span class="en">Ones-Digit Circles</span></h3>
+        <p>把 0 到 9 排在一个圆上（0 在最上面，顺时针排），乘以 k，就按 k×0、k×1、k×2……的个位顺序把点连起来。神奇的是：k 和它的补数 10−k 画出的图一模一样，只是连线的方向相反！所以 1 到 9 只要记住这 5 张图就够了。<br>Put 0–9 around a circle (0 at the top, going clockwise). For ×k, join the dots in the order of the ones digits of k×0, k×1, k×2… The magic: k and its complement 10−k draw exactly the same picture, just traced the other way round — so these 5 pictures cover all of ×1 to ×9!</p>
+      </div>
+      <div class="circle-grid">
+        <figure class="circle-fig">
+          <svg viewBox="0 0 200 200" role="img" aria-label="乘以 1 或 9 的个位圆圈图：正十边形 · Ones-digit circle for ×1 or ×9: a regular decagon">
+            <circle class="cd-ring" cx="100" cy="100" r="76"/>
+            <polyline class="cd-path" points="100,24 144.7,38.5 172.3,76.5 172.3,123.5 144.7,161.5 100,176 55.3,161.5 27.7,123.5 27.7,76.5 55.3,38.5 100,24"/>
+            <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+            <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+          </svg>
+          <figcaption>
+            <div class="cf-title">乘以 1 或 9 <span class="en">×1 or ×9</span></div>
+            <div class="cf-shape">正十边形 <span class="en">Regular decagon</span></div>
+            <div class="cf-seq">0→1→2→3→4→5→6→7→8→9→0</div>
+          </figcaption>
+        </figure>
+        <figure class="circle-fig">
+          <svg viewBox="0 0 200 200" role="img" aria-label="乘以 2 或 8 的个位圆圈图：正五边形 · Ones-digit circle for ×2 or ×8: a regular pentagon">
+            <circle class="cd-ring" cx="100" cy="100" r="76"/>
+            <polyline class="cd-path" points="100,24 172.3,76.5 144.7,161.5 55.3,161.5 27.7,76.5 100,24"/>
+            <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+            <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+          </svg>
+          <figcaption>
+            <div class="cf-title">乘以 2 或 8 <span class="en">×2 or ×8</span></div>
+            <div class="cf-shape">正五边形 <span class="en">Regular pentagon</span></div>
+            <div class="cf-seq">0→2→4→6→8→0</div>
+          </figcaption>
+        </figure>
+        <figure class="circle-fig">
+          <svg viewBox="0 0 200 200" role="img" aria-label="乘以 3 或 7 的个位圆圈图：十角星 · Ones-digit circle for ×3 or ×7: a ten-point star">
+            <circle class="cd-ring" cx="100" cy="100" r="76"/>
+            <polyline class="cd-path" points="100,24 172.3,123.5 55.3,161.5 55.3,38.5 172.3,76.5 100,176 27.7,76.5 144.7,38.5 144.7,161.5 27.7,123.5 100,24"/>
+            <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+            <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+          </svg>
+          <figcaption>
+            <div class="cf-title">乘以 3 或 7 <span class="en">×3 or ×7</span></div>
+            <div class="cf-shape">十角星 <span class="en">Ten-point star</span></div>
+            <div class="cf-seq">0→3→6→9→2→5→8→1→4→7→0</div>
+          </figcaption>
+        </figure>
+        <figure class="circle-fig">
+          <svg viewBox="0 0 200 200" role="img" aria-label="乘以 4 或 6 的个位圆圈图：五角星 · Ones-digit circle for ×4 or ×6: a five-point star">
+            <circle class="cd-ring" cx="100" cy="100" r="76"/>
+            <polyline class="cd-path" points="100,24 144.7,161.5 27.7,76.5 172.3,76.5 55.3,161.5 100,24"/>
+            <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+            <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+          </svg>
+          <figcaption>
+            <div class="cf-title">乘以 4 或 6 <span class="en">×4 or ×6</span></div>
+            <div class="cf-shape">五角星 <span class="en">Five-point star</span></div>
+            <div class="cf-seq">0→4→8→2→6→0</div>
+          </figcaption>
+        </figure>
+        <figure class="circle-fig">
+          <svg viewBox="0 0 200 200" role="img" aria-label="乘以 5 的个位圆圈图：一条直径 · Ones-digit circle for ×5: a single diameter">
+            <circle class="cd-ring" cx="100" cy="100" r="76"/>
+            <polyline class="cd-path" points="100,24 100,176"/>
+            <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+            <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+          </svg>
+          <figcaption>
+            <div class="cf-title">乘以 5 <span class="en">×5</span></div>
+            <div class="cf-shape">直径 <span class="en">Diameter</span></div>
+            <div class="cf-seq">0→5→0→5→0…</div>
+          </figcaption>
+        </figure>
+      </div>
     </div>
 
     <div class="tip-grid">
