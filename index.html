@@ -296,13 +296,15 @@
   .hands-stage{background:var(--bg-soft);border:1.5px dashed var(--line);border-radius:16px;margin-top:14px;padding:18px 10px 14px;position:relative}
   .frame-wrap{position:relative;max-width:620px;margin:0 auto;container-type:inline-size}
   .frame-img{display:block;width:100%;height:auto}
-  .frame-nail{position:absolute;background:none;border:0;box-shadow:none;color:#b77900;font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(9px,2.6vw,17px);font-size:2.8cqw;line-height:1;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .3s ease,color .3s ease}
-  .frame-nail.wide{font-size:clamp(8px,2.3vw,15px);font-size:2.4cqw}
+  .frame-nail{position:absolute;width:5.4%;aspect-ratio:1;border-radius:50%;background:var(--sun);border:2px solid #fff;box-shadow:0 2px 6px rgba(23,51,46,.3);color:#17332e;font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(9px,2.6vw,17px);font-size:2.9cqw;display:flex;align-items:center;justify-content:center;line-height:1;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .3s ease,background .3s ease,color .3s ease}
+  .frame-nail.wide{width:7.8%;aspect-ratio:1.45;border-radius:999px;font-size:clamp(8px,2.3vw,15px);font-size:2.6cqw}
   .frame-nail.show{opacity:1;animation:framePulse 1s ease infinite}
-  .frame-nail.bent{color:#e8492b;animation:none}
+  .frame-nail.bent{background:var(--coral);color:#fff;animation:none}
   @keyframes framePulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.13)}}
   .frame-zones{position:absolute;inset:0}
   .frame-zone{position:absolute;top:1%;height:63%;background:transparent;border:0;border-radius:12px;padding:0;min-height:0;cursor:pointer}
+  .frame-zone .fz-num{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-family:"Fredoka",sans-serif;font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;opacity:0;transition:opacity .2s ease}
+  .frame-zone:hover .fz-num,.frame-zone:focus-visible .fz-num{opacity:1}
   .frame-zone:focus-visible{outline:3px solid var(--sky);outline-offset:-3px}
   .frame-nums{display:flex;justify-content:center;gap:clamp(3px,1.2vw,7px);flex-wrap:nowrap;margin-top:10px}
   .frame-num{width:clamp(24px,6vw,32px);height:clamp(24px,6vw,32px);border-radius:50%;background:var(--card);border:1.5px solid var(--line);color:var(--ink-3);font-family:"Fredoka",sans-serif;font-size:.85rem;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;transition:all .3s ease;flex:none}
@@ -1596,21 +1598,19 @@
      ones digit). Steps: 0 ready, 1 find, 2 bent, 3 count left,
      4 count right + answer. Play auto-advances on a timer; prev/next,
      the step dots, the slider, the speed buttons and tapping a finger
-     zone on the picture all steer the same state. The finger's number
-     written directly on its fingernail (no badge, no background — the
-     nail stays visible) and the number strip under the picture carry
-     the per-finger highlight colours the photo itself cannot change.
-     The tap zones are invisible and carry no number labels. */
+     zone on the picture all steer the same state. A number badge on
+     the bent finger's fingernail and the number strip under the
+     picture carry the per-finger highlight colours the photo itself
+     cannot change. */
   function fingerFrameSrc(n){
     return "assets/finger-frame-" + (n < 10 ? "0" + n : "" + n) + ".png";
   }
   for(var fp = 1; fp <= 10; fp++){ var pre = new Image(); pre.src = fingerFrameSrc(fp); }
   /* Fingernail centre of the bent finger in each frame, in % of the
-     picture, measured on the nail itself in every frame; the number is
-     printed straight onto the nail, sized to fit inside it (the nail
-     is about 4-5% of the picture wide), so its centre must sit exactly
-     on the nail's centre. Thumbs (1 and 10) fold across the palm, so
-     their nails sit lower and further in. */
+     picture, measured on the nail itself in every frame; the badge is
+     sized to the nail (about 4-5% of the picture wide), so its centre
+     must sit exactly on the nail's centre. Thumbs (1 and 10) fold
+     across the palm, so their nails sit lower and further in. */
   var FINGER_POS = [
     {x:27.4,y:51.9},{x:20.7,y:46.8},{x:28.1,y:47.9},{x:33.1,y:46.9},{x:39.4,y:48},
     {x:60.6,y:48},{x:67,y:46.8},{x:72.2,y:47.9},{x:79.4,y:46.7},{x:72.8,y:51.7}
@@ -1643,6 +1643,7 @@
       z.style.left = FINGER_ZONES[n-1].l + "%";
       z.style.width = FINGER_ZONES[n-1].w + "%";
       z.setAttribute("aria-label", "第 " + n + " 根手指，算 9 乘 " + n + " · Finger " + n + ", for 9 times " + n);
+      z.innerHTML = '<span class="fz-num">' + n + "</span>";
       z.addEventListener("click", function(){ setFingerN(n); });
       frameZones.appendChild(z);
       var chip = document.createElement("span");
