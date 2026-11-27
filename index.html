@@ -1704,8 +1704,8 @@
       var el = fingerNumEls[n];
       el.classList.toggle("is-target", fingerStep === 1 && n === fingerN);
       el.classList.toggle("is-bent", fingerStep >= 2 && n === fingerN);
-      el.classList.toggle("is-left", fingerStep >= 3 && n < fingerN);
-      el.classList.toggle("is-right", fingerStep >= 4 && n > fingerN);
+      el.classList.toggle("is-left", n < fingerN);
+      el.classList.toggle("is-right", n > fingerN);
     }
     document.getElementById("frameCaption").innerHTML = "图中的第 <b>" + fingerN + "</b> 根手指弯下 · In the picture, finger <b>" + fingerN + "</b> is bent down — 9 × " + fingerN;
     var cl = document.getElementById("countLeft"), cr = document.getElementById("countRight");
