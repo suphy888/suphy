@@ -133,7 +133,7 @@
   .tab-btn[aria-selected="true"]{background:var(--teal);color:#fff}
   @media (prefers-color-scheme: dark){ .tab-btn[aria-selected="true"]{color:#0b2422} }
 
-  /* ---------- Mode switch (9x9 / 19x19) ---------- */
+  /* ---------- Range switch ---------- */
   .mode-bar{
     display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
     background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
@@ -152,7 +152,7 @@
   .mode-btn small{display:block;font-family:"Nunito",sans-serif;font-size:.66rem;font-weight:800;letter-spacing:.02em}
   .mode-btn[aria-pressed="true"]{background:var(--coral);color:#fff;box-shadow:0 4px 12px rgba(255,107,74,.35)}
   .mode-btn:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-  @media (max-width:560px){ .mode-switch{margin-left:0;width:100%} .mode-btn{flex:1} }
+  @media (max-width:560px){ .mode-switch{margin-left:0;width:100%} .mode-btn{flex:1;padding:8px 4px;font-size:.94rem} }
 
   section.panel{display:none}
   section.panel.active{display:block;animation:pop .25s ease}
@@ -484,11 +484,8 @@
 
 <div class="wrap">
   <div class="mode-bar">
-    <span class="mode-label">📐 表格大小 <span class="en">Table Size</span></span>
-    <div class="mode-switch" role="group" aria-label="表格大小 / Table size">
-      <button type="button" class="mode-btn" data-mode="9" aria-pressed="true">9 × 9<small>九九表 · Classic</small></button>
-      <button type="button" class="mode-btn" data-mode="19" aria-pressed="false">19 × 19<small>扩展版 · Extended</small></button>
-    </div>
+    <span class="mode-label">📐 练习范围 <span class="en">Practice Range</span></span>
+    <div class="mode-switch" id="modeSwitch" role="group" aria-label="练习范围 / Practice range"></div>
   </div>
 
   <nav class="tabs" aria-label="学习模式 / Modes">
@@ -918,8 +915,36 @@
   }
   tabBtns.forEach(function(b){ b.addEventListener("click", function(){ showTab(b.dataset.tab); }); });
 
-  /* ---------- mode (9x9 / 19x19) ---------- */
-  var maxN = 9;
+  /* ---------- practice ranges ----------
+     One entry per button in the range switch at the top. Rows are the
+     first factor (down the left side of the table, and the chant
+     picker); columns are the second factor. The table, chants, quiz
+     and 3D towers all follow the selected range. To add a range —
+     e.g. 11-19 x 11-19 — add one entry here; nothing else changes. */
+  var RANGES = [
+    { id: "classic", label: "9 × 9", sub: "九九表 · Classic",
+      rows: [1, 9], cols: [1, 9], learnDefault: 7,
+      easyRows: [1, 5], easyCols: [1, 5],
+      quizEasy: "1 – 5 的乘法 · Tables 1–5",
+      quizFull: "1 – 9 的乘法 · Tables 1–9",
+      quizHard: "1 – 9 + 计时 · Tables 1–9, timed!" },
+    { id: "bigrows", label: "11–19 × 1–9", sub: "两位数 × 一位数 · 2-digit × 1-digit",
+      rows: [11, 19], cols: [1, 9], learnDefault: 12,
+      easyRows: [11, 19], easyCols: [1, 5],
+      quizEasy: "11–19 × 1–5 · Rows 11–19, ×1–5",
+      quizFull: "11–19 × 1–9 · Rows 11–19, ×1–9",
+      quizHard: "11–19 × 1–9 + 计时 · Rows 11–19, ×1–9, timed!" },
+    { id: "all", label: "19 × 19", sub: "大汇总 · Everything",
+      rows: [1, 19], cols: [1, 19], learnDefault: 7,
+      easyRows: [1, 9], easyCols: [1, 9],
+      quizEasy: "1 – 9 的乘法 · Tables 1–9",
+      quizFull: "1 – 19 的乘法 · Tables 1–19",
+      quizHard: "1 – 19 + 计时 · Tables 1–19, timed!" }
+  ];
+  var range = RANGES[0];
+  function seq(lo, hi){ var out = []; for(var i = lo; i <= hi; i++) out.push(i); return out; }
+  var rowsArr = seq(range.rows[0], range.rows[1]);
+  var colsArr = seq(range.cols[0], range.cols[1]);
 
   /* ---------- 3D chip towers ---------- */
   /* The flat table becomes a platform; every cell holds a stack of chip
@@ -936,7 +961,7 @@
     theta: -0.7, phi: 0.92, radius: 24,
     tTheta: -0.7, tPhi: 0.92, tRadius: 24, defRadius: 24,
     autoRotate: !REDUCED_MOTION, dragging: false,
-    growStart: 0, _w: 0, _h: 0
+    growStart: 0, _w: 0, _h: 0, dim: 9
   };
   var towerWrap = document.getElementById("towerWrap");
   var towerReadout = document.getElementById("towerReadout");
@@ -952,10 +977,11 @@
     towerState.tRadius = towerState.defRadius;
   });
 
-  function cellX(b){ return -maxN / 2 + b - 0.5; }
-  function cellZ(a){ return -maxN / 2 + a - 0.5; }
+  function cellX(b){ return -colsArr.length / 2 + colsArr.indexOf(b) + 0.5; }
+  function cellZ(a){ return -rowsArr.length / 2 + rowsArr.indexOf(a) + 0.5; }
   function clampRadius(r){
-    return Math.max(maxN * 0.85, Math.min(maxN * 3.6 + 10, r));
+    var d = towerState.dim || 9;
+    return Math.max(d * 0.85, Math.min(d * 3.6 + 10, r));
   }
 
   /* Chip colour by product size: teal -> green -> sun -> orange -> coral */
@@ -1054,11 +1080,14 @@
     towerState.group = group;
     scene.add(group);
     var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    var size = maxN, maxP = maxN * maxN;
+    var nR = rowsArr.length, nC = colsArr.length;
+    var dim = Math.max(nR, nC);
+    var maxP = range.rows[1] * range.cols[1]; /* biggest row value × biggest column value */
+    towerState.dim = dim;
 
     /* platform block */
     var plat = new THREE.Mesh(
-      new THREE.BoxGeometry(size + 0.7, 0.7, size + 0.7),
+      new THREE.BoxGeometry(nC + 0.7, 0.7, nR + 0.7),
       new THREE.MeshStandardMaterial({color: dark ? 0x0d4f4e : 0x0e9594, roughness: 0.85})
     );
     plat.position.y = -0.36;
@@ -1070,54 +1099,65 @@
     var g = cv.getContext("2d");
     g.fillStyle = dark ? "#203632" : "#f7faf9";
     g.fillRect(0, 0, 2048, 2048);
-    var inner = 2048 * size / (size + 0.7), off = (2048 - inner) / 2, cell = inner / size;
-    var a, b, i;
+    var innerW = 2048 * nC / (nC + 0.7), innerH = 2048 * nR / (nR + 0.7);
+    var offX = (2048 - innerW) / 2, offY = (2048 - innerH) / 2;
+    var cellW = innerW / nC, cellH = innerH / nR;
+    var ri, ci, i;
     g.fillStyle = dark ? "rgba(255,197,61,.16)" : "rgba(255,183,3,.16)";
-    for(i = 1; i <= size; i++) g.fillRect(off + (i - 1) * cell, off + (i - 1) * cell, cell, cell);
+    for(ri = 0; ri < nR; ri++) for(ci = 0; ci < nC; ci++){
+      if(rowsArr[ri] === colsArr[ci]) g.fillRect(offX + ci * cellW, offY + ri * cellH, cellW, cellH);
+    }
     g.strokeStyle = dark ? "#2d4741" : "#d9e6e1";
     g.lineWidth = 3;
-    for(i = 0; i <= size; i++){
-      g.beginPath(); g.moveTo(off + i * cell, off); g.lineTo(off + i * cell, off + inner); g.stroke();
-      g.beginPath(); g.moveTo(off, off + i * cell); g.lineTo(off + inner, off + i * cell); g.stroke();
+    for(i = 0; i <= nC; i++){
+      g.beginPath(); g.moveTo(offX + i * cellW, offY); g.lineTo(offX + i * cellW, offY + innerH); g.stroke();
+    }
+    for(i = 0; i <= nR; i++){
+      g.beginPath(); g.moveTo(offX, offY + i * cellH); g.lineTo(offX + innerW, offY + i * cellH); g.stroke();
     }
     g.fillStyle = dark ? "#87a29b" : "#7d968f";
-    g.font = "700 " + Math.round(cell * 0.42) + "px Fredoka, sans-serif";
+    g.font = "700 " + Math.round(Math.min(cellW, cellH) * 0.42) + "px Fredoka, sans-serif";
     g.textAlign = "center"; g.textBaseline = "middle";
-    for(a = 1; a <= size; a++) for(b = 1; b <= size; b++){
-      g.fillText(String(a * b), off + (b - 0.5) * cell, off + (a - 0.5) * cell);
+    for(ri = 0; ri < nR; ri++) for(ci = 0; ci < nC; ci++){
+      g.fillText(String(rowsArr[ri] * colsArr[ci]), offX + (ci + 0.5) * cellW, offY + (ri + 0.5) * cellH);
     }
     var topTex = new THREE.CanvasTexture(cv);
     topTex.encoding = THREE.sRGBEncoding;
     topTex.anisotropy = 4;
     var top = new THREE.Mesh(
-      new THREE.PlaneGeometry(size + 0.7, size + 0.7),
+      new THREE.PlaneGeometry(nC + 0.7, nR + 0.7),
       new THREE.MeshStandardMaterial({map: topTex, roughness: 0.9})
     );
     top.rotation.x = -Math.PI / 2;
     top.position.y = 0.002;
     group.add(top);
 
-    /* factor numbers floating along the front and left edges */
-    for(i = 1; i <= size; i++){
-      var sFront = makeNumSprite(i, dark);
-      sFront.position.set(cellX(i), 0.1, size / 2 + 1.15);
+    /* factor numbers floating along the front (columns) and left (rows) edges */
+    colsArr.forEach(function(v){
+      var sFront = makeNumSprite(v, dark);
+      sFront.position.set(cellX(v), 0.1, nR / 2 + 1.15);
       group.add(sFront);
-      var sLeft = makeNumSprite(i, dark);
-      sLeft.position.set(-size / 2 - 1.15, 0.1, cellZ(i));
+    });
+    rowsArr.forEach(function(v){
+      var sLeft = makeNumSprite(v, dark);
+      sLeft.position.set(-nC / 2 - 1.15, 0.1, cellZ(v));
       group.add(sLeft);
-    }
+    });
 
     /* the chips: one instanced cylinder per chip, stack height = product */
-    var sum = size * (size + 1) / 2, total = sum * sum;
-    var chipH = (size * 0.92) / maxP; /* tallest tower ≈ platform width */
+    var sumR = 0, sumC = 0;
+    rowsArr.forEach(function(v){ sumR += v; });
+    colsArr.forEach(function(v){ sumC += v; });
+    var total = sumR * sumC;
+    var chipH = (dim * 0.92) / maxP; /* tallest tower ≈ platform size */
     var geo = new THREE.CylinderGeometry(0.37, 0.37, 1, 20);
     var mat = new THREE.MeshStandardMaterial({roughness: 0.5, metalness: 0.05});
     var chips = new THREE.InstancedMesh(geo, mat, total);
     var m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(),
         pv = new THREE.Vector3(), sv = new THREE.Vector3();
     var pickA = [], pickB = [], idx = 0;
-    for(a = 1; a <= size; a++){
-      for(b = 1; b <= size; b++){
+    rowsArr.forEach(function(a){
+      colsArr.forEach(function(b){
         var p = a * b, col = towerColor(p / maxP);
         for(var l = 0; l < p; l++){
           pv.set(cellX(b), chipH * (l + 0.5), cellZ(a));
@@ -1127,8 +1167,8 @@
           chips.setColorAt(idx, col);
           pickA[idx] = a; pickB[idx] = b; idx++;
         }
-      }
-    }
+      });
+    });
     chips.instanceMatrix.needsUpdate = true;
     if(chips.instanceColor) chips.instanceColor.needsUpdate = true;
     towerState.chips = chips;
@@ -1136,7 +1176,7 @@
     towerState.pickB = pickB;
     group.add(chips);
 
-    towerState.defRadius = size * 1.55 + 7;
+    towerState.defRadius = dim * 1.55 + 7;
     towerState.tRadius = towerState.defRadius;
     towerState.radius = towerState.defRadius * 1.15;
     document.getElementById("legendMax").textContent = maxP;
@@ -1248,7 +1288,7 @@
     st.theta += (st.tTheta - st.theta) * 0.14;
     st.phi += (st.tPhi - st.phi) * 0.14;
     st.radius += (st.tRadius - st.radius) * 0.14;
-    var ty = maxN * 0.22;
+    var ty = (towerState.dim || 9) * 0.22;
     st.camera.position.set(
       st.radius * Math.sin(st.phi) * Math.sin(st.theta),
       ty + st.radius * Math.cos(st.phi),
@@ -1275,20 +1315,25 @@
 
   function buildTable(){
     cells = {};
-    mtable.classList.toggle("big", maxN > 9);
+    var big = rowsArr.length > 9 || colsArr.length > 9;
+    mtable.classList.toggle("big", big);
+    mtable.style.gridTemplateColumns = big
+      ? "repeat(" + (colsArr.length + 1) + ", minmax(31px, 1fr))"
+      : "repeat(" + (colsArr.length + 1) + ", 1fr)";
+    /* the pale 10 cross only where 10 splits both axes (the 19x19 grand table) */
+    var cross = big && rowsArr.indexOf(10) >= 0 && colsArr.indexOf(10) >= 0;
     var html = "";
-    var big = maxN > 9; // cross divider on the 10 row/column only in 19x19 mode
     html += '<div class="cell head corner" aria-hidden="true">×</div>';
-    for(var c = 1; c <= maxN; c++) html += '<div class="cell head' + (big && c === 10 ? " cross" : "") + '" aria-hidden="true">' + c + '</div>';
-    for(var a = 1; a <= maxN; a++){
-      html += '<div class="cell head' + (big && a === 10 ? " cross" : "") + '" aria-hidden="true">' + a + '</div>';
-      for(var b = 1; b <= maxN; b++){
-        html += '<button type="button" class="cell' + (a === b ? " diag" : "") + (big && (a === 10 || b === 10) ? " cross" : "") + (hideAnswers ? " hidden-answer" : "") + '" data-a="' + a + '" data-b="' + b + '" role="gridcell" aria-label="' + a + ' 乘 ' + b + ' 等于 ' + (a*b) + '，' + fullEN(a,b) + '">'
+    colsArr.forEach(function(c){ html += '<div class="cell head' + (cross && c === 10 ? " cross" : "") + '" aria-hidden="true">' + c + '</div>'; });
+    rowsArr.forEach(function(a){
+      html += '<div class="cell head' + (cross && a === 10 ? " cross" : "") + '" aria-hidden="true">' + a + '</div>';
+      colsArr.forEach(function(b){
+        html += '<button type="button" class="cell' + (a === b ? " diag" : "") + (cross && (a === 10 || b === 10) ? " cross" : "") + (hideAnswers ? " hidden-answer" : "") + '" data-a="' + a + '" data-b="' + b + '" role="gridcell" aria-label="' + a + ' 乘 ' + b + ' 等于 ' + (a*b) + '，' + fullEN(a,b) + '">'
           + '<span class="prod">' + (a*b) + '</span>'
           + '<span class="fac">' + a + '×' + b + '</span>'
           + '</button>';
-      }
-    }
+      });
+    });
     mtable.innerHTML = html;
     mtable.querySelectorAll(".cell[data-a]").forEach(function(el){
       cells[el.dataset.a + "," + el.dataset.b] = el;
@@ -1373,8 +1418,7 @@
   var learnN = 7;
   function buildPicker(){
     picker.innerHTML = "";
-    for(var n = 1; n <= maxN; n++){
-      (function(n){
+    rowsArr.forEach(function(n){
         var btn = document.createElement("button");
         btn.type = "button"; btn.className = "num-btn";
         btn.setAttribute("aria-pressed", n === learnN ? "true" : "false");
@@ -1387,13 +1431,11 @@
           renderChants();
         });
         picker.appendChild(btn);
-      })(n);
-    }
+    });
   }
   function renderChants(){
     chantList.innerHTML = "";
-    for(var b = 1; b <= maxN; b++){
-      (function(b){
+    colsArr.forEach(function(b){
         var a = learnN, p = a * b;
         var audio = hasAudio(a, b);
         var card = document.createElement(audio ? "button" : "div");
@@ -1414,8 +1456,7 @@
           });
         }
         chantList.appendChild(card);
-      })(b);
-    }
+    });
   }
   buildPicker();
   renderChants();
@@ -1444,11 +1485,16 @@
     return arr;
   }
   function makeQuestions(){
-    var maxF = difficulty === "easy" ? (maxN > 9 ? 9 : 5) : maxN;
+    /* factors are drawn from the current range; Easy narrows it using
+       the range's own easyRows/easyCols from the RANGES config */
+    var rLo = difficulty === "easy" ? range.easyRows[0] : range.rows[0];
+    var rHi = difficulty === "easy" ? range.easyRows[1] : range.rows[1];
+    var cLo = difficulty === "easy" ? range.easyCols[0] : range.cols[0];
+    var cHi = difficulty === "easy" ? range.easyCols[1] : range.cols[1];
     var seen = {}, list = [], guard = 0;
     while(list.length < TOTAL && guard++ < 500){
-      var a = randInt(2, maxF), b = randInt(1, maxF);
-      if(Math.random() < 0.15) a = randInt(1, maxF);
+      var a = randInt(Math.max(2, rLo), rHi), b = randInt(cLo, cHi);
+      if(Math.random() < 0.15) a = randInt(rLo, rHi);
       var key = Math.min(a,b) + "x" + Math.max(a,b);
       if(seen[key]) continue;
       seen[key] = true;
@@ -1860,22 +1906,25 @@
   });
   renderFingerDemo();
 
-  /* ---------- mode switch wiring ---------- */
+  /* ---------- range switch wiring ---------- */
   function updateDiffLabels(){
-    if(maxN > 9){
-      document.getElementById("diffNoteEasy").textContent = "1 – 9 的乘法 · Tables 1–9";
-      document.getElementById("diffNoteMedium").textContent = "1 – 19 的乘法 · Tables 1–19";
-      document.getElementById("diffNoteHard").textContent = "1 – 19 + 计时 · Tables 1–19, timed!";
-    } else {
-      document.getElementById("diffNoteEasy").textContent = "1 – 5 的乘法 · Tables 1–5";
-      document.getElementById("diffNoteMedium").textContent = "1 – 9 的乘法 · Tables 1–9";
-      document.getElementById("diffNoteHard").textContent = "1 – 9 + 计时 · Tables 1–9, timed!";
-    }
+    document.getElementById("diffNoteEasy").textContent = range.quizEasy;
+    document.getElementById("diffNoteMedium").textContent = range.quizFull;
+    document.getElementById("diffNoteHard").textContent = range.quizHard;
   }
-  function setMode(n){
-    if(n === maxN) return;
-    maxN = n;
-    document.querySelectorAll(".mode-btn").forEach(function(b){ b.setAttribute("aria-pressed", +b.dataset.mode === n ? "true" : "false"); });
+  function setRange(id){
+    var next = null;
+    RANGES.forEach(function(r){ if(r.id === id) next = r; });
+    if(!next || next === range) return;
+    range = next;
+    rowsArr = seq(range.rows[0], range.rows[1]);
+    colsArr = seq(range.cols[0], range.cols[1]);
+    document.querySelectorAll(".mode-btn").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.range === id ? "true" : "false"); });
+    /* keep the current selection where it exists in the new range;
+       otherwise fall back to a cell / chant number inside the range */
+    if(rowsArr.indexOf(selA) < 0) selA = rowsArr[Math.min(2, rowsArr.length - 1)];
+    if(colsArr.indexOf(selB) < 0) selB = colsArr[Math.min(3, colsArr.length - 1)];
+    if(rowsArr.indexOf(learnN) < 0) learnN = range.learnDefault;
     buildTable();
     selectCell(selA, selB);
     if(towerState.built) buildTowers();
@@ -1888,8 +1937,15 @@
     resultEl.classList.add("hidden");
     setupEl.classList.remove("hidden");
   }
-  document.querySelectorAll(".mode-btn").forEach(function(b){
-    b.addEventListener("click", function(){ setMode(+b.dataset.mode); });
+  /* the range buttons themselves are built from the RANGES config */
+  var modeSwitch = document.getElementById("modeSwitch");
+  RANGES.forEach(function(r){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "mode-btn"; b.dataset.range = r.id;
+    b.setAttribute("aria-pressed", r === range ? "true" : "false");
+    b.innerHTML = r.label + "<small>" + r.sub + "</small>";
+    b.addEventListener("click", function(){ setRange(r.id); });
+    modeSwitch.appendChild(b);
   });
 })();
 </script>
