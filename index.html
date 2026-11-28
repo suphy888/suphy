@@ -240,16 +240,6 @@
   }
   .detail .full-cn{text-align:center;font-weight:800;margin-top:10px;font-size:1rem}
   .detail .full-en{text-align:center;color:var(--ink-2);font-weight:700;font-size:.92rem;margin-top:2px}
-  .detail .array-box{margin-top:14px;background:var(--card-2);border:1.5px dashed var(--line);border-radius:12px;padding:12px}
-  .detail .array-label{text-align:center;font-size:.8rem;font-weight:800;color:var(--ink-3);margin-bottom:8px}
-  .array{display:flex;flex-direction:column;gap:4px;align-items:center}
-  .array .arow{display:flex;gap:4px}
-  .array i{width:14px;height:14px;border-radius:50%;background:var(--teal);display:block}
-  .array i.alt{background:var(--coral)}
-  .array.small{gap:3px}
-  .array.small .arow{gap:3px}
-  .array.small i{width:8px;height:8px}
-  .detail .swap-note{text-align:center;font-size:.85rem;color:var(--ink-2);font-weight:700;margin-top:12px}
   .speak-row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
   .speak-btn{
     border:0;border-radius:999px;padding:9px 16px;font-weight:900;font-size:.9rem;min-height:42px;
@@ -1407,23 +1397,13 @@
        chant line already shows the same full sentence, so showing both
        would repeat it. Audio is available for every combo. */
     var showFullCN = hasFullCN(a, b);
-    var dots = "";
-    for(var r = 0; r < a; r++){
-      dots += '<div class="arow">';
-      for(var c = 0; c < b; c++) dots += '<i class="' + (r % 2 ? "alt" : "") + '"></i>';
-      dots += '</div>';
-    }
-    var swap = (a !== b)
-      ? '<div class="swap-note">🔁 ' + b + ' × ' + a + ' 也是 ' + p + '！交换位置，答案不变。<br>' + b + ' × ' + a + ' is also ' + p + ' — swapping changes nothing!</div>'
-      : '<div class="swap-note">⭐ ' + a + ' × ' + a + ' 是平方数！<br>' + a + ' × ' + a + ' is a square number!</div>';
+    /* The detail panel keeps just the equation, chant, readings and
+       audio buttons — no dot array and no swap note, in every range. */
     detail.innerHTML =
       '<div class="big-eq">' + a + ' × ' + b + ' = <span class="ans">' + p + '</span></div>'
       + '<div class="chant">' + chantText(a, b) + '</div>'
       + (showFullCN ? '<div class="full-cn">' + fullCN(a, b) + '</div>' : '')
       + '<div class="full-en">' + fullEN(a, b) + '</div>'
-      + '<div class="array-box"><div class="array-label">' + a + ' 排，每排 ' + b + ' 个，一共 ' + p + ' 个 · ' + a + ' rows of ' + b + ' = ' + p + '</div>'
-      + '<div class="array' + (Math.max(a, b) > 12 ? ' small' : '') + '">' + dots + '</div></div>'
-      + swap
       + '<div class="speak-row">'
       + '<button type="button" class="speak-btn cn" id="spCN">' + SPEAK_ICON + ' 听中文</button>'
       + '<button type="button" class="speak-btn en" id="spEN">' + SPEAK_ICON + ' Hear English</button>'
