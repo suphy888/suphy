@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Super Sophie | Explore Beyond, Win Within</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f8f7;
+        --surface: #ffffff;
+        --surface-2: #eef3f1;
+        --ink: #1c2b28;
+        --ink-soft: #4c5f5a;
+        --line: #d9e3df;
+        --teal: #0f766e;
+        --teal-deep: #0b5a54;
+        --teal-tint: #e0f2ef;
+        --amber: #b45309;
+        --amber-tint: #fdf0dd;
+        --coral: #c2410c;
+        --coral-tint: #fdeadd;
+        --leaf: #3f7a1f;
+        --leaf-tint: #e9f4dc;
+        --gold: #d97706;
+        --good: #15803d;
+        --bad: #dc2626;
+        --slot-line: #a9bcb6;
+        --shadow: 0 2px 10px rgba(20, 50, 45, .08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101816;
+          --surface: #1a2422;
+          --surface-2: #232f2c;
+          --ink: #e8f0ee;
+          --ink-soft: #a7bab5;
+          --line: #33443f;
+          --teal: #2dd4bf;
+          --teal-deep: #5eead4;
+          --teal-tint: #14332e;
+          --amber: #fbbf24;
+          --amber-tint: #3a2c10;
+          --coral: #fb923c;
+          --coral-tint: #3a2412;
+          --leaf: #a3d97e;
+          --leaf-tint: #26371a;
+          --gold: #fbbf24;
+          --good: #4ade80;
+          --bad: #f87171;
+          --slot-line: #54706a;
+          --shadow: 0 2px 10px rgba(0, 0, 0, .35);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        line-height: 1.55;
+      }
+      .en, .num { font-family: "Baloo 2", "Noto Sans SC", "PingFang SC", system-ui, sans-serif; }
+      button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+      a { color: inherit; }
+
+      /* ---------- top bar ---------- */
+      .topbar {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-in {
+        max-width: 1080px; margin: 0 auto;
+        display: flex; align-items: center; gap: .35rem;
+        padding: .45rem .8rem;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex; align-items: baseline; gap: .45rem;
+        font-weight: 900; font-size: 1.12rem; letter-spacing: .02em;
+        padding: .3rem .5rem; border-radius: .5rem; min-height: 2.75rem;
+      }
+      .brand .brand-name { font-size: 1.18rem; font-weight: 800; color: var(--ink); letter-spacing: .01em; }
+      .brand .brand-slogan { font-size: .74rem; font-weight: 700; color: var(--teal); letter-spacing: .03em; }
+      .brand:hover { background: var(--surface-2); }
+      .topnav { display: flex; gap: .2rem; margin-left: auto; flex-wrap: wrap; }
+      .topnav button {
+        display: flex; align-items: center; gap: .35rem;
+        padding: .35rem .6rem; border-radius: 999px; min-height: 2.5rem;
+        font-weight: 700; font-size: .95rem; color: var(--ink-soft);
+      }
+      .topnav button svg { width: 17px; height: 17px; flex: none; }
+      .topnav button:hover { background: var(--surface-2); color: var(--ink); }
+      .topnav button.active { background: var(--teal-tint); color: var(--teal-deep); }
+      .topnav button .en { font-size: .72rem; font-weight: 600; opacity: .75; }
+
+      main { max-width: 1080px; margin: 0 auto; padding: 1.4rem .9rem 3rem; }
+      .view { display: none; }
+      .view.on { display: block; }
+
+      /* ---------- headings ---------- */
+      .page-head { margin: .4rem 0 1.3rem; }
+      .page-head h1 { font-size: clamp(1.7rem, 5.5vw, 2.5rem); margin: 0 0 .15rem; font-weight: 900; line-height: 1.2; }
+      .page-head .sub { font-size: clamp(1rem, 3.4vw, 1.25rem); color: var(--ink-soft); font-weight: 600; margin: 0; }
+      .crumbs { display: flex; align-items: center; gap: .15rem; flex-wrap: wrap; margin-bottom: .9rem; font-size: .92rem; }
+      .crumbs button { color: var(--teal-deep); font-weight: 700; padding: .3rem .45rem; border-radius: .4rem; min-height: 2.25rem; }
+      .crumbs button:hover { background: var(--teal-tint); }
+      .crumbs .sep { color: var(--ink-soft); }
+      .crumbs .here { font-weight: 700; color: var(--ink); padding: .3rem .2rem; }
+
+      h2.sec { font-size: 1.3rem; font-weight: 900; margin: 2rem 0 .2rem; }
+      h2.sec .en { font-size: .95rem; color: var(--ink-soft); font-weight: 700; margin-left: .4rem; }
+      .sec-note { color: var(--ink-soft); margin: 0 0 1rem; font-size: .95rem; }
+
+      /* ---------- cards ---------- */
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+      .card {
+        display: flex; flex-direction: column; gap: .55rem;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        padding: 1.15rem 1.15rem 1rem; text-align: left; width: 100%;
+        box-shadow: var(--shadow);
+      }
+      button.card, a.card { text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
+      button.card:hover, a.card:hover { transform: translateY(-2px); border-color: var(--slot-line); }
+      .card .ic {
+        width: 52px; height: 52px; border-radius: 14px;
+        display: grid; place-items: center;
+      }
+      .card .ic svg { width: 28px; height: 28px; }
+      .ic.teal { background: var(--teal-tint); color: var(--teal-deep); }
+      .ic.amber { background: var(--amber-tint); color: var(--amber); }
+      .ic.coral { background: var(--coral-tint); color: var(--coral); }
+      .ic.leaf { background: var(--leaf-tint); color: var(--leaf); }
+      .card h3 { margin: 0; font-size: 1.35rem; font-weight: 900; line-height: 1.25; }
+      .card h3 .en { display: block; font-size: .92rem; font-weight: 700; color: var(--ink-soft); margin-top: .1rem; }
+      .card p { margin: 0; color: var(--ink-soft); font-size: .93rem; }
+      .card .foot { margin-top: auto; padding-top: .35rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+      .tag {
+        display: inline-block; font-size: .78rem; font-weight: 700; white-space: nowrap;
+        padding: .14rem .55rem; border-radius: 999px;
+        background: var(--surface-2); color: var(--ink-soft);
+      }
+      .tag.soon { background: var(--amber-tint); color: var(--amber); }
+      .go { margin-left: auto; font-weight: 800; color: var(--teal-deep); font-size: .95rem; white-space: nowrap; }
+      .card.slot {
+        border: 1.5px dashed var(--slot-line); background: transparent; box-shadow: none;
+        align-items: flex-start; justify-content: center; min-height: 150px; cursor: default;
+      }
+      .card.slot h3 { color: var(--ink-soft); font-size: 1.1rem; }
+      .card.slot p { font-size: .9rem; }
+
+      /* ---------- coming soon panel ---------- */
+      .soon-panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 2.2rem 1.4rem; text-align: center;
+      }
+      .soon-panel .ic { width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 1rem; display: grid; place-items: center; }
+      .soon-panel .ic svg { width: 38px; height: 38px; }
+      .soon-panel h2 { margin: 0 0 .3rem; font-size: 1.5rem; font-weight: 900; }
+      .soon-panel p { color: var(--ink-soft); margin: 0 auto 1.2rem; max-width: 34rem; }
+      .btn {
+        display: inline-flex; align-items: center; gap: .4rem;
+        background: var(--teal); color: #fff; font-weight: 800;
+        padding: .55rem 1.2rem; border-radius: 999px; min-height: 2.75rem;
+      }
+      .btn:hover { background: var(--teal-deep); }
+      @media (prefers-color-scheme: dark) { .btn { color: #0b1512; } .btn:hover { color: #0b1512; } }
+      .btn.ghost { background: var(--surface-2); color: var(--ink); }
+      .btn.ghost:hover { background: var(--line); }
+
+      /* ---------- addition: readout ---------- */
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 1.1rem 1.15rem 1.2rem;
+      }
+      .eq-big {
+        text-align: center; font-weight: 800;
+        font-size: clamp(2.2rem, 8vw, 3.4rem); line-height: 1.15; margin: .2rem 0 .1rem;
+        font-family: "Baloo 2", "Noto Sans SC", sans-serif;
+      }
+      .eq-big .ans { color: var(--teal-deep); }
+      .eq-words { text-align: center; color: var(--ink-soft); font-weight: 600; margin: 0 0 .4rem; }
+      .eq-words .en { display: block; font-size: .95rem; }
+      .dots { display: flex; justify-content: center; align-items: flex-start; gap: 1.1rem; flex-wrap: wrap; margin: .7rem 0 .2rem; }
+      .dots .grp { display: flex; flex-wrap: wrap; gap: 5px; max-width: 190px; justify-content: center; min-height: 18px; }
+      .dots .plus { font-size: 1.5rem; font-weight: 800; color: var(--ink-soft); line-height: 1; padding-top: 1px; }
+      .dot { width: 17px; height: 17px; border-radius: 50%; flex: none; }
+      .dot.a { background: var(--coral); }
+      .dot.b { background: var(--teal); }
+      .dots .zero { color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
+      .steppers { display: flex; justify-content: center; gap: 1.6rem; flex-wrap: wrap; margin-top: .9rem; }
+      .stepper { display: flex; align-items: center; gap: .55rem; }
+      .stepper .lab { font-weight: 800; font-size: .95rem; color: var(--ink-soft); }
+      .stepper .val { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.5rem; min-width: 2.2rem; text-align: center; }
+      .stepper .val.va { color: var(--coral); }
+      .stepper .val.vb { color: var(--teal-deep); }
+      .step-btn {
+        width: 44px; height: 44px; border-radius: 50%;
+        background: var(--surface-2); font-size: 1.35rem; font-weight: 800;
+        display: grid; place-items: center; line-height: 1;
+      }
+      .step-btn:hover { background: var(--line); }
+      .step-btn:disabled { opacity: .35; cursor: default; }
+      .maketen {
+        margin: .95rem auto 0; max-width: 36rem; text-align: center;
+        background: var(--amber-tint); color: var(--ink);
+        border-radius: 12px; padding: .6rem .9rem; font-weight: 600; font-size: .97rem;
+      }
+      .maketen b { color: var(--amber); }
+      .maketen .en { display: block; font-size: .88rem; color: var(--ink-soft); }
+
+      /* ---------- addition: table ---------- */
+      .atable-wrap { overflow-x: auto; padding-bottom: .3rem; }
+      table.atable { border-collapse: separate; border-spacing: 3px; margin: 0 auto; }
+      table.atable th, table.atable td {
+        width: 44px; height: 44px; text-align: center; border-radius: 9px;
+        font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-weight: 700;
+      }
+      table.atable th { background: var(--surface-2); color: var(--ink-soft); font-size: 1rem; }
+      table.atable th.hl { background: var(--teal); color: #fff; }
+      @media (prefers-color-scheme: dark) { table.atable th.hl { color: #0b1512; } }
+      table.atable th.corner { background: var(--teal-tint); color: var(--teal-deep); font-size: 1.2rem; }
+      table.atable td { padding: 0; }
+      table.atable td button {
+        width: 100%; height: 100%; min-height: 44px; border-radius: 9px;
+        background: var(--surface); border: 1px solid var(--line);
+        font: inherit; font-weight: 700; font-size: 1.02rem; color: var(--ink);
+      }
+      table.atable td button:hover { border-color: var(--teal); }
+      table.atable td.cross button { background: var(--teal-tint); }
+      table.atable td.sel button { background: var(--teal); color: #fff; border-color: var(--teal); font-weight: 800; }
+      @media (prefers-color-scheme: dark) { table.atable td.sel button { color: #0b1512; } }
+      @media (max-width: 560px) {
+        table.atable { border-spacing: 2px; }
+        table.atable th, table.atable td { width: 26px; height: 34px; }
+        table.atable th { font-size: .85rem; }
+        table.atable td button { min-height: 32px; font-size: .82rem; }
+      }
+
+      /* ---------- quiz ---------- */
+      .mode-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+      .mode-row button {
+        padding: .45rem 1rem; border-radius: 999px; min-height: 2.6rem;
+        background: var(--surface-2); font-weight: 800; border: 1px solid transparent;
+      }
+      .mode-row button .en { font-size: .78rem; font-weight: 600; color: var(--ink-soft); margin-left: .3rem; }
+      .mode-row button.active { background: var(--teal-tint); color: var(--teal-deep); border-color: var(--teal); }
+      .quiz-meta { display: flex; gap: 1.2rem; flex-wrap: wrap; font-weight: 700; color: var(--ink-soft); margin-bottom: .4rem; }
+      .quiz-meta b { color: var(--ink); font-family: "Baloo 2", sans-serif; font-size: 1.1rem; }
+      .quiz-q { text-align: center; font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-weight: 800; font-size: clamp(2.4rem, 9vw, 3.6rem); margin: .6rem 0 1rem; }
+      .opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; max-width: 480px; margin: 0 auto; }
+      @media (min-width: 640px) { .opts { grid-template-columns: repeat(4, 1fr); max-width: 640px; } }
+      .opts button {
+        min-height: 3.6rem; border-radius: 14px; border: 1.5px solid var(--line);
+        background: var(--surface); font-family: "Baloo 2", sans-serif;
+        font-size: 1.55rem; font-weight: 800;
+      }
+      .opts button:hover:not(:disabled) { border-color: var(--teal); }
+      .opts button.right { background: var(--good); border-color: var(--good); color: #fff; }
+      .opts button.wrong { background: var(--bad); border-color: var(--bad); color: #fff; }
+      .opts button:disabled { cursor: default; opacity: .92; }
+      .quiz-fb { text-align: center; min-height: 3.2rem; margin-top: 1rem; font-weight: 700; font-size: 1.08rem; }
+      .quiz-fb .en { display: block; font-size: .92rem; color: var(--ink-soft); font-weight: 600; }
+      .quiz-fb .ok { color: var(--good); }
+      .quiz-fb .no { color: var(--bad); }
+      .quiz-actions { text-align: center; margin-top: .4rem; }
+      .stars { font-size: 2rem; color: var(--gold); letter-spacing: .25rem; text-align: center; }
+      .stars .off { color: var(--line); }
+
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-in">
+        <button class="brand" data-go="home" aria-label="回到首页 Home"><span class="en brand-name">Super Sophie</span> <span class="en brand-slogan">Explore Beyond, Win Within</span></button>
+        <nav class="topnav" id="topnav" aria-label="栏目 Categories"></nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- ======= HOME ======= -->
+      <section class="view" id="view-home">
+        <div class="page-head">
+          <h1>今天想学什么？</h1>
+          <p class="sub en">What would you like to learn today?</p>
+        </div>
+        <div class="grid" id="home-grid"></div>
+      </section>
+
+      <!-- ======= CATEGORY ======= -->
+      <section class="view" id="view-category">
+        <nav class="crumbs" id="cat-crumbs" aria-label="面包屑 Breadcrumb"></nav>
+        <div class="page-head">
+          <h1 id="cat-title"></h1>
+          <p class="sub en" id="cat-sub"></p>
+        </div>
+        <div id="cat-body"></div>
+      </section>
+
+      <!-- ======= ADDITION ======= -->
+      <section class="view" id="view-addition">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="cat:math">数学 Math</button><span class="sep">›</span>
+          <span class="here">加法 Addition</span>
+        </nav>
+        <div class="page-head">
+          <h1>加法</h1>
+          <p class="sub en">Addition</p>
+        </div>
+
+        <div class="panel" aria-live="polite">
+          <div class="eq-big"><span id="eq-a">3</span> + <span id="eq-b">4</span> = <span class="ans" id="eq-sum">7</span></div>
+          <p class="eq-words"><span id="eq-words-zh">3 加 4 等于 7</span><span class="en" id="eq-words-en">Three plus four equals seven</span></p>
+          <div class="dots" id="eq-dots"></div>
+          <div class="steppers">
+            <div class="stepper">
+              <span class="lab">第一个数 First</span>
+              <button class="step-btn" id="a-minus" aria-label="第一个数减一">−</button>
+              <span class="val va" id="a-val">3</span>
+              <button class="step-btn" id="a-plus" aria-label="第一个数加一">+</button>
+            </div>
+            <div class="stepper">
+              <span class="lab">第二个数 Second</span>
+              <button class="step-btn" id="b-minus" aria-label="第二个数减一">−</button>
+              <span class="val vb" id="b-val">4</span>
+              <button class="step-btn" id="b-plus" aria-label="第二个数加一">+</button>
+            </div>
+          </div>
+          <div class="maketen" id="maketen" hidden></div>
+        </div>
+
+        <h2 class="sec">加法表 <span class="en">Addition Table</span></h2>
+        <p class="sec-note">点一点格子，看看两个数加起来是多少。Tap a square to see what the two numbers add up to.</p>
+        <div class="atable-wrap">
+          <table class="atable" id="atable" aria-label="加法表 Addition table"></table>
+        </div>
+
+        <h2 class="sec">小测验 <span class="en">Quiz</span></h2>
+        <p class="sec-note">选一个难度，答对 10 道题看看你能得几颗星。Pick a level and answer 10 questions to earn stars.</p>
+        <div class="panel">
+          <div class="mode-row" id="quiz-modes">
+            <button data-mode="10" class="active">10 以内 <span class="en">Within 10</span></button>
+            <button data-mode="20">20 以内 <span class="en">Within 20</span></button>
+            <button data-mode="100">100 以内 <span class="en">Within 100</span></button>
+          </div>
+          <div id="quiz-live">
+            <div class="quiz-meta">
+              <span>第 <b id="q-num">1</b> / 10 题 <span class="en">Question</span></span>
+              <span>得分 Score <b id="q-score">0</b></span>
+              <span>连对 Streak <b id="q-streak">0</b></span>
+            </div>
+            <div class="quiz-q"><span id="q-text">3 + 4 = ?</span></div>
+            <div class="opts" id="q-opts"></div>
+            <div class="quiz-fb" id="q-fb"></div>
+            <div class="quiz-actions">
+              <button class="btn" id="q-next" hidden>下一题 Next ›</button>
+            </div>
+          </div>
+          <div id="quiz-done" hidden>
+            <div class="stars" id="q-stars"></div>
+            <div class="quiz-fb" id="q-done-text"></div>
+            <div class="quiz-actions">
+              <button class="btn" id="q-again">再来一轮 Play again</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      /* ================= Site structure =================
+         Add a category here and it appears in the top nav and on the
+         home page. Add an item to a category and it appears on that
+         category's page. Item types:
+           { type: "link", href }  — opens another site
+           { type: "page", page }  — opens a page inside this portal
+           (no items yet)          — shows a "coming soon" placeholder  */
+      var ICONS = {
+        math: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+        music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+        cube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+        origami: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+        times: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'
+      };
+
+      var CATEGORIES = [
+        {
+          id: "math", zh: "数学", en: "Math", color: "teal", icon: "math",
+          blurbZh: "乘法、加法，还有更多计算练习。",
+          blurbEn: "Multiplication, addition and more number practice.",
+          items: [
+            { zh: "乘法", en: "Multiplication", icon: "times", type: "link",
+              href: "https://multiplication-master.pages.dev/",
+              blurbZh: "乘法表、背口诀、3D 筹码塔和小测验。",
+              blurbEn: "Times tables, chants, a 3D chip tower and quizzes." },
+            { zh: "加法", en: "Addition", icon: "plus", type: "page", page: "addition",
+              blurbZh: "加法表、凑十法和小测验。",
+              blurbEn: "Addition table, make-a-ten tricks and a quiz." }
+          ]
+        },
+        { id: "music", zh: "音乐", en: "Music", color: "amber", icon: "music", items: [] },
+        { id: "cube", zh: "魔方", en: "Rubik's Cube", color: "coral", icon: "cube", items: [] },
+        { id: "origami", zh: "折纸", en: "Origami", color: "leaf", icon: "origami", items: [] }
+      ];
+
+      function catById(id) {
+        for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].id === id) return CATEGORIES[i];
+        return null;
+      }
+
+      /* ================= Navigation ================= */
+      var views = { home: "view-home", category: "view-category", addition: "view-addition" };
+      var currentCat = null;
+
+      function show(viewName) {
+        for (var k in views) document.getElementById(views[k]).classList.toggle("on", k === viewName);
+        var navBtns = document.querySelectorAll("#topnav button");
+        navBtns.forEach(function (b) {
+          var on = (viewName === "category" && currentCat && b.getAttribute("data-cat") === currentCat.id) ||
+                   (viewName === "addition" && b.getAttribute("data-cat") === "math");
+          b.classList.toggle("active", !!on);
+        });
+        window.scrollTo(0, 0);
+      }
+
+      function openCategory(id) {
+        var cat = catById(id);
+        if (!cat) return;
+        currentCat = cat;
+        document.getElementById("cat-crumbs").innerHTML =
+          '<button data-go="home">首页 Home</button><span class="sep">›</span>' +
+          '<span class="here">' + cat.zh + " " + cat.en + "</span>";
+        document.getElementById("cat-title").textContent = cat.zh;
+        document.getElementById("cat-sub").textContent = cat.en;
+        var body = document.getElementById("cat-body");
+        if (!cat.items.length) {
+          body.innerHTML =
+            '<div class="soon-panel">' +
+              '<div class="ic ' + cat.color + '">' + ICONS[cat.icon] + "</div>" +
+              "<h2>内容正在准备中</h2>" +
+              '<p><span class="en" style="font-weight:700">Coming soon.</span><br>「' + cat.zh + " " + cat.en + "」的课程和游戏正在准备，很快就会来到这里。</p>" +
+              '<button class="btn ghost" data-go="home">回到首页 Back home</button>' +
+            "</div>";
+        } else {
+          var html = '<div class="grid">';
+          cat.items.forEach(function (it) {
+            var inner =
+              '<span class="ic ' + cat.color + '">' + ICONS[it.icon || cat.icon] + "</span>" +
+              "<h3>" + it.zh + '<span class="en">' + it.en + "</span></h3>" +
+              "<p>" + (it.blurbZh || "") + '<br><span class="en">' + (it.blurbEn || "") + "</span></p>" +
+              '<span class="foot"><span class="go">' + (it.type === "link" ? "打开网站 Open site ↗" : "开始学习 Start ›") + "</span></span>";
+            if (it.type === "link") {
+              html += '<a class="card" href="' + it.href + '" target="_blank" rel="noopener">' + inner + "</a>";
+            } else {
+              html += '<button class="card" data-page="' + it.page + '">' + inner + "</button>";
+            }
+          });
+          html += '<div class="card slot"><h3>更多内容</h3><p>新的练习和游戏会陆续加到这里。<br><span class="en">More lessons and games are on the way.</span></p></div>';
+          html += "</div>";
+          body.innerHTML = html;
+        }
+        show("category");
+      }
+
+      function go(target) {
+        if (target === "home") { show("home"); return; }
+        if (target.indexOf("cat:") === 0) { openCategory(target.slice(4)); return; }
+      }
+
+      /* top nav + home grid, both rendered from CATEGORIES */
+      (function buildNavAndHome() {
+        var nav = document.getElementById("topnav");
+        CATEGORIES.forEach(function (cat) {
+          var b = document.createElement("button");
+          b.setAttribute("data-cat", cat.id);
+          b.innerHTML = ICONS[cat.icon] + "<span>" + cat.zh + '</span><span class="en">' + cat.en + "</span>";
+          b.addEventListener("click", function () { openCategory(cat.id); });
+          nav.appendChild(b);
+        });
+
+        var grid = document.getElementById("home-grid");
+        CATEGORIES.forEach(function (cat) {
+          var card = document.createElement("button");
+          card.className = "card";
+          var foot = cat.items.length
+            ? '<span class="tag">' + cat.items.length + ' 个栏目 · <span class="en">' + cat.items.length + " sections</span></span>" + '<span class="go">进去看看 Explore ›</span>'
+            : '<span class="tag soon">即将推出 Coming soon</span>';
+          card.innerHTML =
+            '<span class="ic ' + cat.color + '">' + ICONS[cat.icon] + "</span>" +
+            "<h3>" + cat.zh + '<span class="en">' + cat.en + "</span></h3>" +
+            (cat.blurbZh ? "<p>" + cat.blurbZh + '<br><span class="en">' + cat.blurbEn + "</span></p>" : "") +
+            '<span class="foot">' + foot + "</span>";
+          card.addEventListener("click", function () { openCategory(cat.id); });
+          grid.appendChild(card);
+        });
+        var slot = document.createElement("div");
+        slot.className = "card slot";
+        slot.innerHTML = "<h3>更多栏目</h3><p>新的学习栏目会陆续来到这里。<br><span class=\"en\">More categories are on the way.</span></p>";
+        grid.appendChild(slot);
+      })();
+
+      /* delegated navigation: works for static and dynamically rendered controls */
+      document.addEventListener("click", function (e) {
+        var g = e.target.closest("[data-go]");
+        if (g) { go(g.getAttribute("data-go")); return; }
+        var p = e.target.closest("[data-page]");
+        if (p) { show(p.getAttribute("data-page")); }
+      });
+
+      /* ================= Addition explorer ================= */
+      var EN_WORDS = ["zero","one","two","three","four","five","six","seven","eight","nine","ten",
+        "eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
+      var ZH_DIGITS = ["零","一","二","三","四","五","六","七","八","九"];
+      function zhNum(n) {
+        if (n <= 10) return n === 10 ? "十" : ZH_DIGITS[n];
+        if (n < 20) return "十" + ZH_DIGITS[n - 10];
+        return "二十";
+      }
+      function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+      var selA = 3, selB = 4;
+
+      function dotsHTML(n, cls) {
+        if (n === 0) return '<span class="zero">0 个 · none</span>';
+        var s = "";
+        for (var i = 0; i < n; i++) s += '<span class="dot ' + cls + '"></span>';
+        return s;
+      }
+
+      function renderEq() {
+        var sum = selA + selB;
+        document.getElementById("eq-a").textContent = selA;
+        document.getElementById("eq-b").textContent = selB;
+        document.getElementById("eq-sum").textContent = sum;
+        document.getElementById("a-val").textContent = selA;
+        document.getElementById("b-val").textContent = selB;
+        document.getElementById("eq-words-zh").textContent =
+          zhNum(selA) + "加" + zhNum(selB) + "等于" + zhNum(sum) + "（" + selA + " 加 " + selB + " 等于 " + sum + "）";
+        document.getElementById("eq-words-en").textContent =
+          cap(EN_WORDS[selA]) + " plus " + EN_WORDS[selB] + " equals " + EN_WORDS[sum];
+        document.getElementById("eq-dots").innerHTML =
+          '<span class="grp">' + dotsHTML(selA, "a") + '</span><span class="plus">+</span>' +
+          '<span class="grp">' + dotsHTML(selB, "b") + "</span>";
+        document.getElementById("a-minus").disabled = selA <= 0;
+        document.getElementById("a-plus").disabled = selA >= 10;
+        document.getElementById("b-minus").disabled = selB <= 0;
+        document.getElementById("b-plus").disabled = selB >= 10;
+
+        var mt = document.getElementById("maketen");
+        if (selA > 0 && selA < 10 && selB > 10 - selA) {
+          var need = 10 - selA, rest = selB - need;
+          mt.innerHTML = "<b>凑十法：</b>" + selA + " 还差 " + need + " 就满十。先算 " + selA + " + " + need + " = 10，再算 10 + " + rest + " = " + sum + "。" +
+            '<span class="en">Make a ten: ' + selA + " needs " + need + " more to make 10. First " + selA + " + " + need + " = 10, then 10 + " + rest + " = " + sum + ".</span>";
+          mt.hidden = false;
+        } else {
+          mt.hidden = true;
+        }
+
+        /* table highlight */
+        var tds = document.querySelectorAll("#atable td[data-a]");
+        tds.forEach(function (td) {
+          var a = +td.getAttribute("data-a"), b = +td.getAttribute("data-b");
+          td.classList.toggle("sel", a === selA && b === selB);
+          td.classList.toggle("cross", (a === selA || b === selB) && !(a === selA && b === selB));
+        });
+        document.querySelectorAll("#atable th[data-h]").forEach(function (th) {
+          var v = +th.getAttribute("data-h"), kind = th.getAttribute("data-kind");
+          th.classList.toggle("hl", (kind === "row" && v === selA) || (kind === "col" && v === selB));
+        });
+      }
+
+      function setSel(a, b) {
+        selA = Math.max(0, Math.min(10, a));
+        selB = Math.max(0, Math.min(10, b));
+        renderEq();
+      }
+
+      (function buildTable() {
+        var t = document.getElementById("atable");
+        var html = '<thead><tr><th class="corner">+</th>';
+        for (var c = 0; c <= 10; c++) html += '<th data-kind="col" data-h="' + c + '">' + c + "</th>";
+        html += "</tr></thead><tbody>";
+        for (var r = 0; r <= 10; r++) {
+          html += '<tr><th data-kind="row" data-h="' + r + '">' + r + "</th>";
+          for (var cc = 0; cc <= 10; cc++) {
+            html += '<td data-a="' + r + '" data-b="' + cc + '"><button aria-label="' + r + " 加 " + cc + '">' + (r + cc) + "</button></td>";
+          }
+          html += "</tr>";
+        }
+        html += "</tbody>";
+        t.innerHTML = html;
+        t.querySelectorAll("td[data-a]").forEach(function (td) {
+          td.querySelector("button").addEventListener("click", function () {
+            setSel(+td.getAttribute("data-a"), +td.getAttribute("data-b"));
+            document.getElementById("view-addition").scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        });
+      })();
+
+      document.getElementById("a-minus").addEventListener("click", function () { setSel(selA - 1, selB); });
+      document.getElementById("a-plus").addEventListener("click", function () { setSel(selA + 1, selB); });
+      document.getElementById("b-minus").addEventListener("click", function () { setSel(selA, selB - 1); });
+      document.getElementById("b-plus").addEventListener("click", function () { setSel(selA, selB + 1); });
+      renderEq();
+
+      /* ================= Addition quiz ================= */
+      var quiz = { mode: 10, n: 0, score: 0, streak: 0, a: 0, b: 0, answered: false };
+      var QUIZ_LEN = 10;
+
+      function randInt(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+
+      function newQuestion() {
+        quiz.answered = false;
+        var m = quiz.mode, a, b;
+        if (m === 10) { a = randInt(0, 10); b = randInt(0, 10 - a); }
+        else if (m === 20) { a = randInt(2, 19); b = randInt(1, 20 - a); if (b < 0) b = 1; }
+        else { a = randInt(11, 89); b = randInt(11, 99 - a); }
+        quiz.a = a; quiz.b = b;
+        var sum = a + b;
+        var opts = {};
+        opts[sum] = true;
+        var deltas = [1, -1, 2, -2, 10, -10, 5, -5, 11, -11, 20, -20];
+        var guard = 0;
+        while (Object.keys(opts).length < 4 && guard++ < 200) {
+          var d = deltas[randInt(0, deltas.length - 1)];
+          var v = sum + d;
+          if (v >= 0 && v !== sum) opts[v] = true;
+        }
+        var list = Object.keys(opts).map(Number);
+        for (var i = list.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+        }
+        document.getElementById("q-num").textContent = quiz.n + 1;
+        document.getElementById("q-score").textContent = quiz.score;
+        document.getElementById("q-streak").textContent = quiz.streak;
+        document.getElementById("q-text").textContent = a + " + " + b + " = ?";
+        document.getElementById("q-fb").innerHTML = "";
+        document.getElementById("q-next").hidden = true;
+        var box = document.getElementById("q-opts");
+        box.innerHTML = "";
+        list.forEach(function (v) {
+          var btn = document.createElement("button");
+          btn.textContent = v;
+          btn.addEventListener("click", function () { answer(btn, v); });
+          box.appendChild(btn);
+        });
+      }
+
+      function answer(btn, v) {
+        if (quiz.answered) return;
+        quiz.answered = true;
+        var sum = quiz.a + quiz.b;
+        var fb = document.getElementById("q-fb");
+        var btns = document.querySelectorAll("#q-opts button");
+        btns.forEach(function (b) {
+          b.disabled = true;
+          if (+b.textContent === sum) b.classList.add("right");
+        });
+        var sentenceZh = quiz.a + " 加 " + quiz.b + " 等于 " + sum;
+        var sentenceEn = quiz.a + " plus " + quiz.b + " equals " + sum;
+        if (v === sum) {
+          quiz.score++; quiz.streak++;
+          fb.innerHTML = '<span class="ok">答对了！</span> ' + sentenceZh + '<span class="en">Correct! ' + sentenceEn + ".</span>";
+        } else {
+          btn.classList.add("wrong");
+          quiz.streak = 0;
+          fb.innerHTML = '<span class="no">再想想：</span>' + sentenceZh + '<span class="en">Not quite — ' + sentenceEn + ".</span>";
+        }
+        document.getElementById("q-score").textContent = quiz.score;
+        document.getElementById("q-streak").textContent = quiz.streak;
+        var next = document.getElementById("q-next");
+        next.textContent = quiz.n + 1 >= QUIZ_LEN ? "看结果 See results ›" : "下一题 Next ›";
+        next.hidden = false;
+      }
+
+      function startQuiz() {
+        quiz.n = 0; quiz.score = 0; quiz.streak = 0;
+        document.getElementById("quiz-live").hidden = false;
+        document.getElementById("quiz-done").hidden = true;
+        newQuestion();
+      }
+
+      function finishQuiz() {
+        document.getElementById("quiz-live").hidden = true;
+        document.getElementById("quiz-done").hidden = false;
+        var stars = quiz.score >= 9 ? 3 : quiz.score >= 7 ? 2 : quiz.score >= 4 ? 1 : 0;
+        var s = "";
+        for (var i = 0; i < 3; i++) s += i < stars ? "★" : '<span class="off">★</span>';
+        document.getElementById("q-stars").innerHTML = s;
+        document.getElementById("q-done-text").innerHTML =
+          "你答对了 " + quiz.score + " / " + QUIZ_LEN + " 题！" +
+          '<span class="en">You got ' + quiz.score + " out of " + QUIZ_LEN + " right!</span>";
+      }
+
+      document.getElementById("q-next").addEventListener("click", function () {
+        quiz.n++;
+        if (quiz.n >= QUIZ_LEN) finishQuiz(); else newQuestion();
+      });
+      document.getElementById("q-again").addEventListener("click", startQuiz);
+      document.querySelectorAll("#quiz-modes button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll("#quiz-modes button").forEach(function (x) { x.classList.remove("active"); });
+          b.classList.add("active");
+          quiz.mode = +b.getAttribute("data-mode");
+          startQuiz();
+        });
+      });
+      startQuiz();
+
+      show("home");
+    </script>
+  </body>
+</html>
