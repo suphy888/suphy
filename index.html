@@ -278,6 +278,158 @@
       .stars { font-size: 2rem; color: var(--gold); letter-spacing: .25rem; text-align: center; }
       .stars .off { color: var(--line); }
 
+      /* ---------- piano ---------- */
+      .panel-t { margin: .1rem 0 .3rem; font-size: 1.15rem; font-weight: 900; }
+      .panel-t .en { font-size: .88rem; color: var(--ink-soft); font-weight: 700; margin-left: .35rem; }
+      .fguide { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+      .fchip {
+        display: flex; align-items: center; gap: .5rem;
+        background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 999px;
+        padding: .3rem .75rem .3rem .35rem; font-weight: 700; font-size: .93rem;
+      }
+      .fchip .fnum-c {
+        width: 26px; height: 26px; border-radius: 50%; flex: none;
+        background: var(--surface); border: 1.5px solid var(--amber); color: var(--amber);
+        display: grid; place-items: center; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .95rem;
+      }
+      .fchip .fk { color: var(--ink-soft); font-weight: 600; font-size: .85rem; font-family: "Baloo 2", "Noto Sans SC", sans-serif; }
+      .fchip.on { background: var(--amber-tint); border-color: var(--amber); }
+
+      .song-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .7rem; }
+      .song-btn {
+        text-align: left; background: var(--surface); border: 1.5px solid var(--line);
+        border-radius: 14px; padding: .7rem .85rem; box-shadow: var(--shadow); width: 100%;
+      }
+      .song-btn:hover { border-color: var(--slot-line); }
+      .song-btn h4 { margin: 0; font-size: 1.08rem; font-weight: 900; line-height: 1.3; }
+      .song-btn h4 .en { display: block; font-size: .78rem; font-weight: 700; color: var(--ink-soft); margin-top: .1rem; }
+      .song-btn p { margin: .3rem 0 0; font-size: .83rem; color: var(--ink-soft); }
+      .song-btn.active { border-color: var(--amber); background: var(--amber-tint); }
+
+      .piano-panel { --kbh: 210px; }
+      .piano-top { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .85rem; }
+      .piano-song { font-weight: 900; font-size: 1.18rem; }
+      .piano-song .en { font-size: .85rem; color: var(--ink-soft); font-weight: 700; margin-left: .5rem; }
+      .progress-line { display: flex; align-items: center; gap: .7rem; font-weight: 700; color: var(--ink-soft); font-size: .9rem; }
+      .pbar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+      .pbar i { display: block; height: 100%; background: var(--amber); width: 0; transition: width .3s ease; }
+
+      .kb-zone { padding-bottom: clamp(30px, 10vw, 92px); }
+      .kb-frame {
+        max-width: 560px; margin: 0 auto;
+        background: #26211d; border-radius: 14px; padding: 12px 10px 10px;
+        box-shadow: 0 4px 14px rgba(20, 15, 5, .25);
+      }
+      .felt { height: 4px; border-radius: 2px; background: #b3382e; margin-bottom: 8px; }
+      .kb-rel { position: relative; }
+      .kb { position: relative; display: flex; height: var(--kbh); }
+      .wkey {
+        flex: 1 1 0; position: relative; padding: 0; min-height: 0;
+        background: linear-gradient(#ffffff, #f3efe4);
+        border: 1px solid #cfc8b8; border-top: none; border-radius: 0 0 7px 7px;
+        transition: background .1s ease, box-shadow .15s ease;
+      }
+      .wkey.active {
+        background: linear-gradient(#ffdf9e, #ffb84d);
+        box-shadow: inset 0 -8px 14px rgba(180, 83, 9, .4);
+      }
+      .wkey.target { box-shadow: inset 0 0 0 3px var(--amber); animation: kpulse 1s ease-in-out infinite; }
+      .wkey.target.active { box-shadow: inset 0 0 0 3px var(--amber), inset 0 -8px 14px rgba(180, 83, 9, .4); }
+      @keyframes kpulse {
+        0%, 100% { box-shadow: inset 0 0 0 3px var(--amber); }
+        50% { box-shadow: inset 0 0 0 3px var(--amber), inset 0 -18px 26px rgba(217, 119, 6, .45); }
+      }
+      .bkey {
+        position: absolute; top: 0; height: 58%; width: 7.6%; z-index: 3; padding: 0; min-height: 0;
+        background: linear-gradient(#4c4c4c, #060606);
+        border: 1px solid #000; border-radius: 0 0 5px 5px;
+        transition: background .1s ease;
+      }
+      .bkey.active { background: linear-gradient(#ffc46b, #dd7d0e); }
+      .klabel {
+        position: absolute; left: 0; right: 0; bottom: 7px;
+        display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none;
+      }
+      .kfinger {
+        width: 21px; height: 21px; border-radius: 50%;
+        background: #fdf0dd; color: #b45309; border: 1.5px solid #d97706;
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .8rem;
+        display: grid; place-items: center; line-height: 1;
+      }
+      .kname { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.02rem; color: #3a3630; line-height: 1.1; }
+      .ksol { font-size: .72rem; color: #8a8378; font-weight: 700; line-height: 1.1; }
+
+      .hand {
+        position: absolute; z-index: 6; width: 62.5%;
+        top: calc(var(--kbh) * .30 - 16px); left: 0;
+        pointer-events: none;
+        transition: left .38s ease;
+        filter: drop-shadow(0 8px 10px rgba(30, 20, 10, .25));
+        -webkit-mask-image: linear-gradient(#000 84%, transparent 99%);
+        mask-image: linear-gradient(#000 84%, transparent 99%);
+      }
+      .hand svg { display: block; width: 100%; height: auto; }
+      .hand .finger .fmove { transition: transform .13s ease; }
+      .hand .finger.press .fmove { transform: translateY(7px); }
+      .hand .finger[data-f="1"].press .fmove { transform: translateY(5px) translateX(-2px); }
+      .hand .fbadge { fill: #ffffff; stroke: var(--amber); stroke-width: 2; }
+      .hand .fnum { fill: var(--amber); font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 13px; }
+      .hand .finger.aim .fbadge { fill: var(--amber); }
+      .hand .finger.aim .fnum { fill: #ffffff; }
+      @media (prefers-color-scheme: dark) { .hand .finger.aim .fnum { fill: #3a2c10; } }
+
+      .now-row { display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap; text-align: center; margin-top: .2rem; }
+      .nn-lyric {
+        width: 64px; height: 64px; border-radius: 50%; flex: none;
+        background: var(--amber-tint); color: var(--amber);
+        display: grid; place-items: center; font-size: 1.9rem; font-weight: 900;
+      }
+      .nn-big { font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-weight: 800; font-size: 2.3rem; line-height: 1.1; }
+      .nn-jp {
+        display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+        background: var(--amber); color: #fff; font-size: 1.65rem; margin-right: .55rem; vertical-align: middle;
+      }
+      @media (prefers-color-scheme: dark) { .nn-jp { color: #3a2c10; } }
+      .nn-sub { margin-top: .35rem; }
+      .nn-finger {
+        display: inline-block; background: var(--teal-tint); color: var(--teal-deep);
+        border-radius: 999px; padding: .18rem .75rem; font-weight: 800; font-size: .95rem;
+      }
+      .hint { text-align: center; color: var(--ink-soft); min-height: 1.6em; font-weight: 600; margin: .8rem 0 0; }
+      .hint .en { font-size: .9rem; }
+
+      .strip { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+      .chip {
+        flex: 1 1 34px; min-width: 40px; padding: .3rem .15rem .25rem;
+        border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface);
+        text-align: center; line-height: 1.15;
+      }
+      .chip .cj { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.05rem; display: block; }
+      .chip .ct { font-size: .78rem; color: var(--ink-soft); font-weight: 700; display: block; }
+      .chip.done { background: var(--surface-2); opacity: .8; }
+      .chip.done .cj { color: var(--teal-deep); }
+      .chip.cur { background: var(--amber); border-color: var(--amber); color: #fff; }
+      .chip.cur .ct { color: #fff; }
+      @media (prefers-color-scheme: dark) { .chip.cur { color: #3a2c10; } .chip.cur .ct { color: #3a2c10; } }
+
+      .controls { display: flex; gap: .55rem; flex-wrap: wrap; justify-content: center; margin-top: 1.05rem; }
+      .btn.amber { background: var(--amber); }
+      .btn.amber:hover { background: var(--amber); filter: brightness(.93); }
+
+      @media (max-width: 560px) {
+        .piano-panel { --kbh: 150px; }
+        .nn-big { font-size: 1.8rem; }
+        .nn-jp { width: 44px; height: 44px; font-size: 1.35rem; }
+        .nn-lyric { width: 52px; height: 52px; font-size: 1.5rem; }
+        .kname { font-size: .88rem; }
+        .ksol { font-size: .62rem; }
+        .kfinger { width: 18px; height: 18px; font-size: .7rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .wkey.target { animation: none; }
+        .hand { transition: none; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
       }
@@ -380,6 +532,71 @@
           </div>
         </div>
       </section>
+
+      <!-- ======= PIANO ======= -->
+      <section class="view" id="view-piano">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="cat:music">音乐 Music</button><span class="sep">›</span>
+          <span class="here">钢琴 Piano</span>
+        </nav>
+        <div class="page-head">
+          <h1>钢琴</h1>
+          <p class="sub en">Piano — first steps for little hands</p>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-t">先摆好右手 <span class="en">Put your right hand like this</span></h3>
+          <p class="sec-note" style="margin-bottom:0">大拇指放在 C 上，五个手指一人守一个键，手不用挪就能弹好多歌。<br><span class="en">Thumb on C — one finger for each key, and your hand can stay right there.</span></p>
+          <div class="fguide" id="fguide"></div>
+        </div>
+
+        <h2 class="sec">选一首歌 <span class="en">Pick a song</span></h2>
+        <p class="sec-note">都是最简单的入门练习曲，只用右手五个手指。<span class="en"> The easiest first songs — right hand only, five fingers.</span></p>
+        <div class="song-grid" id="song-grid"></div>
+
+        <h2 class="sec">跟着小手弹 <span class="en">Follow the hand</span></h2>
+        <div class="panel piano-panel">
+          <div class="piano-top">
+            <div class="piano-song" id="p-song"></div>
+            <div class="progress-line"><span id="p-prog"></span><span class="pbar"><i id="p-bar"></i></span></div>
+          </div>
+          <div class="kb-zone">
+            <div class="kb-frame">
+              <div class="felt"></div>
+              <div class="kb-rel">
+                <div class="kb" id="kb"></div>
+                <div class="hand" id="hand" aria-hidden="true">
+                  <svg viewBox="0 0 250 168">
+                    <rect x="38" y="72" width="192" height="96" rx="40" fill="#f7c489"/>
+                    <g class="finger" data-f="2"><g class="fmove"><rect x="57" y="10" width="35" height="86" rx="17" fill="#f7c489" stroke="#dda061" stroke-width="1.5"/><circle class="fbadge" cx="74" cy="27" r="11.5"/><text class="fnum" x="74" y="31.5" text-anchor="middle">2</text></g></g>
+                    <g class="finger" data-f="3"><g class="fmove"><rect x="107" y="2" width="36" height="100" rx="18" fill="#f7c489" stroke="#dda061" stroke-width="1.5"/><circle class="fbadge" cx="125" cy="19" r="11.5"/><text class="fnum" x="125" y="23.5" text-anchor="middle">3</text></g></g>
+                    <g class="finger" data-f="4"><g class="fmove"><rect x="157" y="6" width="35" height="94" rx="17" fill="#f7c489" stroke="#dda061" stroke-width="1.5"/><circle class="fbadge" cx="174" cy="23" r="11.5"/><text class="fnum" x="174" y="27.5" text-anchor="middle">4</text></g></g>
+                    <g class="finger" data-f="5"><g class="fmove"><rect x="208" y="22" width="31" height="68" rx="15" fill="#f7c489" stroke="#dda061" stroke-width="1.5"/><circle class="fbadge" cx="223" cy="37" r="11.5"/><text class="fnum" x="223" y="41.5" text-anchor="middle">5</text></g></g>
+                    <g class="finger" data-f="1" transform="rotate(15 37 78)"><g class="fmove"><rect x="20" y="74" width="34" height="72" rx="17" fill="#f7c489" stroke="#dda061" stroke-width="1.5"/><circle class="fbadge" cx="37" cy="126" r="11.5"/><text class="fnum" x="37" y="130.5" text-anchor="middle">1</text></g></g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="now-row">
+            <div class="nn-lyric" id="nn-lyric" hidden></div>
+            <div>
+              <div class="nn-big"><span class="nn-jp" id="nn-jp">3</span><span id="nn-name">mi · E 键</span></div>
+              <div class="nn-sub"><span class="nn-finger" id="nn-finger">3 指 · 中指</span></div>
+            </div>
+          </div>
+          <p class="hint" id="p-hint"></p>
+          <div class="strip" id="p-strip"></div>
+          <div class="controls">
+            <button class="btn amber" id="btn-demo">▶ 播放示范 <span class="en">Play demo</span></button>
+            <button class="btn ghost" id="btn-prev">‹ 上一个</button>
+            <button class="btn ghost" id="btn-next">下一个 ›</button>
+            <button class="btn ghost" id="btn-restart">从头来 Restart</button>
+          </div>
+          <p class="hint">也可以随便点一点琴键，听听每个音的声音。<span class="en"> Or just tap any key to hear what it sounds like.</span></p>
+        </div>
+      </section>
     </main>
 
     <script>
@@ -398,7 +615,8 @@
         cube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
         origami: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
         times: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
-        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+        piano: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><rect x="7.6" y="4" width="2.8" height="9" fill="currentColor" stroke="none"/><rect x="13.6" y="4" width="2.8" height="9" fill="currentColor" stroke="none"/></svg>'
       };
 
       var CATEGORIES = [
@@ -416,7 +634,16 @@
               blurbEn: "Addition table, make-a-ten tricks and a quiz." }
           ]
         },
-        { id: "music", zh: "音乐", en: "Music", color: "amber", icon: "music", items: [] },
+        {
+          id: "music", zh: "音乐", en: "Music", color: "amber", icon: "music",
+          blurbZh: "钢琴入门，跟着小手弹第一首歌。",
+          blurbEn: "First piano steps — follow the little hand and play your first song.",
+          items: [
+            { zh: "钢琴", en: "Piano", icon: "piano", type: "page", page: "piano",
+              blurbZh: "最简单的练习曲，动态示范指法，带发音跟着弹。",
+              blurbEn: "The easiest first songs, a moving hand shows the fingers, with sound." }
+          ]
+        },
         { id: "cube", zh: "魔方", en: "Rubik's Cube", color: "coral", icon: "cube", items: [] },
         { id: "origami", zh: "折纸", en: "Origami", color: "leaf", icon: "origami", items: [] }
       ];
@@ -427,7 +654,7 @@
       }
 
       /* ================= Navigation ================= */
-      var views = { home: "view-home", category: "view-category", addition: "view-addition" };
+      var views = { home: "view-home", category: "view-category", addition: "view-addition", piano: "view-piano" };
       var currentCat = null;
 
       function show(viewName) {
@@ -435,9 +662,11 @@
         var navBtns = document.querySelectorAll("#topnav button");
         navBtns.forEach(function (b) {
           var on = (viewName === "category" && currentCat && b.getAttribute("data-cat") === currentCat.id) ||
-                   (viewName === "addition" && b.getAttribute("data-cat") === "math");
+                   (viewName === "addition" && b.getAttribute("data-cat") === "math") ||
+                   (viewName === "piano" && b.getAttribute("data-cat") === "music");
           b.classList.toggle("active", !!on);
         });
+        if (typeof stopDemo === "function") stopDemo(false);
         window.scrollTo(0, 0);
       }
 
@@ -725,6 +954,366 @@
         });
       });
       startQuiz();
+
+      /* ================= Piano =================
+         Songs use only the right-hand five-finger position (C D E F G).
+         The one note outside it, A (la), is played by sliding the whole
+         hand one key right and using the pinky — FINGER_FOR says so.   */
+      var NOTE_INFO = {
+        60: { name: "C", sol: "do", jp: "1" }, 61: { name: "C♯", sol: "升do", jp: "♯1" },
+        62: { name: "D", sol: "re", jp: "2" }, 63: { name: "D♯", sol: "升re", jp: "♯2" },
+        64: { name: "E", sol: "mi", jp: "3" }, 65: { name: "F", sol: "fa", jp: "4" },
+        66: { name: "F♯", sol: "升fa", jp: "♯4" }, 67: { name: "G", sol: "sol", jp: "5" },
+        68: { name: "G♯", sol: "升sol", jp: "♯5" }, 69: { name: "A", sol: "la", jp: "6" },
+        70: { name: "A♯", sol: "升la", jp: "♯6" }, 71: { name: "B", sol: "si", jp: "7" },
+        72: { name: "C", sol: "do", jp: "1" }
+      };
+      /* midi -> [finger, hand position] ; hand position = white-key index under the thumb */
+      var FINGER_FOR = { 60: [1, 0], 62: [2, 0], 64: [3, 0], 65: [4, 0], 67: [5, 0], 69: [5, 1] };
+      var FINGER_ZH = { 1: "大拇指", 2: "食指", 3: "中指", 4: "无名指", 5: "小指" };
+      var FINGER_EN = { 1: "thumb", 2: "index finger", 3: "middle finger", 4: "ring finger", 5: "pinky" };
+
+      var SONGS = [
+        { zh: "玛丽有只小羊羔", en: "Mary Had a Little Lamb", lyrics: null,
+          notes: [[64,1],[62,1],[60,1],[62,1],[64,1],[64,1],[64,2],[62,1],[62,1],[62,2],
+                  [64,1],[67,1],[67,2],
+                  [64,1],[62,1],[60,1],[62,1],[64,1],[64,1],[64,1],[64,1],[62,1],[62,1],[64,1],[62,1],[60,2]] },
+        { zh: "两只老虎", en: "Two Tigers", lyrics: "两只老虎两只老虎跑得快跑得快一只没有眼睛一只没有尾巴真奇怪真奇怪",
+          notes: [[60,1],[62,1],[64,1],[60,1],[60,1],[62,1],[64,1],[60,1],[64,1],[65,1],[67,2],[64,1],[65,1],[67,2],
+                  [67,1],[69,1],[67,1],[65,1],[64,1],[60,1],[67,1],[69,1],[67,1],[65,1],[64,1],[60,1],
+                  [60,1],[67,1],[60,2],[60,1],[67,1],[60,2]] },
+        { zh: "欢乐颂", en: "Ode to Joy", lyrics: null,
+          notes: [[64,1],[64,1],[65,1],[67,1],[67,1],[65,1],[64,1],[62,1],[60,1],[60,1],[62,1],[64,1],[64,1],[62,1],[62,2],
+                  [64,1],[64,1],[65,1],[67,1],[67,1],[65,1],[64,1],[62,1],[60,1],[60,1],[62,1],[64,1],[62,1],[60,1],[60,2]] },
+        { zh: "小蜜蜂", en: "Little Bee", lyrics: null,
+          notes: [[67,1],[64,1],[64,2],[65,1],[62,1],[62,2],[60,1],[62,1],[64,1],[65,1],[67,1],[67,1],[67,2],
+                  [67,1],[64,1],[64,2],[65,1],[62,1],[62,2],[60,1],[64,1],[67,1],[67,1],[64,2]] },
+        { zh: "小星星", en: "Twinkle Twinkle Little Star", lyrics: "一闪一闪亮晶晶满天都是小星星挂在天上放光明好像许多小眼睛一闪一闪亮晶晶满天都是小星星",
+          notes: [[60,1],[60,1],[67,1],[67,1],[69,1],[69,1],[67,2],[65,1],[65,1],[64,1],[64,1],[62,1],[62,1],[60,2],
+                  [67,1],[67,1],[65,1],[65,1],[64,1],[64,1],[62,2],[67,1],[67,1],[65,1],[65,1],[64,1],[64,1],[62,2],
+                  [60,1],[60,1],[67,1],[67,1],[69,1],[69,1],[67,2],[65,1],[65,1],[64,1],[64,1],[62,1],[62,1],[60,2]] }
+      ];
+
+      var keyEls = {};
+      var fingerEls = {};
+      var handEl = document.getElementById("hand");
+      var demoBtn = document.getElementById("btn-demo");
+      var P = { song: 0, idx: 0, playing: false, finished: false, lock: false, timer: null };
+      var BEAT = 540;
+
+      /* ----- sound (Web Audio, created on first tap) ----- */
+      var actx = null, masterGain = null;
+      function ensureAudio() {
+        if (!actx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          actx = new AC();
+          masterGain = actx.createGain();
+          masterGain.gain.value = .8;
+          masterGain.connect(actx.destination);
+        }
+        if (actx.state === "suspended") actx.resume();
+        return actx;
+      }
+      function tone(midi, durSec) {
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        var t = ctx.currentTime;
+        var f = 440 * Math.pow(2, (midi - 69) / 12);
+        var len = Math.max(.85, durSec || 1);
+        var g = ctx.createGain();
+        var o1 = ctx.createOscillator(); o1.type = "triangle"; o1.frequency.value = f;
+        var o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = f * 2;
+        var g2 = ctx.createGain(); g2.gain.value = .16;
+        o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(masterGain);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(.5, t + .012);
+        g.gain.exponentialRampToValueAtTime(.0008, t + len);
+        o1.start(t); o2.start(t);
+        o1.stop(t + len + .1); o2.stop(t + len + .1);
+      }
+
+      /* ----- key / finger visuals: a pressed key lights up, then restores ----- */
+      function keyDown(midi) { var el = keyEls[midi]; if (el) el.classList.add("active"); }
+      function keyUp(midi) { var el = keyEls[midi]; if (el) el.classList.remove("active"); }
+      function pressNoteVisual(midi, ms) {
+        keyDown(midi);
+        setTimeout(function () { keyUp(midi); }, ms);
+      }
+      function pressFinger(f) {
+        var g = fingerEls[f];
+        if (!g) return;
+        g.classList.add("press");
+        setTimeout(function () { g.classList.remove("press"); }, 240);
+      }
+      function setAim(f) {
+        for (var k in fingerEls) fingerEls[k].classList.toggle("aim", +k === f);
+        document.querySelectorAll("#fguide .fchip").forEach(function (c) {
+          c.classList.toggle("on", +c.getAttribute("data-f") === f);
+        });
+      }
+
+      /* ----- keyboard ----- */
+      (function buildKb() {
+        var kb = document.getElementById("kb");
+        [60, 62, 64, 65, 67, 69, 71, 72].forEach(function (m) {
+          var inf = NOTE_INFO[m], ff = FINGER_FOR[m];
+          var b = document.createElement("button");
+          b.className = "wkey";
+          b.setAttribute("data-midi", m);
+          b.setAttribute("aria-label", inf.name + " " + inf.sol);
+          b.innerHTML = '<span class="klabel">' +
+            (ff ? '<span class="kfinger">' + ff[0] + "</span>" : "") +
+            '<span class="kname">' + inf.name + '</span><span class="ksol">' + inf.sol + "</span></span>";
+          kb.appendChild(b);
+          keyEls[m] = b;
+        });
+        [[61, 0], [63, 1], [66, 3], [68, 4], [70, 5]].forEach(function (pair) {
+          var m = pair[0];
+          var b = document.createElement("button");
+          b.className = "bkey";
+          b.setAttribute("data-midi", m);
+          b.style.left = "calc(" + (pair[1] + 1) * 12.5 + "% - 3.8%)";
+          b.setAttribute("aria-label", NOTE_INFO[m].name);
+          kb.appendChild(b);
+          keyEls[m] = b;
+        });
+        kb.querySelectorAll("button").forEach(function (btn) {
+          var m = +btn.getAttribute("data-midi");
+          btn.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            keyDown(m);
+            onUserKey(m);
+          });
+          ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+            btn.addEventListener(ev, function () { keyUp(m); });
+          });
+          btn.addEventListener("click", function (e) {
+            if (e.detail === 0) { /* keyboard activation */
+              keyDown(m); onUserKey(m);
+              setTimeout(function () { keyUp(m); }, 250);
+            }
+          });
+        });
+        window.addEventListener("pointerup", function () {
+          for (var m in keyEls) keyEls[m].classList.remove("active");
+        });
+        document.querySelectorAll("#hand .finger").forEach(function (g) {
+          fingerEls[g.getAttribute("data-f")] = g;
+        });
+      })();
+
+      /* ----- finger guide chips ----- */
+      (function buildGuide() {
+        var guide = document.getElementById("fguide");
+        var rows = [
+          [1, "C · do"], [2, "D · re"], [3, "E · mi"], [4, "F · fa"], [5, "G · sol"]
+        ];
+        rows.forEach(function (r) {
+          var d = document.createElement("div");
+          d.className = "fchip";
+          d.setAttribute("data-f", r[0]);
+          d.innerHTML = '<span class="fnum-c">' + r[0] + "</span>" + FINGER_ZH[r[0]] +
+            ' <span class="en" style="font-size:.8rem;color:var(--ink-soft)">' + FINGER_EN[r[0]] + '</span><span class="fk">' + r[1] + "</span>";
+          guide.appendChild(d);
+        });
+      })();
+
+      /* ----- song picker ----- */
+      (function buildSongs() {
+        var grid = document.getElementById("song-grid");
+        SONGS.forEach(function (s, i) {
+          var seen = {}, uniq = 0;
+          s.notes.forEach(function (n) { if (!seen[n[0]]) { seen[n[0]] = true; uniq++; } });
+          var b = document.createElement("button");
+          b.className = "song-btn";
+          b.innerHTML = "<h4>" + s.zh + '<span class="en">' + s.en + "</span></h4>" +
+            "<p>" + s.notes.length + " 个音 · 只用 " + uniq + " 个键<br><span class=\"en\">" +
+            s.notes.length + " notes · " + uniq + " keys</span></p>";
+          b.addEventListener("click", function () { loadSong(i); });
+          grid.appendChild(b);
+        });
+      })();
+
+      function curSong() { return SONGS[P.song]; }
+      function noteAt(i) {
+        var s = curSong(), raw = s.notes[i];
+        var inf = NOTE_INFO[raw[0]];
+        var ff = FINGER_FOR[raw[0]] || [0, 0];
+        return { m: raw[0], b: raw[1], inf: inf, f: ff[0], hp: ff[1],
+                 label: s.lyrics ? s.lyrics.charAt(i) : inf.sol };
+      }
+
+      function buildStrip() {
+        var strip = document.getElementById("p-strip");
+        strip.innerHTML = "";
+        curSong().notes.forEach(function (raw, i) {
+          var n = noteAt(i);
+          var c = document.createElement("button");
+          c.className = "chip";
+          c.style.flexGrow = raw[1];
+          c.setAttribute("aria-label", "第 " + (i + 1) + " 个音 " + n.inf.name);
+          c.innerHTML = '<span class="cj">' + n.inf.jp + '</span><span class="ct">' + n.label + "</span>";
+          c.addEventListener("click", function () {
+            stopDemo(false);
+            P.finished = false;
+            P.idx = i;
+            renderNote(i);
+          });
+          strip.appendChild(c);
+        });
+      }
+
+      function renderNote(i) {
+        var s = curSong(), n = noteAt(i);
+        document.getElementById("p-song").innerHTML = "《" + s.zh + "》" + '<span class="en">' + s.en + "</span>";
+        document.getElementById("p-prog").textContent = "第 " + (i + 1) + " / " + s.notes.length + " 个音 · Note " + (i + 1) + " of " + s.notes.length;
+        document.getElementById("p-bar").style.width = (i / s.notes.length * 100) + "%";
+        handEl.style.left = (n.hp * 12.5) + "%";
+        setAim(n.f);
+        var lyr = document.getElementById("nn-lyric");
+        if (s.lyrics) { lyr.hidden = false; lyr.textContent = n.label; } else { lyr.hidden = true; }
+        document.getElementById("nn-jp").textContent = n.inf.jp;
+        document.getElementById("nn-name").textContent = n.inf.sol + " · " + n.inf.name + " 键";
+        document.getElementById("nn-finger").textContent = n.f + " 指 · " + FINGER_ZH[n.f] + " " + FINGER_EN[n.f];
+        document.querySelectorAll("#p-strip .chip").forEach(function (c, ci) {
+          c.classList.toggle("done", ci < i);
+          c.classList.toggle("cur", ci === i);
+        });
+        for (var m in keyEls) keyEls[m].classList.remove("target");
+        if (!P.playing) keyEls[n.m].classList.add("target");
+        var hint = document.getElementById("p-hint");
+        if (n.hp === 1) {
+          hint.innerHTML = "这个音是 la：把小手向右移一格，用小指（5 指）弹。<span class=\"en\">For la, slide your hand one key to the right and use your pinky.</span>";
+        } else {
+          hint.innerHTML = "跟着小手弹：点一点发亮的琴键。<span class=\"en\">Follow the hand — tap the glowing key.</span>";
+        }
+      }
+
+      function renderFinish() {
+        var s = curSong();
+        document.getElementById("p-prog").textContent = "全部弹完 · All done";
+        document.getElementById("p-bar").style.width = "100%";
+        handEl.style.left = "0%";
+        setAim(0);
+        for (var m in keyEls) keyEls[m].classList.remove("target");
+        document.querySelectorAll("#p-strip .chip").forEach(function (c) {
+          c.classList.remove("cur");
+          c.classList.add("done");
+        });
+        var lyr = document.getElementById("nn-lyric");
+        lyr.hidden = false;
+        lyr.textContent = "★";
+        document.getElementById("nn-jp").textContent = "★";
+        document.getElementById("nn-name").textContent = "弹完啦，真棒！";
+        document.getElementById("nn-finger").textContent = "你弹完了《" + s.zh + "》· You finished the song!";
+        document.getElementById("p-hint").innerHTML = "想再弹一遍就点「从头来」，也可以换一首歌试试。<span class=\"en\">Tap Restart to play it again, or pick another song.</span>";
+      }
+
+      function advance(delay) {
+        if (P.lock) return;
+        P.lock = true;
+        setTimeout(function () {
+          P.lock = false;
+          P.idx++;
+          if (P.idx >= curSong().notes.length) { P.finished = true; renderFinish(); }
+          else renderNote(P.idx);
+        }, delay);
+      }
+
+      function onUserKey(midi) {
+        tone(midi, 1);
+        if (P.playing || P.finished || P.lock) return;
+        var n = noteAt(P.idx);
+        if (midi === n.m) {
+          pressFinger(n.f);
+          keyEls[midi].classList.remove("target");
+          advance(300);
+        } else {
+          var got = NOTE_INFO[midi];
+          document.getElementById("p-hint").innerHTML =
+            "这是 " + got.name + "（" + got.sol + "）～ 我们要找的是 " + n.inf.name + "（" + n.inf.sol + "），再试试发亮的键。" +
+            "<span class=\"en\">That's " + got.name + " — we're looking for " + n.inf.name + ". Try the glowing key.</span>";
+        }
+      }
+
+      /* ----- demo playback ----- */
+      function setDemoBtn() {
+        demoBtn.innerHTML = P.playing ? "■ 停止示范 <span class=\"en\">Stop</span>" : "▶ 播放示范 <span class=\"en\">Play demo</span>";
+      }
+      function stopDemo(done) {
+        if (P.timer) { clearTimeout(P.timer); P.timer = null; }
+        if (!P.playing) return;
+        P.playing = false;
+        setDemoBtn();
+        if (done) { P.finished = true; renderFinish(); }
+        else if (!P.finished) {
+          if (P.idx >= curSong().notes.length) P.idx = curSong().notes.length - 1;
+          renderNote(P.idx);
+        }
+      }
+      function demoStep() {
+        if (!P.playing) return;
+        if (P.idx >= curSong().notes.length) { stopDemo(true); return; }
+        renderNote(P.idx);
+        var n = noteAt(P.idx);
+        var idxNow = P.idx;
+        P.timer = setTimeout(function () {
+          if (!P.playing) return;
+          pressFinger(n.f);
+          pressNoteVisual(n.m, Math.min(520, n.b * BEAT * .92));
+          tone(n.m, n.b * BEAT / 1000 + .4);
+          P.idx = idxNow + 1;
+          P.timer = setTimeout(demoStep, n.b * BEAT);
+        }, 200);
+      }
+      function startDemo() {
+        ensureAudio();
+        if (P.finished || P.idx >= curSong().notes.length) { P.idx = 0; P.finished = false; }
+        P.playing = true;
+        setDemoBtn();
+        for (var m in keyEls) keyEls[m].classList.remove("target");
+        demoStep();
+      }
+      demoBtn.addEventListener("click", function () {
+        if (P.playing) stopDemo(false); else startDemo();
+      });
+
+      document.getElementById("btn-next").addEventListener("click", function () {
+        stopDemo(false);
+        if (P.finished) { P.finished = false; P.idx = 0; renderNote(0); return; }
+        var n = noteAt(P.idx);
+        renderNote(P.idx);
+        pressFinger(n.f);
+        pressNoteVisual(n.m, 430);
+        tone(n.m, 1);
+        advance(450);
+      });
+      document.getElementById("btn-prev").addEventListener("click", function () {
+        stopDemo(false);
+        P.finished = false;
+        if (P.idx > 0) P.idx--;
+        renderNote(P.idx);
+      });
+      document.getElementById("btn-restart").addEventListener("click", function () {
+        stopDemo(false);
+        P.finished = false;
+        P.idx = 0;
+        renderNote(0);
+      });
+
+      function loadSong(i) {
+        stopDemo(false);
+        P.song = i;
+        P.idx = 0;
+        P.finished = false;
+        document.querySelectorAll("#song-grid .song-btn").forEach(function (b, bi) {
+          b.classList.toggle("active", bi === i);
+        });
+        buildStrip();
+        renderNote(0);
+      }
+      loadSong(0);
 
       show("home");
     </script>
