@@ -1003,7 +1003,34 @@
 
       /* ----- sound (Web Audio, created on first tap) ----- */
       var actx = null, masterGain = null;
+      /* iOS: Web Audio defaults to the ringer/ambient channel, so the
+         hardware silent switch mutes the piano even at full volume,
+         while <audio> media keeps playing. Routing the page to the
+         media (playback) channel makes the piano sound with the
+         switch on. iOS 17+ has an official API for this; older iOS
+         falls back to a short silent <audio> play inside the same
+         tap, which promotes the session. */
+      var audioSessionSet = false;
+      function setPlaybackSession() {
+        if (audioSessionSet) return;
+        audioSessionSet = true;
+        try {
+          if (navigator.audioSession) { navigator.audioSession.type = "playback"; return; }
+        } catch (e) { /* fall through to legacy unlock */ }
+        try {
+          var el = document.createElement("audio");
+          el.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+          var p = el.play();
+          if (p && p.catch) p.catch(function () {});
+        } catch (e2) {}
+      }
+      /* Set it on the very first tap anywhere on the page, not only
+         on a piano key: demo notes are scheduled from timers, which
+         no longer count as a user gesture on iOS. */
+      document.addEventListener("pointerdown", setPlaybackSession, { capture: true });
+      document.addEventListener("click", setPlaybackSession, { capture: true });
       function ensureAudio() {
+        setPlaybackSession();
         if (!actx) {
           var AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
