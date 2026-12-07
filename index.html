@@ -29,6 +29,8 @@
         --coral-tint: #fdeadd;
         --leaf: #3f7a1f;
         --leaf-tint: #e9f4dc;
+        --rose: #be123c;
+        --rose-tint: #ffe4e6;
         --gold: #d97706;
         --good: #15803d;
         --bad: #dc2626;
@@ -52,6 +54,8 @@
           --coral-tint: #3a2412;
           --leaf: #a3d97e;
           --leaf-tint: #26371a;
+          --rose: #fb7185;
+          --rose-tint: #3a1a22;
           --gold: #fbbf24;
           --good: #4ade80;
           --bad: #f87171;
@@ -142,6 +146,7 @@
       .ic.amber { background: var(--amber-tint); color: var(--amber); }
       .ic.coral { background: var(--coral-tint); color: var(--coral); }
       .ic.leaf { background: var(--leaf-tint); color: var(--leaf); }
+      .ic.rose { background: var(--rose-tint); color: var(--rose); }
       .card h3 { margin: 0; font-size: 1.35rem; font-weight: 900; line-height: 1.25; }
       .card h3 .en { display: block; font-size: .92rem; font-weight: 700; color: var(--ink-soft); margin-top: .1rem; }
       .card p { margin: 0; color: var(--ink-soft); font-size: .93rem; }
@@ -430,6 +435,32 @@
         .hand { transition: none; }
       }
 
+      .btn.rose { background: var(--rose); }
+      .btn.rose:hover { background: var(--rose); filter: brightness(.93); }
+      @media (prefers-color-scheme: dark) { .btn.rose { color: #2b0d14; } .btn.rose:hover { color: #2b0d14; } }
+
+      /* ---------- hanzi ---------- */
+      .hz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
+      .hz-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 1rem .9rem .9rem;
+        display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3rem;
+      }
+      .hz-stage {
+        width: 162px; height: 162px; max-width: 100%;
+        background: var(--surface-2); border-radius: 14px;
+        display: grid; place-items: center;
+      }
+      .hz-stage svg { touch-action: none; }
+      .hz-static { font-size: 6.2rem; font-weight: 900; line-height: 1; }
+      .hz-py { font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-size: 1.7rem; font-weight: 800; color: var(--rose); line-height: 1.2; margin-top: .35rem; }
+      .hz-mean { font-size: 1.02rem; font-weight: 700; }
+      .hz-strokes { color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
+      .hz-btns { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin-top: .5rem; }
+      .hz-btns .btn { padding: .5rem 1rem; min-height: 2.6rem; }
+      .hz-msg { margin: .35rem 0 0; min-height: 1.45em; font-weight: 700; font-size: .95rem; color: var(--rose); }
+      .hz-card.hz-fb .hz-msg { color: var(--ink-soft); font-weight: 600; font-size: .88rem; }
+
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
       }
@@ -597,6 +628,20 @@
           <p class="hint">也可以随便点一点琴键，听听每个音的声音。<span class="en"> Or just tap any key to hear what it sounds like.</span></p>
         </div>
       </section>
+      <!-- ======= HANZI ======= -->
+      <section class="view" id="view-hanzi">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="cat:mandarin">中文 Mandarin</button><span class="sep">›</span>
+          <span class="here">汉字 Characters</span>
+        </nav>
+        <div class="page-head">
+          <h1>汉字</h1>
+          <p class="sub en">Chinese Characters — first steps</p>
+        </div>
+        <p class="sec-note">点 ▶ 看笔顺，再点 ✎ 跟着写一写。<span class="en"> Tap ▶ to watch the strokes, then ✎ to trace it yourself.</span></p>
+        <div id="hanzi-groups"></div>
+      </section>
     </main>
 
     <script>
@@ -616,7 +661,8 @@
         origami: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
         times: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
         plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
-        piano: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><rect x="7.6" y="4" width="2.8" height="9" fill="currentColor" stroke="none"/><rect x="13.6" y="4" width="2.8" height="9" fill="currentColor" stroke="none"/></svg>'
+        piano: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><rect x="7.6" y="4" width="2.8" height="9" fill="currentColor" stroke="none"/><rect x="13.6" y="4" width="2.8" height="9" fill="currentColor" stroke="none"/></svg>',
+        pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>'
       };
 
       var CATEGORIES = [
@@ -644,6 +690,16 @@
               blurbEn: "The easiest first songs, a moving hand shows the fingers, with sound." }
           ]
         },
+        {
+          id: "mandarin", zh: "中文", en: "Mandarin", color: "rose", icon: "pencil",
+          blurbZh: "认识汉字，跟着笔画一笔一笔写。",
+          blurbEn: "Meet Chinese characters — follow the strokes, one by one.",
+          items: [
+            { zh: "汉字", en: "Characters", icon: "pencil", type: "page", page: "hanzi",
+              blurbZh: "一到十、上下大小、人、口、日、月，看拼音、学笔顺。",
+              blurbEn: "Numbers 1–10, up/down, big/small, person, mouth, sun and moon — with pinyin and stroke order." }
+          ]
+        },
         { id: "cube", zh: "魔方", en: "Rubik's Cube", color: "coral", icon: "cube", items: [] },
         { id: "origami", zh: "折纸", en: "Origami", color: "leaf", icon: "origami", items: [] }
       ];
@@ -654,7 +710,7 @@
       }
 
       /* ================= Navigation ================= */
-      var views = { home: "view-home", category: "view-category", addition: "view-addition", piano: "view-piano" };
+      var views = { home: "view-home", category: "view-category", addition: "view-addition", piano: "view-piano", hanzi: "view-hanzi" };
       var currentCat = null;
 
       function show(viewName) {
@@ -663,10 +719,13 @@
         navBtns.forEach(function (b) {
           var on = (viewName === "category" && currentCat && b.getAttribute("data-cat") === currentCat.id) ||
                    (viewName === "addition" && b.getAttribute("data-cat") === "math") ||
-                   (viewName === "piano" && b.getAttribute("data-cat") === "music");
+                   (viewName === "piano" && b.getAttribute("data-cat") === "music") ||
+                   (viewName === "hanzi" && b.getAttribute("data-cat") === "mandarin");
           b.classList.toggle("active", !!on);
         });
         if (typeof stopDemo === "function") stopDemo(false);
+        if (typeof stopHanzi === "function") stopHanzi();
+        if (viewName === "hanzi" && typeof initHanzi === "function") initHanzi();
         window.scrollTo(0, 0);
       }
 
@@ -1341,6 +1400,200 @@
         renderNote(0);
       }
       loadSong(0);
+
+      /* ================= Hanzi (Mandarin) =================
+         Stroke order comes from HanziWriter 3.5, lazy-loaded from the
+         CDN the first time the hanzi page opens. If the library or a
+         character's data cannot load, the card falls back to a big
+         static character with the two stroke buttons hidden (the
+         hear button plays a plain audio file and stays available). */
+      var HANZI_GROUPS = [
+        { zh: "数字一到十", en: "Numbers 1–10",
+          note: "先从一数到十，一个一个认识。Count from one to ten, one character at a time.",
+          chars: [
+            ["一", "yī", "one", 1], ["二", "èr", "two", 2], ["三", "sān", "three", 3],
+            ["四", "sì", "four", 5], ["五", "wǔ", "five", 4], ["六", "liù", "six", 4],
+            ["七", "qī", "seven", 2], ["八", "bā", "eight", 2], ["九", "jiǔ", "nine", 2],
+            ["十", "shí", "ten", 2]
+          ] },
+        { zh: "上下", en: "Up & Down",
+          note: "上和下是一对好朋友，一个在上面，一个在下面。Up and down — a pair of opposites.",
+          chars: [
+            ["上", "shàng", "up · above", 3], ["下", "xià", "down · below", 3]
+          ] },
+        { zh: "大小", en: "Big & Small",
+          note: "大和小也是一对：张开手臂是大，合起手来是小。Big and small — another pair of opposites.",
+          chars: [
+            ["大", "dà", "big", 3], ["小", "xiǎo", "small", 3]
+          ] },
+        { zh: "人", en: "Person",
+          note: "人字只有两笔，像一个人迈开腿走路。Just two strokes — like a person walking.",
+          chars: [
+            ["人", "rén", "person", 2]
+          ] },
+        { zh: "口", en: "Mouth",
+          note: "口字方方正正，像一张小嘴巴。Shaped like a little mouth.",
+          chars: [
+            ["口", "kǒu", "mouth", 3]
+          ] },
+        { zh: "日月", en: "Sun & Moon",
+          note: "日是太阳，月是月亮，天上的两个好朋友。The sun and the moon — two friends in the sky.",
+          chars: [
+            ["日", "rì", "sun · day", 4], ["月", "yuè", "moon · month", 4]
+          ] }
+      ];
+
+      var hzWriters = {};        /* character -> HanziWriter instance */
+      var hzLibState = "idle";   /* idle | loading | ready | failed */
+      var hzCardsBuilt = false;
+
+      /* Recorded single-character pronunciations (MiniMax female-shaonv
+         voice), hosted on R2. One shared Audio player for all cards:
+         tapping another card stops the current clip; tapping the same
+         card again restarts it from the beginning.                   */
+      var HZ_AUDIO_BASE = "https://pub-a886d783a3d846509b925a6f46147540.r2.dev/";
+      var HZ_AUDIO = {
+        "一": "mandarin-yi.mp3", "二": "mandarin-er.mp3", "三": "mandarin-san.mp3",
+        "四": "mandarin-si.mp3", "五": "mandarin-wu.mp3", "六": "mandarin-liu.mp3",
+        "七": "mandarin-qi.mp3", "八": "mandarin-ba.mp3", "九": "mandarin-jiu.mp3",
+        "十": "mandarin-shi.mp3", "上": "mandarin-shang.mp3", "下": "mandarin-xia.mp3",
+        "大": "mandarin-da.mp3", "小": "mandarin-xiao.mp3", "人": "mandarin-ren.mp3",
+        "口": "mandarin-kou.mp3", "日": "mandarin-ri.mp3", "月": "mandarin-yue.mp3"
+      };
+      var hzPlayer = new Audio();
+
+      function hzHear(ch) {
+        var file = HZ_AUDIO[ch];
+        if (!file) return;
+        hzPlayer.pause();
+        hzPlayer.src = HZ_AUDIO_BASE + file;
+        hzPlayer.currentTime = 0;
+        var p = hzPlayer.play();
+        if (p && p.catch) p.catch(function () { /* playback blocked or interrupted */ });
+      }
+
+      function buildHanziCards() {
+        var host = document.getElementById("hanzi-groups");
+        var html = "";
+        HANZI_GROUPS.forEach(function (g) {
+          html += '<h2 class="sec">' + g.zh + ' <span class="en">' + g.en + "</span></h2>" +
+            '<p class="sec-note">' + g.note + "</p>" +
+            '<div class="hz-grid">';
+          g.chars.forEach(function (c) {
+            var strokes = c[3] + " 画 · " + c[3] + (c[3] === 1 ? " stroke" : " strokes");
+            html += '<div class="hz-card" data-ch="' + c[0] + '">' +
+              '<div class="hz-stage"><span class="hz-static">' + c[0] + "</span></div>" +
+              '<div class="hz-py">' + c[1] + "</div>" +
+              '<div class="hz-mean en">' + c[2] + "</div>" +
+              '<div class="hz-strokes">' + strokes + "</div>" +
+              '<div class="hz-btns">' +
+                '<button class="btn rose hz-play">▶ 笔顺 <span class="en">Strokes</span></button>' +
+                '<button class="btn ghost hz-quiz">✎ 跟着写 <span class="en">Trace</span></button>' +
+                '<button class="btn ghost hz-hear">🔊 读一读 <span class="en">Hear it</span></button>' +
+              "</div>" +
+              '<p class="hz-msg" aria-live="polite"></p>' +
+            "</div>";
+          });
+          html += "</div>";
+        });
+        host.innerHTML = html;
+        host.querySelectorAll(".hz-card").forEach(function (card) {
+          var ch = card.getAttribute("data-ch");
+          card.querySelector(".hz-play").addEventListener("click", function () { hzPlay(ch); });
+          card.querySelector(".hz-quiz").addEventListener("click", function () { hzQuiz(card, ch); });
+          card.querySelector(".hz-hear").addEventListener("click", function () { hzHear(ch); });
+        });
+      }
+
+      function hzFallback(card) {
+        var ch = card.getAttribute("data-ch");
+        if (hzWriters[ch]) { delete hzWriters[ch]; }
+        card.classList.add("hz-fb");
+        card.querySelector(".hz-stage").innerHTML = '<span class="hz-static">' + ch + "</span>";
+        /* Only the stroke buttons depend on the library; the hear
+           button plays a plain audio file, so it stays available. */
+        card.querySelector(".hz-play").hidden = true;
+        card.querySelector(".hz-quiz").hidden = true;
+        card.querySelector(".hz-msg").textContent = "笔顺动画需要联网加载 · Stroke animation needs an internet connection";
+      }
+
+      function hzFallbackAll() {
+        document.querySelectorAll(".hz-card").forEach(function (card) { hzFallback(card); });
+      }
+
+      function createWriters() {
+        if (typeof HanziWriter === "undefined") { hzLibState = "failed"; hzFallbackAll(); return; }
+        var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.querySelectorAll(".hz-card").forEach(function (card) {
+          var ch = card.getAttribute("data-ch");
+          if (hzWriters[ch] || card.classList.contains("hz-fb")) return;
+          var stage = card.querySelector(".hz-stage");
+          stage.innerHTML = "";
+          try {
+            hzWriters[ch] = HanziWriter.create(stage, ch, {
+              width: 150, height: 150, padding: 5, showOutline: true,
+              strokeColor: dark ? "#fb7185" : "#be123c",
+              outlineColor: dark ? "#6b5560" : "#d8c3c9",
+              highlightColor: dark ? "#fda4af" : "#e11d48",
+              onLoadCharDataError: function () { hzFallback(card); }
+            });
+          } catch (e) {
+            hzFallback(card);
+          }
+        });
+      }
+
+      function initHanzi() {
+        if (!hzCardsBuilt) { buildHanziCards(); hzCardsBuilt = true; }
+        if (hzLibState === "ready") { createWriters(); return; }
+        if (hzLibState !== "idle") return;
+        hzLibState = "loading";
+        var s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js";
+        s.onload = function () { hzLibState = "ready"; createWriters(); };
+        s.onerror = function () { hzLibState = "failed"; hzFallbackAll(); };
+        document.head.appendChild(s);
+      }
+
+      function hzPlay(ch) {
+        var w = hzWriters[ch];
+        if (!w) return;
+        if (w.cancelQuiz) w.cancelQuiz();
+        w.showCharacter();
+        w.animateCharacter();
+      }
+
+      function hzQuiz(card, ch) {
+        var w = hzWriters[ch];
+        if (!w) return;
+        var msg = card.querySelector(".hz-msg");
+        msg.textContent = "照着淡淡的轮廓，一笔一笔写。Follow the outline, one stroke at a time.";
+        w.hideCharacter();
+        w.quiz({
+          showHintAfterMisses: 1,
+          highlightOnComplete: true,
+          onMistake: function () {
+            msg.textContent = "这一笔再试试，慢慢来。Try that stroke again — nice and slow.";
+          },
+          onCorrectStroke: function () {
+            msg.textContent = "对啦，继续下一笔！That's it — next stroke!";
+          },
+          onComplete: function () {
+            w.showCharacter();
+            msg.textContent = "写对啦！太棒了 · You did it!";
+          }
+        });
+      }
+
+      function stopHanzi() {
+        hzPlayer.pause();
+        for (var ch in hzWriters) {
+          try {
+            if (hzWriters[ch].cancelQuiz) hzWriters[ch].cancelQuiz();
+            hzWriters[ch].showCharacter();
+          } catch (e) { /* writer not ready yet */ }
+        }
+      }
 
       show("home");
     </script>
