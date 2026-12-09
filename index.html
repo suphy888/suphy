@@ -42,6 +42,10 @@
         --ground: #7c4a21;
         --ground-tint: #f0e2cd;
         --gold: #d97706;
+        --loop-pink: #db2777;
+        --loop-pink-tint: #fce7f3;
+        --loop-blue: #2563eb;
+        --loop-blue-tint: #dbeafe;
         --good: #15803d;
         --bad: #dc2626;
         --slot-line: #a9bcb6;
@@ -77,6 +81,10 @@
           --ground: #d9a05b;
           --ground-tint: #38291a;
           --gold: #fbbf24;
+          --loop-pink: #f472b6;
+          --loop-pink-tint: #3d1a2c;
+          --loop-blue: #60a5fa;
+          --loop-blue-tint: #16324a;
           --good: #4ade80;
           --bad: #f87171;
           --slot-line: #54706a;
@@ -520,6 +528,13 @@
         font-size: .9rem; font-weight: 600; line-height: 1.55; color: var(--ink);
       }
       .pk-card.open .pk-detail { grid-template-rows: 1fr; }
+      .pk-power { width: 100%; margin-top: .6rem; }
+      .pk-power-row { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+      .pk-power-lab { font-size: .88rem; font-weight: 800; color: var(--ink-soft); }
+      .pk-power-lab .en { font-size: .78rem; font-weight: 700; }
+      .pk-power-num { font-family: "Baloo 2", sans-serif; font-size: 1.25rem; font-weight: 800; color: var(--gold); line-height: 1.1; }
+      .pk-bar { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: .3rem; }
+      .pk-bar i { display: block; height: 100%; background: var(--gold); border-radius: 99px; }
 
       /* ---------- pokemon: type matchups ---------- */
       .mu-sec { margin-top: .95rem; }
@@ -541,6 +556,63 @@
       .mu-text .en { color: var(--ink-soft); font-weight: 600; font-size: .84rem; }
       .mu-note { margin: .95rem 0 0; font-weight: 600; color: var(--ink-soft); font-size: .93rem; }
       .mu-note .en { font-size: .88rem; }
+
+      /* ---------- logic: fill the loops ---------- */
+      .logic-meta { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: .6rem; }
+      .logic-meta .qno { font-weight: 800; color: var(--ink-soft); }
+      .logic-meta .qno b { color: var(--ink); font-family: "Baloo 2", sans-serif; font-size: 1.15rem; }
+      .logic-target { margin-left: auto; font-weight: 800; background: var(--amber-tint); color: var(--ink); border-radius: 999px; padding: .3rem .85rem; }
+      .logic-target b { font-family: "Baloo 2", sans-serif; font-size: 1.2rem; color: var(--amber); }
+      .logic-board { max-width: 480px; margin: .4rem auto 0; }
+      .logic-board svg { display: block; width: 100%; height: auto; }
+      .lg-loop-pink { fill: none; stroke: var(--loop-pink); stroke-width: 7; opacity: .85; }
+      .lg-loop-blue { fill: none; stroke: var(--loop-blue); stroke-width: 7; opacity: .85; }
+      .lg-slot { cursor: pointer; }
+      .lg-slot .lg-circ { fill: var(--surface); stroke: #e8833a; stroke-width: 7; }
+      .lg-slot:hover .lg-circ { stroke: #d96a1e; }
+      .lg-slot.given { cursor: default; }
+      .lg-slot.given .lg-circ { fill: var(--amber-tint); }
+      .lg-slot.filled .lg-circ { fill: var(--teal-tint); stroke: var(--teal); }
+      .lg-slot.armed .lg-circ { stroke: var(--gold); stroke-dasharray: 6 4; }
+      .lg-num { font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-weight: 800; font-size: 30px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+      .lg-sums { display: flex; gap: .7rem; flex-wrap: wrap; justify-content: center; margin-top: .9rem; }
+      .lg-sum {
+        display: flex; align-items: center; gap: .5rem;
+        border-radius: 999px; padding: .4rem .95rem; font-weight: 800; font-size: 1rem;
+        border: 1.5px solid transparent;
+      }
+      .lg-sum .n { font-family: "Baloo 2", sans-serif; font-size: 1.25rem; }
+      .lg-sum.pink { background: var(--loop-pink-tint); color: var(--ink); }
+      .lg-sum.pink .dotc { background: var(--loop-pink); }
+      .lg-sum.blue { background: var(--loop-blue-tint); color: var(--ink); }
+      .lg-sum.blue .dotc { background: var(--loop-blue); }
+      .lg-sum .dotc { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+      .lg-sum.ok { border-color: var(--good); }
+      .lg-sum .st { font-size: .85rem; color: var(--ink-soft); }
+      .lg-sum.ok .st { color: var(--good); }
+      .logic-tiles { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; margin-top: 1.1rem; }
+      .lg-tile {
+        width: 62px; height: 62px; border-radius: 16px;
+        background: var(--surface); border: 2px solid var(--line);
+        font-family: "Baloo 2", sans-serif; font-size: 1.7rem; font-weight: 800;
+        box-shadow: var(--shadow);
+      }
+      .lg-tile:hover:not(:disabled) { border-color: var(--gold); }
+      .lg-tile.sel { border-color: var(--gold); background: var(--amber-tint); }
+      .lg-tile:disabled { opacity: .28; cursor: default; box-shadow: none; }
+      .logic-hint {
+        margin: 1rem auto 0; max-width: 36rem; text-align: center;
+        background: var(--amber-tint); border-radius: 12px; padding: .65rem .95rem;
+        font-weight: 600;
+      }
+      .logic-hint .en { display: block; font-size: .9rem; color: var(--ink-soft); }
+      .logic-fb { text-align: center; min-height: 3rem; margin-top: 1rem; font-weight: 700; font-size: 1.08rem; }
+      .logic-fb .en { display: block; font-size: .92rem; color: var(--ink-soft); font-weight: 600; }
+      .logic-fb .ok { color: var(--good); }
+      .logic-fb .no { color: var(--bad); }
+      .logic-actions { display: flex; gap: .55rem; flex-wrap: wrap; justify-content: center; margin-top: .3rem; }
+      .btn.pink { background: var(--loop-pink); }
+      .btn.pink:hover { background: var(--loop-pink); filter: brightness(.93); }
 
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
@@ -645,6 +717,50 @@
         </div>
       </section>
 
+      <!-- ======= LOGIC ======= -->
+      <section class="view" id="view-logic">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="cat:math">数学 Math</button><span class="sep">›</span>
+          <span class="here">逻辑 Logic</span>
+        </nav>
+        <div class="page-head">
+          <h1>逻辑</h1>
+          <p class="sub en">Logic — fill the loops</p>
+        </div>
+
+        <h2 class="sec" style="margin-top:0">填圈圈 <span class="en">Fill the Loops</span></h2>
+        <p class="sec-note">把数字各用一次，填进空圈里，让粉色环和蓝色环上的 4 个数加起来都等于目标。<br><span class="en">Use each number once. Fill the empty circles so the 4 numbers on the pink loop and the 4 numbers on the blue loop both add up to the target.</span></p>
+        <p class="sec-note">先点一个数字牌，再点一个空圈放进去；点已填好的圈，可以把数字取回来。<span class="en"> Tap a number tile, then tap an empty circle to drop it in. Tap a filled circle to take its number back.</span></p>
+
+        <div class="mode-row" id="lg-levels" role="group" aria-label="难度 Difficulty" style="margin-bottom:.5rem">
+          <button data-level="easy" class="active">简单 <span class="en">Easy</span></button>
+          <button data-level="medium">中等 <span class="en">Medium</span></button>
+          <button data-level="hard">困难 <span class="en">Hard</span></button>
+        </div>
+        <p class="sec-note" id="lg-level-note">简单：中间的两个数都告诉你了。已知数越少，题目越难哦！<span class="en">Easy: both middle numbers are given. The fewer numbers you are given, the harder the puzzle!</span></p>
+
+        <div class="panel">
+          <div class="logic-meta">
+            <span class="qno">第 <b id="lg-qno">1</b> 题 <span class="en">Puzzle</span></span>
+            <span class="logic-target">每个环的目标 Target per loop <b id="lg-target">19</b></span>
+          </div>
+          <div class="logic-board" id="lg-board" role="group" aria-label="填圈圈棋盘 Loop puzzle board"></div>
+          <div class="lg-sums" aria-live="polite">
+            <span class="lg-sum pink" id="lg-sum-pink"><span class="dotc"></span>粉环 Pink loop <span class="n" id="lg-pink-now">12</span> / <span class="n" id="lg-pink-goal">19</span><span class="st" id="lg-pink-st"></span></span>
+            <span class="lg-sum blue" id="lg-sum-blue"><span class="dotc"></span>蓝环 Blue loop <span class="n" id="lg-blue-now">12</span> / <span class="n" id="lg-blue-goal">19</span><span class="st" id="lg-blue-st"></span></span>
+          </div>
+          <div class="logic-tiles" id="lg-tiles" aria-label="数字牌 Number tiles"></div>
+          <div class="logic-hint" id="lg-hint" hidden></div>
+          <div class="logic-fb" id="lg-fb" aria-live="polite"></div>
+          <div class="logic-actions">
+            <button class="btn ghost" id="lg-btn-hint">💡 提示 <span class="en">Hint</span></button>
+            <button class="btn" id="lg-btn-check">检查 <span class="en">Check</span></button>
+            <button class="btn ghost" id="lg-btn-next">换一题 <span class="en">Next puzzle ›</span></button>
+          </div>
+        </div>
+      </section>
+
       <!-- ======= PIANO ======= -->
       <section class="view" id="view-piano">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
@@ -727,14 +843,14 @@
       <section class="view" id="view-pokemon">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
           <button data-go="home">首页 Home</button><span class="sep">›</span>
-          <button data-go="cat:pokemon">宝可梦 Pokémon</button><span class="sep">›</span>
-          <span class="here">最初的伙伴 First Partners</span>
+          <button data-go="cat:buddies">学习伙伴 Learning Buddies</button><span class="sep">›</span>
+          <span class="here">宝可梦 Pokémon · 最初的伙伴 First Partners</span>
         </nav>
         <div class="page-head">
           <h1>最初的伙伴</h1>
           <p class="sub en">First Partner Pokémon</p>
         </div>
-        <p class="sec-note">每个地区都有三只最初的伙伴：一只草属性、一只火属性、一只水属性。你会选哪一只一起出发呢？<span class="en"> Every region has three first partners — one Grass, one Fire and one Water. Which one would you pick to start your journey?</span></p>
+        <p class="sec-note">每个地区都有三只最初的伙伴：一只草属性、一只火属性、一只水属性。你会选哪一只一起出发呢？<span class="en"> Every region has three first partners — one Grass, one Fire and one Water. Which one would you pick to start your journey?</span><br>每张卡上的「战力」是六项能力值（生命、攻击、防御、特攻、特防、速度）加起来的总分，小横条按 600 满格算，总分越高，天生越强。<span class="en"> The Power number on each card is the total of its six stats — HP, Attack, Defense, Sp. Atk, Sp. Def and Speed — and the little bar is drawn out of 600.</span></p>
         <div class="panel">
           <h3 class="panel-t">属性克制 <span class="en">Type Matchups</span></h3>
           <p class="sec-note" style="margin-bottom:0">有些属性打另一些属性特别厉害，这就叫「克制」。看看草、火、水、电是怎么互相克的！<span class="en"> Some types are extra strong against others — see how Grass, Fire, Water and Electric match up!</span></p>
@@ -785,7 +901,9 @@
         plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
         piano: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><rect x="7.6" y="4" width="2.8" height="9" fill="currentColor" stroke="none"/><rect x="13.6" y="4" width="2.8" height="9" fill="currentColor" stroke="none"/></svg>',
         pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
-        pokeball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 7.2A10 10 0 0 1 20.4 7.2Z" fill="#e3350d" stroke="none"/><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="3.2"/></svg>'
+        logic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8.5" cy="12" rx="6" ry="8.5"/><ellipse cx="15.5" cy="12" rx="6" ry="8.5"/></svg>',
+        pokeball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 7.2A10 10 0 0 1 20.4 7.2Z" fill="#e3350d" stroke="none"/><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="3.2"/></svg>',
+        buddies: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
       };
 
       var CATEGORIES = [
@@ -800,7 +918,10 @@
               blurbEn: "Times tables, chants, a 3D chip tower and quizzes." },
             { zh: "加法", en: "Addition", icon: "plus", type: "page", page: "addition",
               blurbZh: "加法表、凑十法和小测验。",
-              blurbEn: "Addition table, make-a-ten tricks and a quiz." }
+              blurbEn: "Addition table, make-a-ten tricks and a quiz." },
+            { zh: "逻辑", en: "Logic", icon: "logic", type: "page", page: "logic",
+              blurbZh: "填圈圈：让两个彩环上的数字加起来一样多。",
+              blurbEn: "Fill the loops: make both coloured loops add up to the target." }
           ]
         },
         {
@@ -824,13 +945,13 @@
           ]
         },
         {
-          id: "pokemon", zh: "宝可梦", en: "Pokémon", color: "poke", icon: "pokeball",
-          blurbZh: "认识每个地区最初的伙伴，选一只一起出发吧。",
-          blurbEn: "Meet the first partner Pokémon from every region.",
+          id: "buddies", zh: "学习伙伴", en: "Learning Buddies", color: "poke", icon: "buddies",
+          blurbZh: "和喜欢的伙伴一起学，学什么都更有劲。",
+          blurbEn: "Learn together with your favourite buddies.",
           items: [
-            { zh: "最初的伙伴", en: "First Partner Pokémon", icon: "pokeball", type: "page", page: "pokemon",
-              blurbZh: "9 个地区、27 只最初的伙伴图鉴。",
-              blurbEn: "A field guide to all 27 first partners from 9 regions." }
+            { zh: "宝可梦", en: "Pokémon", icon: "pokeball", type: "page", page: "pokemon",
+              blurbZh: "最初的伙伴图鉴：9 个地区、27 只最初的伙伴，还有电属性伙伴。",
+              blurbEn: "The first partners field guide — 27 partners from 9 regions, plus Electric friends." }
           ]
         },
         { id: "cube", zh: "魔方", en: "Rubik's Cube", color: "coral", icon: "cube", items: [] },
@@ -843,7 +964,7 @@
       }
 
       /* ================= Navigation ================= */
-      var views = { home: "view-home", category: "view-category", addition: "view-addition", piano: "view-piano", hanzi: "view-hanzi", pokemon: "view-pokemon" };
+      var views = { home: "view-home", category: "view-category", addition: "view-addition", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pokemon: "view-pokemon" };
       var currentCat = null;
 
       function show(viewName) {
@@ -852,13 +973,15 @@
         navBtns.forEach(function (b) {
           var on = (viewName === "category" && currentCat && b.getAttribute("data-cat") === currentCat.id) ||
                    (viewName === "addition" && b.getAttribute("data-cat") === "math") ||
+                   (viewName === "logic" && b.getAttribute("data-cat") === "math") ||
                    (viewName === "piano" && b.getAttribute("data-cat") === "music") ||
                    (viewName === "hanzi" && b.getAttribute("data-cat") === "mandarin") ||
-                   (viewName === "pokemon" && b.getAttribute("data-cat") === "pokemon");
+                   (viewName === "pokemon" && b.getAttribute("data-cat") === "buddies");
           b.classList.toggle("active", !!on);
         });
         if (typeof stopDemo === "function") stopDemo(false);
         if (typeof stopHanzi === "function") stopHanzi();
+        if (viewName === "logic" && typeof initLogic === "function") initLogic();
         if (viewName === "hanzi" && typeof initHanzi === "function") initHanzi();
         if (viewName === "pokemon" && typeof initPokemon === "function") initPokemon();
         window.scrollTo(0, 0);
@@ -1789,17 +1912,39 @@
         Zapdos: ["高傲的传说之鸟", "高傲的传说宝可梦，飞过的地方会响起雷声，平时住在雷云里，很少露面。"],
         Luxray: ["威严目光如电", "威严十足，眼睛能看穿墙壁，一眼就能找到躲起来的猎物，是族群里的首领。"]
       };
+      /* Base stat totals (HP + Attack + Defense + Sp. Atk + Sp. Def +
+         Speed), keyed by English name. The card bar is drawn out of 600. */
+      var POKE_POWER = {
+        Bulbasaur: 318, Charmander: 309, Squirtle: 314,
+        Chikorita: 318, Cyndaquil: 309, Totodile: 314,
+        Treecko: 310, Torchic: 310, Mudkip: 310,
+        Turtwig: 318, Chimchar: 309, Piplup: 314,
+        Snivy: 308, Tepig: 308, Oshawott: 308,
+        Chespin: 313, Fennekin: 307, Froakie: 314,
+        Rowlet: 320, Litten: 320, Popplio: 320,
+        Grookey: 310, Scorbunny: 310, Sobble: 310,
+        Sprigatito: 310, Fuecoco: 310, Quaxly: 310,
+        Pikachu: 320, Raichu: 485, Jolteon: 525,
+        Electabuzz: 490, Zapdos: 580, Luxray: 523
+      };
       function pkCard(m, metaText) {
         var t = POKE_TRAITS[m[1]];
         var trait = t ?
           '<div class="pk-trait">' + t[0] + "</div>" +
           '<div class="pk-detail"><div class="pk-detail-in"><p>' + t[1] + "</p></div></div>" : "";
+        var pw = POKE_POWER[m[1]];
+        var power = pw ?
+          '<div class="pk-power"><div class="pk-power-row">' +
+          '<span class="pk-power-lab">战力 <span class="en">Power</span></span>' +
+          '<span class="pk-power-num">' + pw + "</span></div>" +
+          '<div class="pk-bar"><i style="width:' + Math.round(pw / 600 * 100) + '%"></i></div></div>' : "";
         return '<div class="pk-card">' +
           '<div class="pk-stage"><img src="' + POKE_IMG_BASE + "poke-" + m[1].toLowerCase() + '.png" alt="' + m[0] + " " + m[1] + '" loading="lazy"></div>' +
           '<div class="pk-name">' + m[0] + "</div>" +
           '<div class="pk-en en">' + m[1] + "</div>" +
           '<div class="pk-meta">' + pkBadges(m[2]) +
           '<span class="pk-region">' + metaText + "</span></div>" +
+          power +
           trait +
         "</div>";
       }
@@ -1873,6 +2018,305 @@
           card.addEventListener("focus", function () { card.classList.add("open"); });
           card.addEventListener("blur", function () { card.classList.remove("open"); });
         });
+      }
+
+      /* ================= Logic — Fill the Loops =================
+         Six circles in 2 rows × 3 columns. The pink loop runs through
+         the left pair plus the middle pair; the blue loop through the
+         right pair plus the middle pair. Puzzles are generated at
+         random (see lgGenPuzzle), so there is no fixed list. Difficulty
+         is set by how many numbers are given: easy gives both middle
+         numbers (TM, BM), medium gives only TM, hard gives none — all
+         six circles start empty. Place each tile once so both loops
+         sum to S. Judging is by the two loop sums only — any placement
+         that makes both sums S is correct.                          */
+      function lgShuffle(arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+      }
+
+      /* Build one random puzzle for a level. Pick K (5–12), then two
+         disjoint pairs that each add up to K — those four numbers go
+         on the two sides, one pair per side. Pick two more numbers,
+         different from those four and from each other, for the middle
+         (TM, BM); the target is S = K + TM + BM, re-rolled if S > 25.
+         All six numbers are 1–9 and different, so a solution always
+         exists. The level only decides how much of the middle is
+         given: easy shows TM and BM, medium shows TM only, hard
+         shows neither.                                             */
+      function lgGenPuzzle(level) {
+        for (var attempt = 0; attempt < 300; attempt++) {
+          var K = 5 + Math.floor(Math.random() * 8);
+          var pairs = [];
+          for (var a = 1; a < K; a++) {
+            var b = K - a;
+            if (b > a && b <= 9) pairs.push([a, b]);
+          }
+          lgShuffle(pairs);
+          var side = null;
+          for (var i = 0; i < pairs.length && !side; i++) {
+            for (var j = i + 1; j < pairs.length; j++) {
+              var p1 = pairs[i], p2 = pairs[j];
+              if (p1[0] !== p2[0] && p1[0] !== p2[1] && p1[1] !== p2[0] && p1[1] !== p2[1]) {
+                side = [p1[0], p1[1], p2[0], p2[1]];
+                break;
+              }
+            }
+          }
+          if (!side) continue;
+          var rest = [];
+          for (var n = 1; n <= 9; n++) if (side.indexOf(n) === -1) rest.push(n);
+          lgShuffle(rest);
+          var tm = rest[0], bm = rest[1];
+          var s = K + tm + bm;
+          if (s > 25) continue;
+          var tiles = side.slice();
+          if (level !== "easy") tiles.push(bm);
+          if (level === "hard") tiles.push(tm);
+          lgShuffle(tiles);
+          return {
+            tm: level === "hard" ? null : tm,
+            bm: level === "easy" ? bm : null,
+            s: s,
+            tiles: tiles,
+            sig: tm + "," + bm + "," + side.slice().sort(function (x, y) { return x - y; }).join(",")
+          };
+        }
+        /* fallback (never expected): one hand-checked combination —
+           pairs (1,8) and (2,7) make K = 9, middle 4 and 3, S = 16 */
+        return {
+          tm: level === "hard" ? null : 4,
+          bm: level === "easy" ? 3 : null,
+          s: 16,
+          tiles: level === "easy" ? [1, 8, 2, 7] : level === "medium" ? [1, 8, 2, 7, 3] : [1, 8, 2, 7, 4, 3],
+          sig: "fallback"
+        };
+      }
+      var LOGIC_LEVEL_NOTES = {
+        easy: '简单：中间的两个数都告诉你了。已知数越少，题目越难哦！<span class="en">Easy: both middle numbers are given. The fewer numbers you are given, the harder the puzzle!</span>',
+        medium: '中等：只告诉你中间上面一个数，中间下面也要自己填。已知数越少，题目越难哦！<span class="en">Medium: only the top middle number is given — you fill the bottom middle one too. The fewer numbers you are given, the harder the puzzle!</span>',
+        hard: '困难：一个数也不告诉你，6 个圈全靠自己填！已知数越少，题目越难哦！<span class="en">Hard: no numbers are given at all — you fill all 6 circles yourself! The fewer numbers you are given, the harder the puzzle!</span>'
+      };
+      /* slot positions in the 360×240 board: [key, cx, cy] */
+      var LG_SLOTS = [
+        ["tl", 62, 62], ["tm", 180, 62], ["tr", 298, 62],
+        ["bl", 62, 178], ["bm", 180, 178], ["br", 298, 178]
+      ];
+      var LG_KEYS = ["tl", "tm", "tr", "bl", "bm", "br"];
+      var lgLevel = "easy";
+      var lgCur = null;       /* current randomly generated puzzle */
+      var lgCount = 0;        /* how many puzzles this visit */
+      var lgPlaced = { tl: null, tm: null, tr: null, bl: null, bm: null, br: null };
+      var lgSel = null;       /* currently picked-up tile value */
+      var lgBuilt = false;
+
+      function lgPuzzle() { return lgCur; }
+      function lgGiven(key) {
+        var p = lgPuzzle();
+        if (key === "tm") return p.tm;
+        if (key === "bm") return p.bm;
+        return null;
+      }
+      function lgVal(key) {
+        var g = lgGiven(key);
+        return g !== null ? g : lgPlaced[key];
+      }
+      function lgUsed(v) {
+        for (var i = 0; i < LG_KEYS.length; i++) if (lgPlaced[LG_KEYS[i]] === v) return true;
+        return false;
+      }
+      function lgSums() {
+        var pink = (lgVal("tl") || 0) + (lgVal("tm") || 0) + (lgVal("bl") || 0) + (lgVal("bm") || 0);
+        var blue = (lgVal("tm") || 0) + (lgVal("tr") || 0) + (lgVal("bm") || 0) + (lgVal("br") || 0);
+        return { pink: pink, blue: blue };
+      }
+      function lgAllPlaced() {
+        for (var i = 0; i < LG_KEYS.length; i++) {
+          var k = LG_KEYS[i];
+          if (lgGiven(k) === null && lgPlaced[k] === null) return false;
+        }
+        return true;
+      }
+
+      function lgRender() {
+        var p = lgPuzzle();
+        document.getElementById("lg-qno").textContent = lgCount;
+        document.getElementById("lg-target").textContent = p.s;
+        /* board */
+        var svg = '<svg viewBox="0 0 360 240" aria-hidden="true">' +
+          '<ellipse class="lg-loop-pink" cx="121" cy="120" rx="102" ry="94"/>' +
+          '<ellipse class="lg-loop-blue" cx="239" cy="120" rx="102" ry="94"/>';
+        LG_SLOTS.forEach(function (sl) {
+          var key = sl[0], cx = sl[1], cy = sl[2];
+          var given = lgGiven(key) !== null;
+          var val = lgVal(key);
+          var cls = "lg-slot" + (given ? " given" : "") + (!given && val !== null ? " filled" : "") +
+                    (!given && val === null && lgSel !== null ? " armed" : "");
+          var label = given ? "已给出的数字 " + val
+                    : val !== null ? "已填 " + val + "，点一下取回"
+                    : "空圈" + (lgSel !== null ? "，点一下放入 " + lgSel : "");
+          svg += '<g class="' + cls + '" data-slot="' + key + '" role="button" tabindex="' + (given ? "-1" : "0") + '" aria-label="' + label + '">' +
+            '<circle class="lg-circ" cx="' + cx + '" cy="' + cy + '" r="37"/>' +
+            (val !== null ? '<text class="lg-num" x="' + cx + '" y="' + (cy + 1) + '">' + val + "</text>" : "") +
+            "</g>";
+        });
+        svg += "</svg>";
+        var board = document.getElementById("lg-board");
+        board.innerHTML = svg;
+        board.querySelectorAll(".lg-slot").forEach(function (g) {
+          var key = g.getAttribute("data-slot");
+          if (lgGiven(key) !== null) return;
+          g.addEventListener("click", function () { lgTapSlot(key); });
+          g.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lgTapSlot(key); }
+          });
+        });
+        /* tiles */
+        var tiles = document.getElementById("lg-tiles");
+        tiles.innerHTML = "";
+        p.tiles.forEach(function (v) {
+          var b = document.createElement("button");
+          b.className = "lg-tile" + (lgSel === v ? " sel" : "");
+          b.textContent = v;
+          b.disabled = lgUsed(v);
+          b.setAttribute("aria-label", "数字牌 " + v + (lgUsed(v) ? "，已用" : ""));
+          b.setAttribute("aria-pressed", lgSel === v ? "true" : "false");
+          b.addEventListener("click", function () {
+            lgSel = lgSel === v ? null : v;
+            document.getElementById("lg-fb").innerHTML = "";
+            lgRender();
+          });
+          tiles.appendChild(b);
+        });
+        /* live sums */
+        var sums = lgSums();
+        document.getElementById("lg-pink-now").textContent = sums.pink;
+        document.getElementById("lg-blue-now").textContent = sums.blue;
+        document.getElementById("lg-pink-goal").textContent = p.s;
+        document.getElementById("lg-blue-goal").textContent = p.s;
+        var pinkOk = sums.pink === p.s, blueOk = sums.blue === p.s;
+        document.getElementById("lg-sum-pink").classList.toggle("ok", pinkOk);
+        document.getElementById("lg-sum-blue").classList.toggle("ok", blueOk);
+        document.getElementById("lg-pink-st").textContent = pinkOk ? "✓ 刚刚好" : "";
+        document.getElementById("lg-blue-st").textContent = blueOk ? "✓ 刚刚好" : "";
+      }
+
+      function lgTapSlot(key) {
+        var fb = document.getElementById("lg-fb");
+        if (lgPlaced[key] !== null) {
+          lgPlaced[key] = null;
+          fb.innerHTML = "";
+          lgRender();
+          return;
+        }
+        if (lgSel === null) {
+          fb.innerHTML = '<span class="no">先点一个数字牌，再点空圈。</span><span class="en">Tap a number tile first, then tap an empty circle.</span>';
+          return;
+        }
+        lgPlaced[key] = lgSel;
+        lgSel = null;
+        fb.innerHTML = "";
+        lgRender();
+      }
+
+      function lgNewPuzzle() {
+        var p = lgGenPuzzle(lgLevel);
+        var guard = 0;
+        /* never serve the same combination twice in a row */
+        while (lgCur && p.sig === lgCur.sig && guard < 20) { p = lgGenPuzzle(lgLevel); guard++; }
+        lgCur = p;
+        lgCount++;
+        lgPlaced = { tl: null, tm: null, tr: null, bl: null, bm: null, br: null };
+        lgSel = null;
+        document.getElementById("lg-hint").hidden = true;
+        document.getElementById("lg-fb").innerHTML = "";
+        lgRender();
+      }
+
+      function lgSetLevel(level) {
+        lgLevel = level;
+        document.querySelectorAll("#lg-levels button").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-level") === level);
+        });
+        document.getElementById("lg-level-note").innerHTML = LOGIC_LEVEL_NOTES[level];
+        lgNewPuzzle();
+      }
+
+      function lgHintHTML() {
+        var p = lgPuzzle();
+        if (lgLevel === "easy") {
+          var need = p.s - p.tm - p.bm;
+          return "先算一算：中间两个数是 " + p.tm + " 和 " + p.bm + "，加起来是 " + (p.tm + p.bm) +
+            "。每个环要凑到 " + p.s + "，所以每一边上下两个空圈加起来要等于 <b>" + need + "</b>。" +
+            "再看看 4 个数字里，哪两个加起来是 " + need + "，哪两个也是 " + need + "。" +
+            '<span class="en">The middle numbers ' + p.tm + " and " + p.bm + " add up to " + (p.tm + p.bm) +
+            ". Each loop needs " + p.s + ", so the two empty circles on each side must add up to <b>" + need +
+            "</b>. Which two tiles make " + need + ", and which other two make " + need + " too?</span>";
+        }
+        if (lgLevel === "medium") {
+          return "中间上面是 " + p.tm + "，中间下面还没填。先想一想中间下面填哪个数最好：" +
+            "填好它以后，剩下的 4 个数要正好能配成两对，每一对加起来一样多，一对放左边，一对放右边。" +
+            "把数字牌一个一个试一试，哪个数放进中间下面，剩下的 4 个正好能配成两对？" +
+            '<span class="en">The top middle number is ' + p.tm + ', but the bottom middle circle is still empty. ' +
+            "First choose which number goes in the bottom middle: once it is in, the 4 numbers left must split into two pairs " +
+            "with the same sum — one pair for the left, one pair for the right. Try each tile and see which one lets the other 4 pair up evenly.</span>";
+        }
+        var total = p.tiles.reduce(function (a, b) { return a + b; }, 0);
+        var mid = 2 * p.s - total;
+        var side = p.s - mid;
+        return "6 个圈全是空的，先定中间两个数！中间的两个数会被粉环和蓝环都数到，所以它们加起来要等于 <b>" + mid + "</b>：" +
+          "两个环一共要 " + p.s + " + " + p.s + " = " + (2 * p.s) + "，可是 6 个数全加起来只有 " + total +
+          "，多出来的 " + (2 * p.s) + " − " + total + " = " + mid + "，就是中间两个数被多数的那一次。" +
+          "先找两个加起来是 " + mid + " 的数放进中间，剩下的 4 个数再配成两对，每对加起来是 " + side + "，一对放左边，一对放右边。" +
+          '<span class="en">All 6 circles are empty, so start with the two middle circles! They are counted in both loops, ' +
+          "so together they must make <b>" + mid + "</b>: the two loops need " + p.s + " + " + p.s + " = " + (2 * p.s) +
+          " altogether, but all 6 numbers only add up to " + total + ". The extra " + (2 * p.s) + " − " + total + " = " + mid +
+          " is the middle pair, counted one extra time. Put two numbers that make " + mid + " in the middle, " +
+          "then split the last 4 into two pairs that each make " + side + " — one pair on the left, one on the right.</span>";
+      }
+
+      function initLogic() {
+        if (!lgBuilt) {
+          lgBuilt = true;
+          document.querySelectorAll("#lg-levels button").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var lvl = b.getAttribute("data-level");
+              if (lvl !== lgLevel && LOGIC_LEVEL_NOTES[lvl]) lgSetLevel(lvl);
+            });
+          });
+        document.getElementById("lg-btn-hint").addEventListener("click", function () {
+          var hint = document.getElementById("lg-hint");
+          hint.innerHTML = lgHintHTML();
+          hint.hidden = false;
+        });
+        document.getElementById("lg-btn-check").addEventListener("click", function () {
+          var p = lgPuzzle();
+          var fb = document.getElementById("lg-fb");
+          if (!lgAllPlaced()) {
+            fb.innerHTML = '<span class="no">还有空圈没填完哦。</span>' + p.tiles.length + ' 个数字都要用上，再检查一次。<span class="en">Some circles are still empty — use all ' + p.tiles.length + ' numbers, then check again.</span>';
+            return;
+          }
+          var sums = lgSums();
+          var pinkOk = sums.pink === p.s, blueOk = sums.blue === p.s;
+          if (pinkOk && blueOk) {
+            fb.innerHTML = '<span class="ok">全对啦！</span>粉环和蓝环都是 ' + p.s + '，太厉害了！<span class="en">All correct! Both loops add up to ' + p.s + ". Amazing!</span>";
+          } else if (!pinkOk && blueOk) {
+            fb.innerHTML = '<span class="no">蓝环对了，粉环还差一点。</span>粉环现在是 ' + sums.pink + '，目标是 ' + p.s + '，换一换左边的数字试试。<span class="en">The blue loop is right, but the pink loop is ' + sums.pink + ", not " + p.s + ". Try swapping the numbers on the left.</span>";
+          } else if (pinkOk && !blueOk) {
+            fb.innerHTML = '<span class="no">粉环对了，蓝环还差一点。</span>蓝环现在是 ' + sums.blue + '，目标是 ' + p.s + '，换一换右边的数字试试。<span class="en">The pink loop is right, but the blue loop is ' + sums.blue + ", not " + p.s + ". Try swapping the numbers on the right.</span>";
+          } else {
+            fb.innerHTML = '<span class="no">两个环都还差一点，再想想。</span>粉环现在是 ' + sums.pink + '，蓝环现在是 ' + sums.blue + '，目标都是 ' + p.s + '。<span class="en">Not yet — the pink loop is ' + sums.pink + " and the blue loop is " + sums.blue + ", and both should be " + p.s + ".</span>";
+          }
+        });
+          document.getElementById("lg-btn-next").addEventListener("click", function () {
+            lgNewPuzzle();
+          });
+        }
+        /* every visit to the logic page deals a fresh random puzzle */
+        lgNewPuzzle();
       }
 
       show("home");
