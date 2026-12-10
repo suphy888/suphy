@@ -536,6 +536,22 @@
       .hz-step-en { font-size: .85rem; font-weight: 700; color: var(--ink-soft); }
       .hz-step-st { font-size: .8rem; font-weight: 600; color: var(--ink-soft); }
       .hz-arrow { align-self: center; font-weight: 800; color: var(--rose); font-size: .95rem; white-space: nowrap; }
+      /* ---------- hanzi evolution tree ---------- */
+      .hz-tree-wrap { overflow-x: auto; margin: .6rem 0 .2rem; }
+      .hz-tree-wrap svg { min-width: 560px; width: 100%; height: auto; display: block; font-family: "Baloo 2", "Noto Sans SC", sans-serif; }
+      .hz-edge { fill: none; stroke: var(--rose); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+      .hz-arrow-head { fill: var(--rose); }
+      .hz-node { cursor: pointer; }
+      .hz-node rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+      .hz-node text.hz-node-ch { font-size: 30px; font-weight: 900; fill: var(--ink); }
+      .hz-node text.hz-node-py { font-size: 12px; font-weight: 800; fill: var(--rose); }
+      .hz-node text.hz-node-trad { font-size: 15px; font-weight: 800; fill: var(--ink-soft); }
+      .hz-node:focus-visible { outline: none; }
+      .hz-node:focus-visible rect { stroke: var(--rose); stroke-width: 3; }
+      .hz-hub { cursor: pointer; }
+      .hz-hub circle { fill: var(--rose); stroke: var(--surface); stroke-width: 2; }
+      .hz-hub text { fill: #fff; font-size: 15px; font-weight: 900; text-anchor: middle; dominant-baseline: central; }
+      .hz-tree-cap { margin: .4rem 0 0; font-weight: 700; color: var(--ink-soft); font-size: .95rem; min-height: 1.45em; }
 
       /* ---------- pokemon ---------- */
       .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
@@ -994,7 +1010,7 @@
           blurbEn: "Meet Chinese characters — follow the strokes, one by one.",
           items: [
             { zh: "汉字", en: "Characters", icon: "pencil", type: "page", page: "hanzi",
-              blurbZh: "一到十、上下大小、人、口、日、月，点字发音、看笔顺，还能添笔画变新字。",
+              blurbZh: "一到十、上下大小、人、口、日、月，点字发音、看笔顺，看汉字演化图。",
               blurbEn: "Numbers 1–10, up/down, big/small, person, mouth, sun and moon — with pinyin and stroke order." }
           ]
         },
@@ -1822,12 +1838,6 @@
           { ch: "大", py: "dà", en: "big", st: 3, add: "+ 一横" },
           { ch: "天", py: "tiān", en: "sky · day", st: 4, add: "+ 一横" }
         ] },
-        { zh: "木禾本笨", en: "Wood · Grain · Root · Clumsy", steps: [
-          { ch: "木", py: "mù", en: "wood · tree", st: 4, add: "" },
-          { ch: "禾", py: "hé", en: "grain · crop", st: 5, add: "+ 一撇" },
-          { ch: "本", py: "běn", en: "root · origin", st: 5, add: "+ 一横" },
-          { ch: "笨", py: "bèn", en: "clumsy · slow", st: 11, add: "+ 竹字头" }
-        ] },
         { zh: "日月明", en: "Sun + Moon = Bright", steps: [
           { ch: "日", py: "rì", en: "sun · day", st: 4, add: "" },
           { ch: "月", py: "yuè", en: "moon · month", st: 4, add: "+" },
@@ -1840,18 +1850,79 @@
           { ch: "田", py: "tián", en: "field", st: 5, add: "+ 一竖" },
           { ch: "由", py: "yóu", en: "from · because", st: 5, add: "+ 一竖" },
           { ch: "甲", py: "jiǎ", en: "first · shell", st: 5, add: "+ 一横" }
-        ] },
-        { zh: "一二三王玉主全金", en: "One · Two · Three · King · Jade · Main · Whole · Gold", steps: [
-          { ch: "一", py: "yī", en: "one", st: 1, add: "" },
-          { ch: "二", py: "èr", en: "two", st: 2, add: "+ 一横" },
-          { ch: "三", py: "sān", en: "three", st: 3, add: "+ 一横" },
-          { ch: "王", py: "wáng", en: "king", st: 4, add: "+ 一竖" },
-          { ch: "玉", py: "yù", en: "jade", st: 5, add: "+ 一点" },
-          { ch: "主", py: "zhǔ", en: "main · host", st: 5, add: "点移到上面" },
-          { ch: "全", py: "quán", en: "whole · complete", st: 6, add: "+ 人字头" },
-          { ch: "金", py: "jīn", en: "gold · metal", st: 8, add: "+ 两点一横" }
         ] }
       ];
+
+      /* Character evolution map: one family of 17 characters laid out
+         on a strict grid. A serial step runs left to right on the
+         same row ("right"); a parallel branch runs straight down
+         ("down"); a serial step that wraps to the row below and one
+         column left uses a rounded elbow ("elbow"). Every node has
+         exactly one parent:
+           一 → 二 → 三 → 王 → 主 → 住
+           王 → 丰 → 工 → 十 → 木 → 禾 → 和
+           主 → 玉 → 全 → 金
+           禾 → 本 → 笨
+         Hubs are the fork points (a right child AND a down child):
+         王 (its branch is the whole 丰 family), 主 (玉 family) and
+         禾 (本 family). Clicking a hub's + / − badge folds or unfolds
+         its branch. "丰" is the only character here whose traditional
+         form differs (豐), so it carries a trad field. */
+      var HANZI_TREE = {
+        nodes: {
+          "一": { py: "yī", en: "one", st: 1, row: 0, col: 0 },
+          "二": { py: "èr", en: "two", st: 2, row: 0, col: 1 },
+          "三": { py: "sān", en: "three", st: 3, row: 0, col: 2 },
+          "王": { py: "wáng", en: "king", st: 4, row: 0, col: 3 },
+          "主": { py: "zhǔ", en: "main · host", st: 5, row: 0, col: 4 },
+          "住": { py: "zhù", en: "live · reside", st: 7, row: 0, col: 5 },
+          "玉": { py: "yù", en: "jade", st: 5, row: 1, col: 4 },
+          "全": { py: "quán", en: "whole · complete", st: 6, row: 2, col: 4 },
+          "金": { py: "jīn", en: "gold · metal", st: 8, row: 2, col: 5 },
+          "丰": { py: "fēng", en: "abundant", st: 4, row: 3, col: 3, trad: "豐" },
+          "工": { py: "gōng", en: "work", st: 3, row: 4, col: 2 },
+          "十": { py: "shí", en: "ten", st: 2, row: 5, col: 1 },
+          "木": { py: "mù", en: "wood · tree", st: 4, row: 5, col: 2 },
+          "禾": { py: "hé", en: "grain · crop", st: 5, row: 5, col: 3 },
+          "和": { py: "hé", en: "harmony · and", st: 8, row: 5, col: 4 },
+          "本": { py: "běn", en: "root · origin", st: 5, row: 6, col: 3 },
+          "笨": { py: "bèn", en: "clumsy · slow", st: 11, row: 6, col: 4 }
+        },
+        edges: [
+          ["一", "二", "right"], ["二", "三", "right"], ["三", "王", "right"],
+          ["王", "主", "right"], ["主", "住", "right"],
+          ["主", "玉", "down"], ["玉", "全", "down"], ["全", "金", "right"],
+          ["王", "丰", "down"], ["丰", "工", "elbow"], ["工", "十", "elbow"],
+          ["十", "木", "right"], ["木", "禾", "right"], ["禾", "和", "right"],
+          ["禾", "本", "down"], ["本", "笨", "right"]
+        ]
+      };
+
+      /* Derived once: children per parent, the hub list, and each
+         hub's branch subtree (the down/elbow child's descendants). */
+      var HZ_TREE_KIDS = {};
+      var HZ_TREE_HUBS = [];
+      var HZ_TREE_BRANCH = {};
+      HANZI_TREE.edges.forEach(function (e) {
+        (HZ_TREE_KIDS[e[0]] = HZ_TREE_KIDS[e[0]] || []).push(e[1]);
+      });
+      Object.keys(HZ_TREE_KIDS).forEach(function (p) {
+        var kinds = {};
+        HANZI_TREE.edges.forEach(function (e) { if (e[0] === p) kinds[e[2]] = true; });
+        if (kinds.right && (kinds.down || kinds.elbow)) HZ_TREE_HUBS.push(p);
+      });
+      HZ_TREE_HUBS.forEach(function (hub) {
+        var branchRoot = null;
+        HANZI_TREE.edges.forEach(function (e) { if (e[0] === hub && e[2] !== "right") branchRoot = e[1]; });
+        var seen = [], stack = [branchRoot];
+        while (stack.length) {
+          var n = stack.pop();
+          if (seen.indexOf(n) !== -1) continue;
+          seen.push(n);
+          (HZ_TREE_KIDS[n] || []).forEach(function (k) { stack.push(k); });
+        }
+        HZ_TREE_BRANCH[hub] = seen;
+      });
 
       var hzWriters = {};        /* character -> HanziWriter instance */
       var hzLibState = "idle";   /* idle | loading | ready | failed */
@@ -1869,14 +1940,17 @@
         "十": "mandarin-shi.mp3", "上": "mandarin-shang.mp3", "下": "mandarin-xia.mp3",
         "大": "mandarin-da.mp3", "小": "mandarin-xiao.mp3", "人": "mandarin-ren.mp3",
         "口": "mandarin-kou.mp3", "日": "mandarin-ri.mp3", "月": "mandarin-yue.mp3",
-        /* "Add a stroke" chain characters (filenames carry the tone
-           number: mu4 is wood, mu4-eye is eye; ben3 is root, ben4
-           is clumsy). */
+        /* "Add a stroke" chain characters and evolution-map characters
+           (filenames carry the tone number: mu4 is wood, mu4-eye is
+           eye; ben3 is root, ben4 is clumsy; he2 is grain, he2-harmony
+           is harmony, same sound, different character). */
         "天": "mandarin-tian1.mp3", "木": "mandarin-mu4.mp3", "禾": "mandarin-he2.mp3",
         "本": "mandarin-ben3.mp3", "笨": "mandarin-ben4.mp3", "明": "mandarin-ming2.mp3",
         "目": "mandarin-mu4-eye.mp3", "田": "mandarin-tian2.mp3", "由": "mandarin-you2.mp3",
         "甲": "mandarin-jia3.mp3", "王": "mandarin-wang2.mp3", "玉": "mandarin-yu4.mp3",
-        "主": "mandarin-zhu3.mp3", "全": "mandarin-quan2.mp3", "金": "mandarin-jin1.mp3"
+        "主": "mandarin-zhu3.mp3", "全": "mandarin-quan2.mp3", "金": "mandarin-jin1.mp3",
+        "住": "mandarin-zhu4.mp3", "丰": "mandarin-feng1.mp3", "工": "mandarin-gong1.mp3",
+        "和": "mandarin-he2-harmony.mp3"
       };
       var hzPlayer = new Audio();
       var hzQuizOn = {};       /* character -> true while its trace quiz is running */
@@ -1985,8 +2059,10 @@
       function buildHanziChains() {
         var host = document.getElementById("hanzi-chains");
         if (!host) return;
-        var html = '<h2 class="sec">添笔画变新字 <span class="en">Add a Stroke, Make a New Character</span></h2>' +
-          '<p class="sec-note">加一笔，字就变了！点一点每个字，听听它的读音。<span class="en"> Add a stroke and the character changes — tap each one to hear it.</span></p>';
+        var html = '<h2 class="sec">汉字演化图 <span class="en">Character Evolution Map</span></h2>' +
+          '<p class="sec-note">汉字是长出来的：加一笔、减一笔，就变成新字。串行往右走，并行往下排。点一点每个字，听听它的读音；点枢纽上的 + / − 可以展开或收起一支。<span class="en"> Characters grow: add or take away a stroke and a new character appears. Serial steps run right, parallel branches run down. Tap a character to hear it; tap + / − on a hub to fold or unfold its branch.</span></p>' +
+          '<div class="hz-tree-wrap"><div id="hz-tree"></div></div>' +
+          '<p class="hz-tree-cap" id="hz-tree-cap">点一点每个字，听听它的读音。Tap a character to hear it.</p>';
         HANZI_CHAINS.forEach(function (cn) {
           html += '<p class="hz-chain-lab">' + cn.zh + ' <span class="en">' + cn.en + "</span></p>" +
             '<div class="hz-chain-row">';
@@ -2009,13 +2085,109 @@
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hzHear(ch); }
           });
         });
+        buildHanziTree();
+      }
+
+      /* Evolution tree (SVG). Grid 6 cols x 7 rows; serial edges run
+         right, parallel edges run down, wrap steps use a rounded
+         elbow (down, left, down). A hub's + / − badge folds or
+         unfolds its branch subtree; the fold state lives in
+         hzCollapsedHubs and survives re-renders. A node with a
+         traditional form shows it in the corner, following the
+         page's simplified/traditional switch. */
+      var hzCollapsedHubs = {};
+      function buildHanziTree() {
+        var host = document.getElementById("hz-tree");
+        if (!host) return;
+        var CW = 86, CH = 66, GX = 16, GY = 20;
+        var X = function (c) { return c * (CW + GX); };
+        var Y = function (r) { return r * (CH + GY); };
+        var W = 6 * CW + 5 * GX, H = 7 * CH + 6 * GY;
+        var visible = {};
+        Object.keys(HANZI_TREE.nodes).forEach(function (ch) {
+          visible[ch] = true;
+          for (var hub in hzCollapsedHubs) {
+            if (hzCollapsedHubs[hub] && HZ_TREE_BRANCH[hub].indexOf(ch) !== -1) visible[ch] = false;
+          }
+        });
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="汉字演化图 Character evolution map">' +
+          '<defs><marker id="hz-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="hz-arrow-head"/></marker></defs>';
+        HANZI_TREE.edges.forEach(function (e) {
+          if (!visible[e[0]] || !visible[e[1]]) return;
+          var a = HANZI_TREE.nodes[e[0]], b = HANZI_TREE.nodes[e[1]];
+          var ax = X(a.col), ay = Y(a.row), bx = X(b.col), by = Y(b.row);
+          var d;
+          if (e[2] === "right") {
+            d = "M " + (ax + CW) + " " + (ay + CH / 2) + " H " + (bx - 2);
+          } else if (e[2] === "down") {
+            d = "M " + (ax + CW / 2) + " " + (ay + CH) + " V " + (by - 2);
+          } else {
+            var midY = (ay + CH + by) / 2;
+            d = "M " + (ax + CW / 2) + " " + (ay + CH) + " V " + midY + " H " + (bx + CW / 2) + " V " + (by - 2);
+          }
+          svg += '<path class="hz-edge" d="' + d + '" marker-end="url(#hz-arrow)"/>';
+        });
+        Object.keys(HANZI_TREE.nodes).forEach(function (ch) {
+          if (!visible[ch]) return;
+          var n = HANZI_TREE.nodes[ch];
+          var x = X(n.col), y = Y(n.row);
+          var big = (hzTradPrimary && n.trad) ? n.trad : ch;
+          var small = n.trad ? (hzTradPrimary ? ch : n.trad) : "";
+          var isHub = HZ_TREE_HUBS.indexOf(ch) !== -1;
+          var label = big + " " + n.py + " " + n.en + "，" + n.st + " 画" + (n.trad ? "（繁体 " + n.trad + "）" : "") + "，点一下发音 Tap to hear it";
+          svg += '<g class="hz-node" data-ch="' + ch + '" role="button" tabindex="0" aria-label="' + label + '">' +
+            '<rect x="' + x + '" y="' + y + '" width="' + CW + '" height="' + CH + '" rx="12"/>' +
+            '<text class="hz-node-ch" x="' + (x + CW / 2) + '" y="' + (y + 36) + '" text-anchor="middle">' + big + '</text>' +
+            '<text class="hz-node-py" x="' + (x + CW / 2) + '" y="' + (y + 54) + '" text-anchor="middle">' + n.py + '</text>';
+          if (small) svg += '<text class="hz-node-trad" x="' + (x + CW - 8) + '" y="' + (y + 16) + '" text-anchor="end">' + small + '</text>';
+          if (isHub) {
+            var folded = !!hzCollapsedHubs[ch];
+            svg += '<g class="hz-hub" data-hub="' + ch + '" role="button" tabindex="0" aria-label="' + (folded ? "展开" : "收起") + ' ' + ch + ' 这一支 ' + (folded ? "Expand" : "Fold") + ' the ' + ch + ' branch">' +
+              '<circle cx="' + (x + 12) + '" cy="' + (y + 12) + '" r="11"/>' +
+              '<text x="' + (x + 12) + '" y="' + (y + 12) + '">' + (folded ? "+" : "−") + '</text></g>';
+          }
+          svg += "</g>";
+        });
+        svg += "</svg>";
+        host.innerHTML = svg;
+        host.querySelectorAll(".hz-node").forEach(function (el) {
+          var ch = el.getAttribute("data-ch");
+          el.addEventListener("click", function () { hzTreeTap(ch); });
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hzTreeTap(ch); }
+          });
+        });
+        host.querySelectorAll(".hz-hub").forEach(function (el) {
+          var hub = el.getAttribute("data-hub");
+          var toggle = function (e) {
+            e.stopPropagation();
+            hzCollapsedHubs[hub] = !hzCollapsedHubs[hub];
+            buildHanziTree();
+            var cap = document.getElementById("hz-tree-cap");
+            if (cap) cap.textContent = (hzCollapsedHubs[hub] ? "收起了 " : "展开了 ") + hub + " 这一支 · " + (hzCollapsedHubs[hub] ? "Folded" : "Unfolded") + " the " + hub + " branch.";
+          };
+          el.addEventListener("click", toggle);
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(e); }
+          });
+        });
+      }
+      function hzTreeTap(ch) {
+        var n = HANZI_TREE.nodes[ch];
+        hzHear(ch);
+        var cap = document.getElementById("hz-tree-cap");
+        if (cap && n) {
+          cap.textContent = ch + " " + n.py + " · " + n.en + " · " + n.st + " 画" + (n.trad ? " · 繁体 " + n.trad : "");
+        }
       }
 
       /* Simplified/traditional primary-secondary toggle. It only
          switches on when at least one character on the page actually
          has a traditional form; otherwise it stays disabled with a
-         note saying so. None of the current 18 characters (nor the
-         chain characters) differs in traditional Chinese. */
+         note saying so. The 18 card characters and the chain
+         characters are all written the same; the evolution map's
+         丰 (traditional 豐) is the one exception, so the switch is
+         live from the map onward. */
       var hzTradSetup = false;
       function hzHasTrad() {
         var found = false;
@@ -2024,6 +2196,9 @@
         });
         HANZI_CHAINS.forEach(function (cn) {
           cn.steps.forEach(function (s) { if (s.trad) found = true; });
+        });
+        Object.keys(HANZI_TREE.nodes).forEach(function (ch) {
+          if (HANZI_TREE.nodes[ch].trad) found = true;
         });
         return found;
       }
