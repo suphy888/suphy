@@ -69,7 +69,7 @@
 - 生产地址：https://suphy.pages.dev/math/multiplication/
 - Cloudflare 账户：Suphy888，账户 ID `48815845641a41abfcd9560a8f78c3f7`
 - Git 集成：已接通（仓库 `suphy888/suphy`，生产分支 `main`）；推到 `main` 分支自动部署。构建设置：无构建命令，输出目录为仓库根目录（门户 `index.html` 所在目录）；本站在 `math/multiplication/` 下，文件相对路径不变（手指图用 `assets/` 相对路径，音频走 R2 绝对地址）。
-- 旧项目 `multiplication-master` 与旧地址 https://multiplication-master.pages.dev/ 已于 2026-12-10 停用（Pages 项目已删除，旧仓库 `suphy888/multiplication-master` 已归档）。
+- 旧项目 `multiplication-master`、旧地址 https://multiplication-master.pages.dev/ 与自定义域名 mm.suphy.win 已于 2026-12-10 停用（Pages 项目与 DNS 记录已删除；旧仓库 `suphy888/multiplication-master` 待归档，需在 GitHub 网页手动操作）。
 - R2 桶 `multiplication-master-audio` 与仓库分离，网站只引用其公开地址。
 - 注意：muse.ai 上另有一个公开链接（artifact 分享），仍是最初的旧版本；只有用户明确要求时才重新分享，不要主动提议公开/重发。
 
@@ -96,4 +96,4 @@
 - 2026-11-28：详情区去掉圆点图与交换提示，三档都去（提交 `b028980`），详情区只留算式、口诀、发音按钮，已在 live 站浏览器实测通过。
 - 2026-12-06：跟着唱区 10 首 Numberblocks 歌加站内播放（提交 `2a9b40b`）：音频从 YouTube 官方频道下载转 MP3、传 R2（`nb-01`…`nb-10`），每张歌卡加「播放音频 · Play」按钮，点一下站内直接播；同日 10 首 MP3 也传到 Google Drive「Numberblocks Times Tables」文件夹；已在 live 站浏览器实测通过。同日又把 10 首截取成只唱乘法表的部分（每首 46 秒–2 分 20 秒），R2 与 Drive 里的文件已原地换成截取版，站内说明也同步改了（提交 `3a1666d`）。
 - 2026-12-10：跟着唱播放加暂停/继续（提交 `3b20d3a`）：点正在播的暂停、按钮变“继续播放”，再点从断处续；换歌或点口诀/测验发音会停歌并复位。
-- 2026-12-10：乘法站并入 suphy 仓库——全部历史用 `merge --allow-unrelated-histories` 合并，文件移到 `math/multiplication/`；门户数学分类下的乘法卡链接改为站内地址 `/math/multiplication/`；此后只维护 `suphy` 一个仓库。旧仓库 `suphy888/multiplication-master` 归档、旧 Pages 项目已删除、旧地址停用。
+- 2026-12-10：乘法站并入 suphy 仓库——全部历史用 `merge --allow-unrelated-histories` 合并，文件移到 `math/multiplication/`；门户数学分类下的乘法卡链接改为站内地址 `/math/multiplication/`；此后只维护 `suphy` 一个仓库。旧仓库 `suphy888/multiplication-master` 待归档、旧 Pages 项目与自定义域名 mm.suphy.win 已删除、旧地址停用。
