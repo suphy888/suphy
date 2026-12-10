@@ -568,6 +568,7 @@
       .hz-hub { cursor: pointer; }
       .hz-hub circle { fill: var(--rose); stroke: var(--surface); stroke-width: 2; }
       .hz-hub text { fill: #fff; font-size: 15px; font-weight: 900; text-anchor: middle; dominant-baseline: central; }
+      .hz-level text { font-size: 12px; font-weight: 800; fill: var(--ink-soft); text-anchor: middle; }
       .hz-tree-cap { margin: .4rem 0 0; font-weight: 700; color: var(--ink-soft); font-size: .95rem; min-height: 1.45em; }
 
       /* ---------- pokemon ---------- */
@@ -2000,6 +2001,43 @@
         HZ_TREE_BRANCH[hub] = seen;
       });
 
+      /* Depth (generation) of each character: 一 is generation 1,
+         its children generation 2, and so on. Computed from the kids
+         map so it works with or without D3 (千 is generation 3,
+         even though it sits in generation 2's column). */
+      (function () {
+        var q = ["一"];
+        HANZI_TREE.nodes["一"].depth = 0;
+        while (q.length) {
+          var p = q.shift();
+          (HANZI_TREE.kids[p] || []).forEach(function (k) {
+            HANZI_TREE.nodes[k].depth = HANZI_TREE.nodes[p].depth + 1;
+            q.push(k);
+          });
+        }
+      })();
+
+      /* D3 (v7.9.2, jsdelivr, same CDN as HanziWriter) renders the
+         evolution tree: d3.hierarchy for the tree structure, data
+         joins for nodes, links and level labels, and a fade on
+         enter/exit. It is lazy-loaded when the Hanzi page first
+         opens; if it cannot load, the tree falls back to the
+         plain-SVG renderer below (same data, same layout, no level
+         labels). */
+      var hzD3State = "idle";   /* idle | loading | ready | failed */
+      var hzD3Svg = null;       /* the D3-owned <svg>, once created */
+      function hzTreeObj(ch) {
+        var o = { name: ch };
+        var kids = HANZI_TREE.kids[ch] || [];
+        if (kids.length) o.children = kids.map(hzTreeObj);
+        return o;
+      }
+      var hzD3Root = null;
+      function hzD3Hierarchy() {
+        if (!hzD3Root) hzD3Root = d3.hierarchy(hzTreeObj("一"));
+        return hzD3Root;
+      }
+
       var hzWriters = {};        /* character -> HanziWriter instance */
       var hzLibState = "idle";   /* idle | loading | ready | failed */
       var hzCardsBuilt = false;
@@ -2167,7 +2205,7 @@
         var host = document.getElementById("hanzi-chains");
         if (!host) return;
         var html = '<h2 class="sec">汉字演化图 <span class="en">Character Evolution Map</span></h2>' +
-          '<p class="sec-note">汉字是长出来的：加一笔、减一笔，就变成新字。串行往右走，并行往下排。点一点每个字，听听它的读音；点枢纽上的 + / − 可以展开或收起一支。<span class="en"> Characters grow: add or take away a stroke and a new character appears. Serial steps run right, parallel branches run down. Tap a character to hear it; tap + / − on a hub to fold or unfold its branch.</span></p>' +
+          '<p class="sec-note">汉字是长出来的：加一笔、减一笔，就变成新字。串行往右走，并行往下排，每列上方标着第几代。点一点每个字，听听它的读音；点枢纽上的 + / − 可以展开或收起一支。<span class="en"> Characters grow: add or take away a stroke and a new character appears. Serial steps run right, parallel branches run down, and each column is labeled with its generation. Tap a character to hear it; tap + / − on a hub to fold or unfold its branch.</span></p>' +
           '<div class="hz-tree-wrap"><div id="hz-tree"></div></div>' +
           '<p class="hz-tree-cap" id="hz-tree-cap">点一点每个字，听听它的读音。Tap a character to hear it.</p>';
         HANZI_CHAINS.forEach(function (cn) {
@@ -2195,16 +2233,37 @@
         buildHanziTree();
       }
 
-      /* Evolution tree (SVG). Grid size comes from the tree layout
-         (6 cols x 8 rows); serial edges run right, a step straight
-         down runs vertical, and steps to a lower row in the next
-         column use a rounded elbow (down, sideways, down). A hub's
-         + / − badge folds or unfolds its branch subtree; the fold
-         state lives in hzCollapsedHubs and survives re-renders. A
-         node with a traditional form shows it in the corner,
-         following the page's simplified/traditional switch. */
+      /* Evolution tree. D3 renders it when available (d3.hierarchy
+         for the tree, data joins for nodes, links and level labels,
+         a fade on enter/exit); otherwise the plain-SVG renderer
+         below runs (same data, same layout, no level labels). Grid
+         size comes from the tree layout (6 cols x 8 rows); serial
+         edges run right, a step straight down runs vertical, and
+         steps to a lower row in the next column use a rounded elbow
+         (down, sideways, down). A header row above the grid labels
+         each column with its generation (第1代–第6代), recomputed
+         from the visible nodes on every render, so a collapsed
+         level's label goes away with it. A hub's + / − badge folds
+         or unfolds its branch subtree; the fold state lives in
+         hzCollapsedHubs and survives re-renders. A node with a
+         traditional form shows it in the corner, following the
+         page's simplified/traditional switch. */
       var hzCollapsedHubs = {};
       function buildHanziTree() {
+        if (typeof d3 !== "undefined") { buildHanziTreeD3(); return; }
+        if (hzD3State === "failed") { buildHanziTreeVanilla(); return; }
+        if (hzD3State === "idle") {
+          hzD3State = "loading";
+          var s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js";
+          s.onload = function () { hzD3State = "ready"; buildHanziTreeD3(); };
+          s.onerror = function () { hzD3State = "failed"; buildHanziTreeVanilla(); };
+          document.head.appendChild(s);
+        }
+        buildHanziTreeVanilla();
+      }
+      /* Plain-SVG fallback (see above). */
+      function buildHanziTreeVanilla() {
         var host = document.getElementById("hz-tree");
         if (!host) return;
         var CW = 86, CH = 66, GX = 16, GY = 20;
@@ -2269,10 +2328,7 @@
           var hub = el.getAttribute("data-hub");
           var toggle = function (e) {
             e.stopPropagation();
-            hzCollapsedHubs[hub] = !hzCollapsedHubs[hub];
-            buildHanziTree();
-            var cap = document.getElementById("hz-tree-cap");
-            if (cap) cap.textContent = (hzCollapsedHubs[hub] ? "收起了 " : "展开了 ") + hub + " 这一支 · " + (hzCollapsedHubs[hub] ? "Folded" : "Unfolded") + " the " + hub + " branch.";
+            hzToggleHub(hub);
           };
           el.addEventListener("click", toggle);
           el.addEventListener("keydown", function (e) {
@@ -2280,12 +2336,145 @@
           });
         });
       }
+      /* D3 render of the evolution tree. Nodes, links and level
+         labels are bound with data joins keyed by character (nodes),
+         parent>child (links) and column (labels); entering elements
+         fade in, exiting ones fade out. The hub badge is a nested
+         group inside its node; its + / − and label update in place.
+         Node positions come from the computed row/col (the spine
+         layout), not from d3.tree(), so the drawing's shape is kept.
+         Level labels sit in a header row above the grid, one per
+         column that still has a visible node. */
+      function buildHanziTreeD3() {
+        var host = document.getElementById("hz-tree");
+        if (!host) return;
+        var CW = 86, CH = 66, GX = 16, GY = 20, LH = 30;
+        var X = function (c) { return c * (CW + GX); };
+        var Y = function (r) { return LH + r * (CH + GY); };
+        var W = HZ_TREE_COLS * CW + (HZ_TREE_COLS - 1) * GX;
+        var H = LH + HZ_TREE_ROWS * CH + (HZ_TREE_ROWS - 1) * GY;
+        var visible = {};
+        Object.keys(HANZI_TREE.nodes).forEach(function (ch) {
+          visible[ch] = true;
+          for (var hub in hzCollapsedHubs) {
+            if (hzCollapsedHubs[hub] && HZ_TREE_BRANCH[hub].indexOf(ch) !== -1) visible[ch] = false;
+          }
+        });
+        if (!hzD3Svg || !host.contains(hzD3Svg.node())) {
+          host.innerHTML = "";
+          hzD3Svg = d3.select(host).append("svg")
+            .attr("data-d3", "1")
+            .attr("role", "group")
+            .attr("aria-label", "汉字演化图 Character evolution map");
+          hzD3Svg.append("defs").html('<marker id="hz-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="hz-arrow-head"/></marker>');
+        }
+        var svg = hzD3Svg;
+        svg.attr("viewBox", "0 0 " + W + " " + H);
+        var root = hzD3Hierarchy();
+        var nodes = root.descendants().filter(function (d) { return visible[d.data.name]; });
+        var links = root.links().filter(function (l) { return visible[l.source.data.name] && visible[l.target.data.name]; });
+        var cols = [];
+        nodes.forEach(function (d) {
+          var c = HANZI_TREE.nodes[d.data.name].col;
+          if (cols.indexOf(c) === -1) cols.push(c);
+        });
+        cols.sort(function (a, b) { return a - b; });
+        function edgePath(l) {
+          var a = HANZI_TREE.nodes[l.source.data.name], b = HANZI_TREE.nodes[l.target.data.name];
+          var ax = X(a.col), ay = Y(a.row), bx = X(b.col), by = Y(b.row);
+          if (a.row === b.row) return "M " + (ax + CW) + " " + (ay + CH / 2) + " H " + (bx - 2);
+          if (a.col === b.col) return "M " + (ax + CW / 2) + " " + (ay + CH) + " V " + (by - 2);
+          var midY = by - GY / 2;
+          return "M " + (ax + CW / 2) + " " + (ay + CH) + " V " + midY + " H " + (bx + CW / 2) + " V " + (by - 2);
+        }
+        /* Level labels (one per column with a visible node). */
+        var level = svg.selectAll("g.hz-level").data(cols, function (c) { return c; });
+        level.exit().transition().duration(200).style("opacity", 0).remove();
+        var levelEnter = level.enter().append("g").attr("class", "hz-level").style("opacity", 0);
+        levelEnter.append("text");
+        level = levelEnter.merge(level);
+        level.attr("transform", function (c) { return "translate(" + (X(c) + CW / 2) + "," + (LH - 10) + ")"; });
+        level.select("text").text(function (c) { return "第" + (c + 1) + "代 Gen " + (c + 1); });
+        level.transition().duration(200).style("opacity", 1);
+        /* Links. */
+        var link = svg.selectAll("path.hz-edge").data(links, function (l) { return l.source.data.name + ">" + l.target.data.name; });
+        link.exit().transition().duration(200).style("opacity", 0).remove();
+        var linkEnter = link.enter().append("path").attr("class", "hz-edge").attr("marker-end", "url(#hz-arrow)").style("opacity", 0);
+        link = linkEnter.merge(link);
+        link.attr("d", edgePath);
+        link.transition().duration(200).style("opacity", 1);
+        /* Nodes. */
+        var node = svg.selectAll("g.hz-node").data(nodes, function (d) { return d.data.name; });
+        node.exit().transition().duration(200).style("opacity", 0).remove();
+        var nodeEnter = node.enter().append("g").attr("class", "hz-node")
+          .attr("role", "button").attr("tabindex", "0").style("opacity", 0);
+        nodeEnter.append("rect").attr("width", CW).attr("height", CH).attr("rx", 12);
+        nodeEnter.append("text").attr("class", "hz-node-ch").attr("text-anchor", "middle");
+        nodeEnter.append("text").attr("class", "hz-node-py").attr("text-anchor", "middle");
+        nodeEnter.append("text").attr("class", "hz-node-trad").attr("text-anchor", "end");
+        nodeEnter.on("click", function (e, d) { hzTreeTap(d.data.name); });
+        nodeEnter.on("keydown", function (e, d) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hzTreeTap(d.data.name); }
+        });
+        node = nodeEnter.merge(node);
+        node.attr("data-ch", function (d) { return d.data.name; });
+        node.attr("transform", function (d) {
+          var n = HANZI_TREE.nodes[d.data.name];
+          return "translate(" + X(n.col) + "," + Y(n.row) + ")";
+        });
+        node.attr("aria-label", function (d) {
+          var n = HANZI_TREE.nodes[d.data.name];
+          var big = (hzTradPrimary && n.trad) ? n.trad : d.data.name;
+          return big + " " + n.py + " " + n.en + "，" + n.st + " 画，第" + (n.depth + 1) + "代" + (n.trad ? "（繁体 " + n.trad + "）" : "") + "，点一下发音 Tap to hear it";
+        });
+        node.select("rect").attr("x", 0).attr("y", 0);
+        node.select("text.hz-node-ch").attr("x", CW / 2).attr("y", 36).text(function (d) {
+          var n = HANZI_TREE.nodes[d.data.name];
+          return (hzTradPrimary && n.trad) ? n.trad : d.data.name;
+        });
+        node.select("text.hz-node-py").attr("x", CW / 2).attr("y", 54).text(function (d) { return HANZI_TREE.nodes[d.data.name].py; });
+        node.select("text.hz-node-trad").attr("x", CW - 8).attr("y", 16).text(function (d) {
+          var n = HANZI_TREE.nodes[d.data.name];
+          return n.trad ? (hzTradPrimary ? d.data.name : n.trad) : "";
+        });
+        /* Hub badge (nested group; + / − and label update in place). */
+        node.each(function (d) {
+          var g = d3.select(this);
+          var isHub = HZ_TREE_HUBS.indexOf(d.data.name) !== -1;
+          var badge = g.selectAll("g.hz-hub").data(isHub ? [d] : []);
+          badge.exit().remove();
+          var badgeEnter = badge.enter().append("g").attr("class", "hz-hub")
+            .attr("role", "button").attr("tabindex", "0");
+          badgeEnter.append("circle").attr("r", 11);
+          badgeEnter.append("text");
+          badgeEnter.on("click", function (e, dd) {
+            e.stopPropagation();
+            hzToggleHub(dd.data.name);
+          });
+          badgeEnter.on("keydown", function (e, dd) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); hzToggleHub(dd.data.name); }
+          });
+          badge = badgeEnter.merge(badge);
+          var folded = !!hzCollapsedHubs[d.data.name];
+          badge.attr("transform", "translate(12,12)");
+          badge.select("circle").attr("cx", 0).attr("cy", 0);
+          badge.select("text").attr("x", 0).attr("y", 0).text(folded ? "+" : "−");
+          badge.attr("aria-label", (folded ? "展开" : "收起") + " " + d.data.name + " 这一支 " + (folded ? "Expand" : "Fold") + " the " + d.data.name + " branch");
+        });
+        node.transition().duration(200).style("opacity", 1);
+      }
+      function hzToggleHub(hub) {
+        hzCollapsedHubs[hub] = !hzCollapsedHubs[hub];
+        buildHanziTree();
+        var cap = document.getElementById("hz-tree-cap");
+        if (cap) cap.textContent = (hzCollapsedHubs[hub] ? "收起了 " : "展开了 ") + hub + " 这一支 · " + (hzCollapsedHubs[hub] ? "Folded" : "Unfolded") + " the " + hub + " branch.";
+      }
       function hzTreeTap(ch) {
         var n = HANZI_TREE.nodes[ch];
         hzHear(ch);
         var cap = document.getElementById("hz-tree-cap");
         if (cap && n) {
-          cap.textContent = ch + " " + n.py + " · " + n.en + " · " + n.st + " 画" + (n.trad ? " · 繁体 " + n.trad : "");
+          cap.textContent = ch + " " + n.py + " · " + n.en + " · " + n.st + " 画 · 第" + (n.depth + 1) + "代" + (n.trad ? " · 繁体 " + n.trad : "");
         }
       }
 
