@@ -489,6 +489,53 @@
       .hz-btns .btn { padding: .5rem 1rem; min-height: 2.6rem; }
       .hz-msg { margin: .35rem 0 0; min-height: 1.45em; font-weight: 700; font-size: .95rem; color: var(--rose); }
       .hz-card.hz-fb .hz-msg { color: var(--ink-soft); font-weight: 600; font-size: .88rem; }
+      .hz-stage { position: relative; cursor: pointer; }
+      .hz-stage:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
+      .hz-trad {
+        position: absolute; right: 8px; bottom: 6px; z-index: 2;
+        font-size: 1.25rem; font-weight: 800; color: var(--ink-soft); line-height: 1;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .1rem .4rem;
+      }
+      .hz-info { padding: .4rem .9rem; min-height: 2.3rem; font-size: .9rem; }
+      .hz-detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; width: 100%; }
+      .hz-detail-in { overflow: hidden; min-height: 0; }
+      .hz-detail-in > div {
+        margin-top: .55rem; padding: .6rem .7rem; text-align: left;
+        background: var(--surface-2); border-radius: 12px;
+        font-size: .9rem; font-weight: 600; line-height: 1.55; color: var(--ink);
+      }
+      .hz-detail-in .hz-w { margin-top: .35rem; }
+      .hz-detail-in .hz-w b { color: var(--rose); }
+      .hz-detail-in .hz-s { margin-top: .35rem; }
+      .hz-card.open .hz-detail { grid-template-rows: 1fr; }
+      @media (hover: hover) { .hz-card:hover .hz-detail { grid-template-rows: 1fr; } }
+      .hz-trad-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin: .2rem 0 .9rem; }
+      .hz-trad-lab { font-weight: 800; font-size: .95rem; }
+      .hz-trad-lab .en { font-size: .82rem; color: var(--ink-soft); font-weight: 700; margin-left: .25rem; }
+      .hz-trad-note { color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
+      .hz-switch {
+        appearance: none; -webkit-appearance: none; width: 3.4rem; height: 1.9rem; border-radius: 999px;
+        background: var(--surface-2); border: 1px solid var(--line); position: relative; cursor: pointer; flex: none; padding: 0;
+      }
+      .hz-switch::after {
+        content: ""; position: absolute; top: .18rem; left: .2rem; width: 1.4rem; height: 1.4rem; border-radius: 50%;
+        background: var(--rose); transition: left .2s ease;
+      }
+      .hz-switch[aria-checked="true"]::after { left: 1.7rem; }
+      .hz-switch:disabled { opacity: .45; cursor: default; }
+      .hz-chain-lab { font-weight: 800; margin: .9rem 0 0; }
+      .hz-chain-lab .en { color: var(--ink-soft); font-weight: 700; font-size: .85rem; margin-left: .3rem; }
+      .hz-chain-row { display: flex; align-items: stretch; gap: .4rem; flex-wrap: wrap; margin: .5rem 0 1rem; }
+      .hz-step {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+        padding: .6rem .7rem; min-width: 86px; text-align: center; cursor: pointer;
+      }
+      .hz-step:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
+      .hz-step-ch { font-size: 2.6rem; font-weight: 900; line-height: 1.1; }
+      .hz-step-py { font-size: 1rem; font-weight: 800; color: var(--rose); }
+      .hz-step-en { font-size: .85rem; font-weight: 700; color: var(--ink-soft); }
+      .hz-step-st { font-size: .8rem; font-weight: 600; color: var(--ink-soft); }
+      .hz-arrow { align-self: center; font-weight: 800; color: var(--rose); font-size: .95rem; white-space: nowrap; }
 
       /* ---------- pokemon ---------- */
       .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
@@ -836,8 +883,15 @@
           <h1>汉字</h1>
           <p class="sub en">Chinese Characters — first steps</p>
         </div>
-        <p class="sec-note">点 ▶ 看笔顺，再点 ✎ 跟着写一写。<span class="en"> Tap ▶ to watch the strokes, then ✎ to trace it yourself.</span></p>
+        <p class="sec-note">点字发音，点 ▶ 看笔顺，再点 ✎ 跟着写一写；鼠标悬浮在卡片上（手机上点 ⓘ）可以看到词组和例句。<span class="en"> Tap a character to hear it, ▶ to watch the strokes, then ✎ to trace it yourself. Hover a card (or tap ⓘ on touch screens) for words and example sentences.</span></p>
+        <div class="hz-trad-row">
+          <span class="hz-trad-lab">简体为主 <span class="en">Simplified first</span></span>
+          <button class="hz-switch" id="hz-trad-switch" role="switch" aria-checked="false" aria-label="简繁主辅切换 Switch simplified and traditional"></button>
+          <span class="hz-trad-lab">繁体为主 <span class="en">Traditional first</span></span>
+          <span class="hz-trad-note" id="hz-trad-note"></span>
+        </div>
         <div id="hanzi-groups"></div>
+        <div id="hanzi-chains"></div>
       </section>
       <!-- ======= POKEMON ======= -->
       <section class="view" id="view-pokemon">
@@ -940,7 +994,7 @@
           blurbEn: "Meet Chinese characters — follow the strokes, one by one.",
           items: [
             { zh: "汉字", en: "Characters", icon: "pencil", type: "page", page: "hanzi",
-              blurbZh: "一到十、上下大小、人、口、日、月，看拼音、学笔顺。",
+              blurbZh: "一到十、上下大小、人、口、日、月，点字发音、看笔顺，还能添笔画变新字。",
               blurbEn: "Numbers 1–10, up/down, big/small, person, mouth, sun and moon — with pinyin and stroke order." }
           ]
         },
@@ -1663,42 +1717,140 @@
          Stroke order comes from HanziWriter 3.5, lazy-loaded from the
          CDN the first time the hanzi page opens. If the library or a
          character's data cannot load, the card falls back to a big
-         static character with the two stroke buttons hidden (the
-         hear button plays a plain audio file and stays available). */
+         static character with the two stroke buttons hidden (tapping
+         the character still plays its audio file). Tapping a card's
+         character plays its pronunciation; hovering a card (or tapping
+         its ⓘ button on touch screens) shows its explanation, word
+         groups and an example sentence. Below the 18 cards, the
+         "add a stroke" chains show how one character becomes another.
+         A simplified/traditional toggle sits in the page header; it
+         only switches on when a character actually has a traditional
+         form (none of the current ones do). */
+      /* Each character: [char, pinyin, English, strokes, details].
+         details is optional: explain (one-line note), words ([word,
+         pinyin, English] x2), sentence ([Chinese, pinyin, English]),
+         trad (traditional form, when it differs from the simplified
+         one — none of the 18 below has one).                    */
       var HANZI_GROUPS = [
         { zh: "数字一到十", en: "Numbers 1–10",
           note: "先从一数到十，一个一个认识。Count from one to ten, one character at a time.",
           chars: [
-            ["一", "yī", "one", 1], ["二", "èr", "two", 2], ["三", "sān", "three", 3],
-            ["四", "sì", "four", 5], ["五", "wǔ", "five", 4], ["六", "liù", "six", 4],
-            ["七", "qī", "seven", 2], ["八", "bā", "eight", 2], ["九", "jiǔ", "nine", 2],
-            ["十", "shí", "ten", 2]
+            ["一", "yī", "one", 1, { explain: "一是最简单的数字，就是 1，一横就是一。",
+              words: [["一个", "yí gè", "one"], ["一天", "yì tiān", "one day"]],
+              sentence: ["我有一个苹果。", "Wǒ yǒu yí gè píngguǒ.", "I have an apple."] }],
+            ["二", "èr", "two", 2, { explain: "二就是 2，比一多一横。",
+              words: [["二月", "èr yuè", "February"], ["第二", "dì èr", "second"]],
+              sentence: ["我有二本书。", "Wǒ yǒu èr běn shū.", "I have two books."] }],
+            ["三", "sān", "three", 3, { explain: "三就是 3，三横排排站。",
+              words: [["三个", "sān gè", "three"], ["三月", "sān yuè", "March"]],
+              sentence: ["我有三个好朋友。", "Wǒ yǒu sān gè hǎo péngyou.", "I have three good friends."] }],
+            ["四", "sì", "four", 5, { explain: "四就是 4，一年有四个季节。",
+              words: [["四个", "sì gè", "four"], ["四月", "sì yuè", "April"]],
+              sentence: ["一年有四季。", "Yì nián yǒu sì jì.", "A year has four seasons."] }],
+            ["五", "wǔ", "five", 4, { explain: "五就是 5，一只手有五根手指。",
+              words: [["五个", "wǔ gè", "five"], ["五月", "wǔ yuè", "May"]],
+              sentence: ["我有五根手指。", "Wǒ yǒu wǔ gēn shǒuzhǐ.", "I have five fingers."] }],
+            ["六", "liù", "six", 4, { explain: "六就是 6。",
+              words: [["六个", "liù gè", "six"], ["六月", "liù yuè", "June"]],
+              sentence: ["六只小鸡在跑。", "Liù zhī xiǎo jī zài pǎo.", "Six little chicks are running."] }],
+            ["七", "qī", "seven", 2, { explain: "七就是 7，一周有七天。",
+              words: [["七个", "qī gè", "seven"], ["七月", "qī yuè", "July"]],
+              sentence: ["一周有七天。", "Yì zhōu yǒu qī tiān.", "A week has seven days."] }],
+            ["八", "bā", "eight", 2, { explain: "八就是 8，像一个分开的小山。",
+              words: [["八个", "bā gè", "eight"], ["八月", "bā yuè", "August"]],
+              sentence: ["八月很热。", "Bā yuè hěn rè.", "August is very hot."] }],
+            ["九", "jiǔ", "nine", 2, { explain: "九就是 9。",
+              words: [["九个", "jiǔ gè", "nine"], ["九月", "jiǔ yuè", "September"]],
+              sentence: ["九月开学了。", "Jiǔ yuè kāi xué le.", "School starts in September."] }],
+            ["十", "shí", "ten", 2, { explain: "十就是 10，两只手加起来。",
+              words: [["十个", "shí gè", "ten"], ["十月", "shí yuè", "October"]],
+              sentence: ["我有十支铅笔。", "Wǒ yǒu shí zhī qiānbǐ.", "I have ten pencils."] }]
           ] },
         { zh: "上下", en: "Up & Down",
           note: "上和下是一对好朋友，一个在上面，一个在下面。Up and down — a pair of opposites.",
           chars: [
-            ["上", "shàng", "up · above", 3], ["下", "xià", "down · below", 3]
+            ["上", "shàng", "up · above", 3, { explain: "上就是在上面、高处；去学校叫上学。",
+              words: [["上面", "shàng miàn", "on top"], ["上学", "shàng xué", "go to school"]],
+              sentence: ["书在桌子上面。", "Shū zài zhuōzi shàngmiàn.", "The book is on the table."] }],
+            ["下", "xià", "down · below", 3, { explain: "下就是在下面、低处；雨从天上落下来叫下雨。",
+              words: [["下面", "xià miàn", "below"], ["下雨", "xià yǔ", "to rain"]],
+              sentence: ["今天下雨了。", "Jīntiān xià yǔ le.", "It is raining today."] }]
           ] },
         { zh: "大小", en: "Big & Small",
           note: "大和小也是一对：张开手臂是大，合起手来是小。Big and small — another pair of opposites.",
           chars: [
-            ["大", "dà", "big", 3], ["小", "xiǎo", "small", 3]
+            ["大", "dà", "big", 3, { explain: "大就是很大的意思；一个人张开手臂，就是个大字。",
+              words: [["大人", "dà rén", "adult"], ["大象", "dà xiàng", "elephant"]],
+              sentence: ["大象很大。", "Dà xiàng hěn dà.", "The elephant is very big."] }],
+            ["小", "xiǎo", "small", 3, { explain: "小就是很小的意思，和大是一对。",
+              words: [["小孩", "xiǎo hái", "child"], ["小鸟", "xiǎo niǎo", "little bird"]],
+              sentence: ["小鸟在唱歌。", "Xiǎo niǎo zài chàng gē.", "The little bird is singing."] }]
           ] },
         { zh: "人", en: "Person",
           note: "人字只有两笔，像一个人迈开腿走路。Just two strokes — like a person walking.",
           chars: [
-            ["人", "rén", "person", 2]
+            ["人", "rén", "person", 2, { explain: "人只有两笔，像一个人迈开腿走路。",
+              words: [["人人", "rén rén", "everyone"], ["好人", "hǎo rén", "good person"]],
+              sentence: ["人人都爱笑。", "Rén rén dōu ài xiào.", "Everyone loves to smile."] }]
           ] },
         { zh: "口", en: "Mouth",
           note: "口字方方正正，像一张小嘴巴。Shaped like a little mouth.",
           chars: [
-            ["口", "kǒu", "mouth", 3]
+            ["口", "kǒu", "mouth", 3, { explain: "口方方正正，像一张张开的嘴巴。",
+              words: [["门口", "mén kǒu", "doorway"], ["人口", "rén kǒu", "population"]],
+              sentence: ["我家门口有一棵树。", "Wǒ jiā ménkǒu yǒu yì kē shù.", "There is a tree at my door."] }]
           ] },
         { zh: "日月", en: "Sun & Moon",
           note: "日是太阳，月是月亮，天上的两个好朋友。The sun and the moon — two friends in the sky.",
           chars: [
-            ["日", "rì", "sun · day", 4], ["月", "yuè", "moon · month", 4]
+            ["日", "rì", "sun · day", 4, { explain: "日就是太阳，方框中间一横，像太阳的光。",
+              words: [["日出", "rì chū", "sunrise"], ["生日", "shēng rì", "birthday"]],
+              sentence: ["今天是我的生日。", "Jīntiān shì wǒ de shēngrì.", "Today is my birthday."] }],
+            ["月", "yuè", "moon · month", 4, { explain: "月就是月亮，弯弯的挂在天上。",
+              words: [["月亮", "yuè liang", "the moon"], ["月饼", "yuè bǐng", "mooncake"]],
+              sentence: ["月亮又大又圆。", "Yuè liang yòu dà yòu yuán.", "The moon is big and round."] }]
           ] }
+      ];
+
+      /* "Add a stroke, make a new character" chains. Each step's `add`
+         is the label on the arrow before it: "+ 一横" adds a stroke,
+         "+" joins two characters, "=" is the result. Tapping a step
+         plays its pronunciation (same voice as the cards above).  */
+      var HANZI_CHAINS = [
+        { zh: "人大天", en: "Person · Big · Sky", steps: [
+          { ch: "人", py: "rén", en: "person", st: 2, add: "" },
+          { ch: "大", py: "dà", en: "big", st: 3, add: "+ 一横" },
+          { ch: "天", py: "tiān", en: "sky · day", st: 4, add: "+ 一横" }
+        ] },
+        { zh: "木禾本笨", en: "Wood · Grain · Root · Clumsy", steps: [
+          { ch: "木", py: "mù", en: "wood · tree", st: 4, add: "" },
+          { ch: "禾", py: "hé", en: "grain · crop", st: 5, add: "+ 一撇" },
+          { ch: "本", py: "běn", en: "root · origin", st: 5, add: "+ 一横" },
+          { ch: "笨", py: "bèn", en: "clumsy · slow", st: 11, add: "+ 竹字头" }
+        ] },
+        { zh: "日月明", en: "Sun + Moon = Bright", steps: [
+          { ch: "日", py: "rì", en: "sun · day", st: 4, add: "" },
+          { ch: "月", py: "yuè", en: "moon · month", st: 4, add: "+" },
+          { ch: "明", py: "míng", en: "bright", st: 8, add: "=" }
+        ] },
+        { zh: "口日目田由甲", en: "Mouth · Sun · Eye · Field · From · First", steps: [
+          { ch: "口", py: "kǒu", en: "mouth", st: 3, add: "" },
+          { ch: "日", py: "rì", en: "sun · day", st: 4, add: "+ 一横" },
+          { ch: "目", py: "mù", en: "eye", st: 5, add: "+ 一横" },
+          { ch: "田", py: "tián", en: "field", st: 5, add: "+ 一竖" },
+          { ch: "由", py: "yóu", en: "from · because", st: 5, add: "+ 一竖" },
+          { ch: "甲", py: "jiǎ", en: "first · shell", st: 5, add: "+ 一横" }
+        ] },
+        { zh: "一二三王玉主全金", en: "One · Two · Three · King · Jade · Main · Whole · Gold", steps: [
+          { ch: "一", py: "yī", en: "one", st: 1, add: "" },
+          { ch: "二", py: "èr", en: "two", st: 2, add: "+ 一横" },
+          { ch: "三", py: "sān", en: "three", st: 3, add: "+ 一横" },
+          { ch: "王", py: "wáng", en: "king", st: 4, add: "+ 一竖" },
+          { ch: "玉", py: "yù", en: "jade", st: 5, add: "+ 一点" },
+          { ch: "主", py: "zhǔ", en: "main · host", st: 5, add: "点移到上面" },
+          { ch: "全", py: "quán", en: "whole · complete", st: 6, add: "+ 人字头" },
+          { ch: "金", py: "jīn", en: "gold · metal", st: 8, add: "+ 两点一横" }
+        ] }
       ];
 
       var hzWriters = {};        /* character -> HanziWriter instance */
@@ -1716,9 +1868,19 @@
         "七": "mandarin-qi.mp3", "八": "mandarin-ba.mp3", "九": "mandarin-jiu.mp3",
         "十": "mandarin-shi.mp3", "上": "mandarin-shang.mp3", "下": "mandarin-xia.mp3",
         "大": "mandarin-da.mp3", "小": "mandarin-xiao.mp3", "人": "mandarin-ren.mp3",
-        "口": "mandarin-kou.mp3", "日": "mandarin-ri.mp3", "月": "mandarin-yue.mp3"
+        "口": "mandarin-kou.mp3", "日": "mandarin-ri.mp3", "月": "mandarin-yue.mp3",
+        /* "Add a stroke" chain characters (filenames carry the tone
+           number: mu4 is wood, mu4-eye is eye; ben3 is root, ben4
+           is clumsy). */
+        "天": "mandarin-tian1.mp3", "木": "mandarin-mu4.mp3", "禾": "mandarin-he2.mp3",
+        "本": "mandarin-ben3.mp3", "笨": "mandarin-ben4.mp3", "明": "mandarin-ming2.mp3",
+        "目": "mandarin-mu4-eye.mp3", "田": "mandarin-tian2.mp3", "由": "mandarin-you2.mp3",
+        "甲": "mandarin-jia3.mp3", "王": "mandarin-wang2.mp3", "玉": "mandarin-yu4.mp3",
+        "主": "mandarin-zhu3.mp3", "全": "mandarin-quan2.mp3", "金": "mandarin-jin1.mp3"
       };
       var hzPlayer = new Audio();
+      var hzQuizOn = {};       /* character -> true while its trace quiz is running */
+      var hzTradPrimary = false; /* false: simplified big, traditional in the corner */
 
       function hzHear(ch) {
         var file = HZ_AUDIO[ch];
@@ -1730,6 +1892,38 @@
         if (p && p.catch) p.catch(function () { /* playback blocked or interrupted */ });
       }
 
+      /* Which character is shown big on the card: the simplified one,
+         or the traditional one when the toggle is on and the character
+         has a traditional form. The other form (when it exists) sits
+         small in the stage's bottom-right corner. */
+      function hzDisplayChar(c) {
+        var d = c[4] || {};
+        if (hzTradPrimary && d.trad) return d.trad;
+        return c[0];
+      }
+      function hzCornerChar(c) {
+        var d = c[4] || {};
+        if (!d.trad) return "";
+        return hzTradPrimary ? c[0] : d.trad;
+      }
+      function hzAddCorner(stage, ch) {
+        var c = hzFindChar(ch);
+        if (!c) return;
+        var corner = hzCornerChar(c);
+        if (!corner) return;
+        var t = document.createElement("span");
+        t.className = "hz-trad";
+        t.textContent = corner;
+        stage.appendChild(t);
+      }
+      function hzFindChar(ch) {
+        var found = null;
+        HANZI_GROUPS.forEach(function (g) {
+          g.chars.forEach(function (c) { if (c[0] === ch) found = c; });
+        });
+        return found;
+      }
+
       function buildHanziCards() {
         var host = document.getElementById("hanzi-groups");
         var html = "";
@@ -1738,17 +1932,34 @@
             '<p class="sec-note">' + g.note + "</p>" +
             '<div class="hz-grid">';
           g.chars.forEach(function (c) {
+            var d = c[4] || {};
+            var disp = hzDisplayChar(c);
+            var corner = hzCornerChar(c);
             var strokes = c[3] + " 画 · " + c[3] + (c[3] === 1 ? " stroke" : " strokes");
+            var detail = "";
+            if (d.explain || d.words || d.sentence) {
+              detail = '<div class="hz-detail"><div class="hz-detail-in"><div>' +
+                (d.explain ? "<p>" + d.explain + "</p>" : "") +
+                (d.words ? d.words.map(function (w) {
+                  return '<p class="hz-w"><b>' + w[0] + "</b> " + w[1] + ' <span class="en">' + w[2] + "</span></p>";
+                }).join("") : "") +
+                (d.sentence ? '<p class="hz-s">' + d.sentence[0] + "<br>" + d.sentence[1] + ' <span class="en">' + d.sentence[2] + "</span></p>" : "") +
+                "</div></div></div>";
+            }
             html += '<div class="hz-card" data-ch="' + c[0] + '">' +
-              '<div class="hz-stage"><span class="hz-static">' + c[0] + "</span></div>" +
+              '<div class="hz-stage" role="button" tabindex="0" aria-label="点一下，听 ' + c[0] + ' 的读音 Tap to hear ' + c[0] + '">' +
+                '<span class="hz-static">' + disp + "</span>" +
+                (corner ? '<span class="hz-trad">' + corner + "</span>" : "") +
+              "</div>" +
               '<div class="hz-py">' + c[1] + "</div>" +
               '<div class="hz-mean en">' + c[2] + "</div>" +
               '<div class="hz-strokes">' + strokes + "</div>" +
               '<div class="hz-btns">' +
                 '<button class="btn rose hz-play">▶ 笔顺 <span class="en">Strokes</span></button>' +
                 '<button class="btn ghost hz-quiz">✎ 跟着写 <span class="en">Trace</span></button>' +
-                '<button class="btn ghost hz-hear">🔊 读一读 <span class="en">Hear it</span></button>' +
+                (detail ? '<button class="btn ghost hz-info">ⓘ 词组例句 <span class="en">Words</span></button>' : "") +
               "</div>" +
+              detail +
               '<p class="hz-msg" aria-live="polite"></p>' +
             "</div>";
           });
@@ -1757,19 +1968,104 @@
         host.innerHTML = html;
         host.querySelectorAll(".hz-card").forEach(function (card) {
           var ch = card.getAttribute("data-ch");
+          var stage = card.querySelector(".hz-stage");
+          /* Tap the character itself to hear it — except while its
+             trace quiz is running, when taps belong to tracing. */
+          stage.addEventListener("click", function () { if (!hzQuizOn[ch]) hzHear(ch); });
+          stage.addEventListener("keydown", function (e) {
+            if ((e.key === "Enter" || e.key === " ") && !hzQuizOn[ch]) { e.preventDefault(); hzHear(ch); }
+          });
           card.querySelector(".hz-play").addEventListener("click", function () { hzPlay(ch); });
           card.querySelector(".hz-quiz").addEventListener("click", function () { hzQuiz(card, ch); });
-          card.querySelector(".hz-hear").addEventListener("click", function () { hzHear(ch); });
+          var infoBtn = card.querySelector(".hz-info");
+          if (infoBtn) infoBtn.addEventListener("click", function () { card.classList.toggle("open"); });
         });
+      }
+
+      function buildHanziChains() {
+        var host = document.getElementById("hanzi-chains");
+        if (!host) return;
+        var html = '<h2 class="sec">添笔画变新字 <span class="en">Add a Stroke, Make a New Character</span></h2>' +
+          '<p class="sec-note">加一笔，字就变了！点一点每个字，听听它的读音。<span class="en"> Add a stroke and the character changes — tap each one to hear it.</span></p>';
+        HANZI_CHAINS.forEach(function (cn) {
+          html += '<p class="hz-chain-lab">' + cn.zh + ' <span class="en">' + cn.en + "</span></p>" +
+            '<div class="hz-chain-row">';
+          cn.steps.forEach(function (s, i) {
+            if (i > 0) html += '<span class="hz-arrow">' + s.add + "</span>";
+            html += '<div class="hz-step" data-ch="' + s.ch + '" role="button" tabindex="0" aria-label="点一下，听 ' + s.ch + ' 的读音 Tap to hear ' + s.ch + '">' +
+              '<div class="hz-step-ch">' + s.ch + "</div>" +
+              '<div class="hz-step-py">' + s.py + "</div>" +
+              '<div class="hz-step-en">' + s.en + "</div>" +
+              '<div class="hz-step-st">' + s.st + " 画 · " + s.st + (s.st === 1 ? " stroke" : " strokes") + "</div>" +
+            "</div>";
+          });
+          html += "</div>";
+        });
+        host.innerHTML = html;
+        host.querySelectorAll(".hz-step").forEach(function (el) {
+          var ch = el.getAttribute("data-ch");
+          el.addEventListener("click", function () { hzHear(ch); });
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hzHear(ch); }
+          });
+        });
+      }
+
+      /* Simplified/traditional primary-secondary toggle. It only
+         switches on when at least one character on the page actually
+         has a traditional form; otherwise it stays disabled with a
+         note saying so. None of the current 18 characters (nor the
+         chain characters) differs in traditional Chinese. */
+      var hzTradSetup = false;
+      function hzHasTrad() {
+        var found = false;
+        HANZI_GROUPS.forEach(function (g) {
+          g.chars.forEach(function (c) { if (c[4] && c[4].trad) found = true; });
+        });
+        HANZI_CHAINS.forEach(function (cn) {
+          cn.steps.forEach(function (s) { if (s.trad) found = true; });
+        });
+        return found;
+      }
+      function hzSetupTradToggle() {
+        if (hzTradSetup) return;
+        hzTradSetup = true;
+        var sw = document.getElementById("hz-trad-switch");
+        var note = document.getElementById("hz-trad-note");
+        if (!sw) return;
+        if (!hzHasTrad()) {
+          sw.disabled = true;
+          if (note) note.textContent = "当前这些字简繁写法相同 · These characters are written the same in simplified and traditional Chinese.";
+          return;
+        }
+        sw.addEventListener("click", function () {
+          hzTradPrimary = !hzTradPrimary;
+          sw.setAttribute("aria-checked", String(hzTradPrimary));
+          hzRebuildCards();
+        });
+      }
+      function hzRebuildCards() {
+        for (var ch in hzWriters) {
+          try { if (hzWriters[ch].cancelQuiz) hzWriters[ch].cancelQuiz(); } catch (e) { /* not ready */ }
+        }
+        hzWriters = {};
+        hzQuizOn = {};
+        buildHanziCards();
+        buildHanziChains();
+        if (hzLibState === "ready") createWriters();
       }
 
       function hzFallback(card) {
         var ch = card.getAttribute("data-ch");
         if (hzWriters[ch]) { delete hzWriters[ch]; }
         card.classList.add("hz-fb");
-        card.querySelector(".hz-stage").innerHTML = '<span class="hz-static">' + ch + "</span>";
-        /* Only the stroke buttons depend on the library; the hear
-           button plays a plain audio file, so it stays available. */
+        var c = hzFindChar(ch);
+        var disp = c ? hzDisplayChar(c) : ch;
+        var stage = card.querySelector(".hz-stage");
+        stage.innerHTML = '<span class="hz-static">' + disp + "</span>";
+        hzAddCorner(stage, ch);
+        /* Only the stroke buttons depend on the library; tapping the
+           character still plays its audio file, so it stays available. */
         card.querySelector(".hz-play").hidden = true;
         card.querySelector(".hz-quiz").hidden = true;
         card.querySelector(".hz-msg").textContent = "笔顺动画需要联网加载 · Stroke animation needs an internet connection";
@@ -1787,8 +2083,11 @@
           if (hzWriters[ch] || card.classList.contains("hz-fb")) return;
           var stage = card.querySelector(".hz-stage");
           stage.innerHTML = "";
+          hzAddCorner(stage, ch);
+          var c = hzFindChar(ch);
+          var disp = c ? hzDisplayChar(c) : ch;
           try {
-            hzWriters[ch] = HanziWriter.create(stage, ch, {
+            hzWriters[ch] = HanziWriter.create(stage, disp, {
               width: 150, height: 150, padding: 5, showOutline: true,
               strokeColor: dark ? "#fb7185" : "#be123c",
               outlineColor: dark ? "#6b5560" : "#d8c3c9",
@@ -1802,7 +2101,7 @@
       }
 
       function initHanzi() {
-        if (!hzCardsBuilt) { buildHanziCards(); hzCardsBuilt = true; }
+        if (!hzCardsBuilt) { buildHanziCards(); buildHanziChains(); hzSetupTradToggle(); hzCardsBuilt = true; }
         if (hzLibState === "ready") { createWriters(); return; }
         if (hzLibState !== "idle") return;
         hzLibState = "loading";
@@ -1816,6 +2115,7 @@
       function hzPlay(ch) {
         var w = hzWriters[ch];
         if (!w) return;
+        hzQuizOn[ch] = false;
         if (w.cancelQuiz) w.cancelQuiz();
         w.showCharacter();
         w.animateCharacter();
@@ -1824,6 +2124,7 @@
       function hzQuiz(card, ch) {
         var w = hzWriters[ch];
         if (!w) return;
+        hzQuizOn[ch] = true;
         var msg = card.querySelector(".hz-msg");
         msg.textContent = "照着淡淡的轮廓，一笔一笔写。Follow the outline, one stroke at a time.";
         w.hideCharacter();
@@ -1837,6 +2138,7 @@
             msg.textContent = "对啦，继续下一笔！That's it — next stroke!";
           },
           onComplete: function () {
+            hzQuizOn[ch] = false;
             w.showCharacter();
             msg.textContent = "写对啦！太棒了 · You did it!";
           }
@@ -1845,6 +2147,7 @@
 
       function stopHanzi() {
         hzPlayer.pause();
+        hzQuizOn = {};
         for (var ch in hzWriters) {
           try {
             if (hzWriters[ch].cancelQuiz) hzWriters[ch].cancelQuiz();
