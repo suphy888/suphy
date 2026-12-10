@@ -2,8 +2,8 @@
 
 中英双语互动乘法表网站，帮小学生记乘法。Bilingual interactive multiplication table website for primary school students.
 
-- 线上地址 Live site: https://multiplication-master.pages.dev/
-- 仓库就是网站本身：改 `index.html`，推到 `main` 分支，Cloudflare Pages 自动部署。
+- 线上地址 Live site: https://suphy.pages.dev/math/multiplication/
+- 位置：suphy 仓库里的 `math/multiplication/`；改 `index.html`，推到 suphy 的 `main` 分支，Cloudflare Pages（suphy 项目）自动部署。
 
 ## 这是什么 What it is
 
@@ -22,7 +22,7 @@
 
 - 整个网站就是一个文件：`index.html`。纯静态，无构建步骤、无框架、无打包。
 - 音频是预录 MP3，放在 Cloudflare R2（不在本仓库里），页面通过 R2 公开地址引用。
-- 部署：Cloudflare Pages，项目名 `multiplication-master`。已接 GitHub，推到 `main` 自动部署。
+- 部署：Cloudflare Pages，项目名 `suphy`（与门户同一个项目）。本站在 `math/multiplication/` 下，推到 suphy 的 `main` 自动部署。
 
 ## 音频 Audio
 
@@ -65,17 +65,18 @@
 
 ## 部署 Deployment
 
-- Cloudflare Pages 项目：`multiplication-master`
-- 生产地址：https://multiplication-master.pages.dev/
+- Cloudflare Pages 项目：`suphy`（与门户同一个项目）
+- 生产地址：https://suphy.pages.dev/math/multiplication/
 - Cloudflare 账户：Suphy888，账户 ID `48815845641a41abfcd9560a8f78c3f7`
-- Git 集成：已接通（仓库 `suphy888/multiplication-master`，生产分支 `main`）；推到 `main` 分支自动部署。构建设置：无构建命令，输出目录为仓库根目录（`index.html` 所在目录）。
+- Git 集成：已接通（仓库 `suphy888/suphy`，生产分支 `main`）；推到 `main` 分支自动部署。构建设置：无构建命令，输出目录为仓库根目录（门户 `index.html` 所在目录）；本站在 `math/multiplication/` 下，文件相对路径不变（手指图用 `assets/` 相对路径，音频走 R2 绝对地址）。
+- 旧项目 `multiplication-master` 与旧地址 https://multiplication-master.pages.dev/ 已于 2026-12-10 停用（Pages 项目已删除，旧仓库 `suphy888/multiplication-master` 已归档）。
 - R2 桶 `multiplication-master-audio` 与仓库分离，网站只引用其公开地址。
 - 注意：muse.ai 上另有一个公开链接（artifact 分享），仍是最初的旧版本；只有用户明确要求时才重新分享，不要主动提议公开/重发。
 
 ## 如何继续开发 How to continue
 
 - 直接改 `index.html`（单文件，改完即是全部改动）。
-- 提交并推到 `main`，Cloudflare Pages 自动部署，生产地址约 30–40 秒后更新。
+- 提交并推到 suphy 的 `main`，Cloudflare Pages 自动部署，生产地址约 30–40 秒后更新。
 - 改 Sing Along：视频链接只改 `index.html` 里的 Sing Along 版块；站内播的歌音频在 R2（`nb-01`…`nb-10`），换音频要重新上传 R2，文件名不变可直接覆盖。
 - 加/换音频：用 MiniMax TTS 生成（新录音用 `female-shaonv` + `speech-02-hd`），按 `{kind}-{a}-{b}.mp3` 命名上传到 R2 桶 `multiplication-master-audio`，再按需改页面播放逻辑。
 - 不要把 R2 的密钥、Cloudflare API 令牌、MiniMax Key 提交进仓库。密钥只走安全渠道。
@@ -94,3 +95,5 @@
 - 2026-11-28：加「11–19 × 1–9」练习范围，与 9×9、19×19 并列（提交 `ae91b8e`）；同日该档格子改成两步推导（提交 `e26369e`），再精简为只留两行公式加最后结果、强调色数字拼成答案（提交 `a1caa0f`），已在 live 站浏览器实测通过。
 - 2026-11-28：详情区去掉圆点图与交换提示，三档都去（提交 `b028980`），详情区只留算式、口诀、发音按钮，已在 live 站浏览器实测通过。
 - 2026-12-06：跟着唱区 10 首 Numberblocks 歌加站内播放（提交 `2a9b40b`）：音频从 YouTube 官方频道下载转 MP3、传 R2（`nb-01`…`nb-10`），每张歌卡加「播放音频 · Play」按钮，点一下站内直接播；同日 10 首 MP3 也传到 Google Drive「Numberblocks Times Tables」文件夹；已在 live 站浏览器实测通过。同日又把 10 首截取成只唱乘法表的部分（每首 46 秒–2 分 20 秒），R2 与 Drive 里的文件已原地换成截取版，站内说明也同步改了（提交 `3a1666d`）。
+- 2026-12-10：跟着唱播放加暂停/继续（提交 `3b20d3a`）：点正在播的暂停、按钮变“继续播放”，再点从断处续；换歌或点口诀/测验发音会停歌并复位。
+- 2026-12-10：乘法站并入 suphy 仓库——全部历史用 `merge --allow-unrelated-histories` 合并，文件移到 `math/multiplication/`；门户数学分类下的乘法卡链接改为站内地址 `/math/multiplication/`；此后只维护 `suphy` 一个仓库。旧仓库 `suphy888/multiplication-master` 归档、旧 Pages 项目已删除、旧地址停用。
