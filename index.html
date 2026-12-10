@@ -485,8 +485,13 @@
       .hz-py { font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-size: 1.7rem; font-weight: 800; color: var(--rose); line-height: 1.2; margin-top: .35rem; }
       .hz-mean { font-size: 1.02rem; font-weight: 700; }
       .hz-strokes { color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
-      .hz-btns { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin-top: .5rem; }
-      .hz-btns .btn { padding: .5rem 1rem; min-height: 2.6rem; }
+      .hz-btns { display: flex; gap: .6rem; flex-wrap: nowrap; justify-content: center; margin-top: .35rem; }
+      /* Round icon buttons: ▶ strokes, ✎ trace, ⓘ words. One row,
+         text shows on hover (title) and to screen readers (aria-label). */
+      .hz-btns .hz-icobtn {
+        width: 2.4rem; height: 2.4rem; min-height: 0; padding: 0; border-radius: 50%;
+        display: inline-grid; place-items: center; font-size: 1.15rem; line-height: 1; flex: none;
+      }
       .hz-msg { margin: .35rem 0 0; min-height: 1.45em; font-weight: 700; font-size: .95rem; color: var(--rose); }
       .hz-card.hz-fb .hz-msg { color: var(--ink-soft); font-weight: 600; font-size: .88rem; }
       .hz-stage { position: relative; cursor: pointer; }
@@ -506,7 +511,6 @@
         font-size: 1.25rem; font-weight: 800; color: var(--ink-soft); line-height: 1;
         background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .1rem .4rem;
       }
-      .hz-info { padding: .4rem .9rem; min-height: 2.3rem; font-size: .9rem; }
       .hz-detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; width: 100%; }
       .hz-detail-in { overflow: hidden; min-height: 0; }
       .hz-detail-in > div {
@@ -2065,9 +2069,9 @@
               '<div class="hz-mean en">' + c[2] + "</div>" +
               '<div class="hz-strokes">' + strokes + "</div>" +
               '<div class="hz-btns">' +
-                '<button class="btn rose hz-play">▶ 笔顺 <span class="en">Strokes</span></button>' +
-                '<button class="btn ghost hz-quiz">✎ 跟着写 <span class="en">Trace</span></button>' +
-                (detail ? '<button class="btn ghost hz-info">ⓘ 词组例句 <span class="en">Words</span></button>' : "") +
+                '<button class="btn rose hz-icobtn hz-play" title="笔顺 Strokes" aria-label="笔顺 Strokes">▶</button>' +
+                '<button class="btn ghost hz-icobtn hz-quiz" title="跟着写 Trace" aria-label="跟着写 Trace">✎</button>' +
+                (detail ? '<button class="btn ghost hz-icobtn hz-info" title="词组例句 Words" aria-label="词组例句 Words">ⓘ</button>' : "") +
               "</div>" +
               detail +
               '<p class="hz-msg" aria-live="polite"></p>' +
