@@ -1855,17 +1855,21 @@
 
       /* Character evolution map: one family of 17 characters laid out
          on a strict grid. A serial step runs left to right on the
-         same row ("right"); a parallel branch runs straight down
-         ("down"); a serial step that wraps to the row below and one
-         column left uses a rounded elbow ("elbow"). Every node has
-         exactly one parent:
+         same row ("right"); a parallel branch runs down ("down"); a
+         step to a lower row uses a rounded elbow ("elbow") whose
+         horizontal run sits in the gap just above the child. Every
+         node has exactly one parent:
            一 → 二 → 三 → 王 → 主 → 住
-           王 → 丰 → 工 → 十 → 木 → 禾 → 和
+           二 → 工 → 十 → 木 → 禾 → 和
+           王 → 丰
            主 → 玉 → 全 → 金
            禾 → 本 → 笨
-         Hubs are the fork points (a right child AND a down child):
-         王 (its branch is the whole 丰 family), 主 (玉 family) and
-         禾 (本 family). Clicking a hub's + / − badge folds or unfolds
+         三 and 工 are both children of 二 (siblings: 三 is 二 plus a
+         horizontal stroke, 工 is 二 plus a vertical stroke), so there
+         is no arrow between them. Hubs are the fork points (a right
+         child AND a down/elbow child): 二 (its branch is the 工
+         family), 王 (its branch is just 丰), 主 (玉 family) and 禾
+         (本 family). Clicking a hub's + / − badge folds or unfolds
          its branch. "丰" is the only character here whose traditional
          form differs (豐), so it carries a trad field. */
       var HANZI_TREE = {
@@ -1892,7 +1896,7 @@
           ["一", "二", "right"], ["二", "三", "right"], ["三", "王", "right"],
           ["王", "主", "right"], ["主", "住", "right"],
           ["主", "玉", "down"], ["玉", "全", "down"], ["全", "金", "right"],
-          ["王", "丰", "down"], ["丰", "工", "elbow"], ["工", "十", "elbow"],
+          ["王", "丰", "down"], ["二", "工", "elbow"], ["工", "十", "elbow"],
           ["十", "木", "right"], ["木", "禾", "right"], ["禾", "和", "right"],
           ["禾", "本", "down"], ["本", "笨", "right"]
         ]
@@ -2089,9 +2093,9 @@
       }
 
       /* Evolution tree (SVG). Grid 6 cols x 7 rows; serial edges run
-         right, parallel edges run down, wrap steps use a rounded
-         elbow (down, left, down). A hub's + / − badge folds or
-         unfolds its branch subtree; the fold state lives in
+         right, parallel edges run down, steps to a lower row use a
+         rounded elbow (down, sideways, down). A hub's + / − badge
+         folds or unfolds its branch subtree; the fold state lives in
          hzCollapsedHubs and survives re-renders. A node with a
          traditional form shows it in the corner, following the
          page's simplified/traditional switch. */
@@ -2122,7 +2126,7 @@
           } else if (e[2] === "down") {
             d = "M " + (ax + CW / 2) + " " + (ay + CH) + " V " + (by - 2);
           } else {
-            var midY = (ay + CH + by) / 2;
+            var midY = by - GY / 2;
             d = "M " + (ax + CW / 2) + " " + (ay + CH) + " V " + midY + " H " + (bx + CW / 2) + " V " + (by - 2);
           }
           svg += '<path class="hz-edge" d="' + d + '" marker-end="url(#hz-arrow)"/>';
