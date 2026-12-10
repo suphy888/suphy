@@ -1889,78 +1889,114 @@
         ] }
       ];
 
-      /* Character evolution map: one family of 17 characters laid out
-         on a strict grid. A serial step runs left to right on the
-         same row ("right"); a parallel branch runs down ("down"); a
-         step to a lower row uses a rounded elbow ("elbow") whose
-         horizontal run sits in the gap just above the child. Every
-         node has exactly one parent:
+      /* Character evolution tree: one family of 18 characters. The
+         tree is the data: a child is its parent plus one part, a
+         grandchild one part more. Parentage, as the user set it:
            一 → 二 → 三 → 王 → 主 → 住
-           二 → 工 → 十 → 木 → 禾 → 和
-           王 → 丰
-           主 → 玉 → 全 → 金
-           禾 → 本 → 笨
-         三 and 工 are both children of 二 (siblings: 三 is 二 plus a
-         horizontal stroke, 工 is 二 plus a vertical stroke), so there
-         is no arrow between them. Hubs are the fork points (a right
-         child AND a down/elbow child): 二 (its branch is the 工
-         family), 王 (its branch is just 丰), 主 (玉 family) and 禾
-         (本 family). Clicking a hub's + / − badge folds or unfolds
-         its branch. "丰" is the only character here whose traditional
+           一 → 十 → 木 → 禾 → 和
+           三 → 丰 (王's sibling: both are 三 plus a vertical stroke)
+           二 → 工 (a leaf now; 十 moved under 一)
+           王 → 玉, 全
+           木 → 本 (禾's sibling), 本 → 笨
+           十 → 千 (十 plus a falling stroke, new)
+         The layout is computed from the tree (a spine layout), not
+         hand-placed: every node's children sit in the column right
+         of it; the first child shares the parent's row and each later
+         child starts in the next free row under the previous
+         sibling's whole subtree. That gives the drawing's shape: the
+         main chain runs across the top row and the branches hang
+         below it. Edges are drawn as "right" (same row), "down"
+         (same column: only 十 → 千) or a rounded "elbow" (down,
+         sideways, down) whose horizontal run sits in the gap just
+         above the child. Hubs are the fork points (two
+         or more children): 一 (十 family), 二 (工), 三 (丰), 王 (玉
+         and 全), 十 (千) and 木 (本). Clicking a hub's + / − badge
+         folds or unfolds its branch (the later children's
+         subtrees). "丰" is the only character here whose traditional
          form differs (豐), so it carries a trad field. */
       var HANZI_TREE = {
         nodes: {
-          "一": { py: "yī", en: "one", st: 1, row: 0, col: 0 },
-          "二": { py: "èr", en: "two", st: 2, row: 0, col: 1 },
-          "三": { py: "sān", en: "three", st: 3, row: 0, col: 2 },
-          "王": { py: "wáng", en: "king", st: 4, row: 0, col: 3 },
-          "主": { py: "zhǔ", en: "main · host", st: 5, row: 0, col: 4 },
-          "住": { py: "zhù", en: "live · reside", st: 7, row: 0, col: 5 },
-          "玉": { py: "yù", en: "jade", st: 5, row: 1, col: 4 },
-          "全": { py: "quán", en: "whole · complete", st: 6, row: 2, col: 4 },
-          "金": { py: "jīn", en: "gold · metal", st: 8, row: 2, col: 5 },
-          "丰": { py: "fēng", en: "abundant", st: 4, row: 3, col: 3, trad: "豐" },
-          "工": { py: "gōng", en: "work", st: 3, row: 4, col: 2 },
-          "十": { py: "shí", en: "ten", st: 2, row: 5, col: 1 },
-          "木": { py: "mù", en: "wood · tree", st: 4, row: 5, col: 2 },
-          "禾": { py: "hé", en: "grain · crop", st: 5, row: 5, col: 3 },
-          "和": { py: "hé", en: "harmony · and", st: 8, row: 5, col: 4 },
-          "本": { py: "běn", en: "root · origin", st: 5, row: 6, col: 3 },
-          "笨": { py: "bèn", en: "clumsy · slow", st: 11, row: 6, col: 4 }
+          "一": { py: "yī", en: "one", st: 1 },
+          "二": { py: "èr", en: "two", st: 2 },
+          "三": { py: "sān", en: "three", st: 3 },
+          "王": { py: "wáng", en: "king", st: 4 },
+          "主": { py: "zhǔ", en: "main · host", st: 5 },
+          "住": { py: "zhù", en: "live · reside", st: 7 },
+          "玉": { py: "yù", en: "jade", st: 5 },
+          "全": { py: "quán", en: "whole · complete", st: 6 },
+          "金": { py: "jīn", en: "gold · metal", st: 8 },
+          "丰": { py: "fēng", en: "abundant", st: 4, trad: "豐" },
+          "工": { py: "gōng", en: "work", st: 3 },
+          "十": { py: "shí", en: "ten", st: 2 },
+          "木": { py: "mù", en: "wood · tree", st: 4 },
+          "禾": { py: "hé", en: "grain · crop", st: 5 },
+          "和": { py: "hé", en: "harmony · and", st: 8 },
+          "本": { py: "běn", en: "root · origin", st: 5 },
+          "笨": { py: "bèn", en: "clumsy · slow", st: 11 },
+          "千": { py: "qiān", en: "thousand", st: 3 }
         },
-        edges: [
-          ["一", "二", "right"], ["二", "三", "right"], ["三", "王", "right"],
-          ["王", "主", "right"], ["主", "住", "right"],
-          ["主", "玉", "down"], ["玉", "全", "down"], ["全", "金", "right"],
-          ["王", "丰", "down"], ["二", "工", "elbow"], ["工", "十", "elbow"],
-          ["十", "木", "right"], ["木", "禾", "right"], ["禾", "和", "right"],
-          ["禾", "本", "down"], ["本", "笨", "right"]
-        ]
+        kids: {
+          "一": ["二", "十"],
+          "二": ["三", "工"],
+          "三": ["王", "丰"],
+          "王": ["主", "玉", "全"],
+          "主": ["住"],
+          "全": ["金"],
+          "十": ["木", "千"],
+          "木": ["禾", "本"],
+          "禾": ["和"],
+          "本": ["笨"]
+        }
       };
 
-      /* Derived once: children per parent, the hub list, and each
-         hub's branch subtree (the down/elbow child's descendants). */
-      var HZ_TREE_KIDS = {};
+      /* Spine layout: place the tree on a grid and return the lowest
+         row used, so a parent can place its next child below
+         everything already placed. */
+      function hzTreePlace(ch, r, c) {
+        var n = HANZI_TREE.nodes[ch];
+        n.row = r; n.col = c;
+        var maxRow = r;
+        (HANZI_TREE.kids[ch] || []).forEach(function (k, i) {
+          var kr = (i === 0) ? r : maxRow + 1;
+          maxRow = Math.max(maxRow, hzTreePlace(k, kr, c + 1));
+        });
+        return maxRow;
+      }
+      var HZ_TREE_ROWS = hzTreePlace("一", 0, 0) + 1; /* 8 rows */
+      var HZ_TREE_COLS = 6;
+      /* 千 sits directly under its parent 十 in the drawing (not
+         under its sibling 木), so pin it to 十's column. */
+      HANZI_TREE.nodes["千"].col = HANZI_TREE.nodes["十"].col;
+
+      /* Edges derived from the tree and the computed positions:
+         "right" when parent and child share a row, "down" when they
+         share a column, otherwise a rounded "elbow". */
+      HANZI_TREE.edges = [];
+      Object.keys(HANZI_TREE.kids).forEach(function (p) {
+        HANZI_TREE.kids[p].forEach(function (k) {
+          var a = HANZI_TREE.nodes[p], b = HANZI_TREE.nodes[k];
+          HANZI_TREE.edges.push([p, k, (a.row === b.row) ? "right" : (a.col === b.col) ? "down" : "elbow"]);
+        });
+      });
+
+      /* Derived once: the hub list, and each hub's branch subtree
+         (the later children's descendants). */
       var HZ_TREE_HUBS = [];
       var HZ_TREE_BRANCH = {};
-      HANZI_TREE.edges.forEach(function (e) {
-        (HZ_TREE_KIDS[e[0]] = HZ_TREE_KIDS[e[0]] || []).push(e[1]);
-      });
-      Object.keys(HZ_TREE_KIDS).forEach(function (p) {
-        var kinds = {};
-        HANZI_TREE.edges.forEach(function (e) { if (e[0] === p) kinds[e[2]] = true; });
-        if (kinds.right && (kinds.down || kinds.elbow)) HZ_TREE_HUBS.push(p);
+      Object.keys(HANZI_TREE.kids).forEach(function (p) {
+        if (HANZI_TREE.kids[p].length >= 2) HZ_TREE_HUBS.push(p);
       });
       HZ_TREE_HUBS.forEach(function (hub) {
-        var branchRoot = null;
-        HANZI_TREE.edges.forEach(function (e) { if (e[0] === hub && e[2] !== "right") branchRoot = e[1]; });
-        var seen = [], stack = [branchRoot];
-        while (stack.length) {
-          var n = stack.pop();
-          if (seen.indexOf(n) !== -1) continue;
-          seen.push(n);
-          (HZ_TREE_KIDS[n] || []).forEach(function (k) { stack.push(k); });
-        }
+        var seen = [];
+        HANZI_TREE.kids[hub].slice(1).forEach(function (root) {
+          var stack = [root];
+          while (stack.length) {
+            var n = stack.pop();
+            if (seen.indexOf(n) !== -1) continue;
+            seen.push(n);
+            (HANZI_TREE.kids[n] || []).forEach(function (k) { stack.push(k); });
+          }
+        });
         HZ_TREE_BRANCH[hub] = seen;
       });
 
@@ -1990,7 +2026,7 @@
         "甲": "mandarin-jia3.mp3", "王": "mandarin-wang2.mp3", "玉": "mandarin-yu4.mp3",
         "主": "mandarin-zhu3.mp3", "全": "mandarin-quan2.mp3", "金": "mandarin-jin1.mp3",
         "住": "mandarin-zhu4.mp3", "丰": "mandarin-feng1.mp3", "工": "mandarin-gong1.mp3",
-        "和": "mandarin-he2-harmony.mp3"
+        "和": "mandarin-he2-harmony.mp3", "千": "mandarin-qian1.mp3"
       };
       /* Meaning pictures for the 18 cards (AI-generated pictograms,
          MiniMax image-01, flat cute style, white background, hosted
@@ -2159,13 +2195,14 @@
         buildHanziTree();
       }
 
-      /* Evolution tree (SVG). Grid 6 cols x 7 rows; serial edges run
-         right, parallel edges run down, steps to a lower row use a
-         rounded elbow (down, sideways, down). A hub's + / − badge
-         folds or unfolds its branch subtree; the fold state lives in
-         hzCollapsedHubs and survives re-renders. A node with a
-         traditional form shows it in the corner, following the
-         page's simplified/traditional switch. */
+      /* Evolution tree (SVG). Grid size comes from the tree layout
+         (6 cols x 8 rows); serial edges run right, a step straight
+         down runs vertical, and steps to a lower row in the next
+         column use a rounded elbow (down, sideways, down). A hub's
+         + / − badge folds or unfolds its branch subtree; the fold
+         state lives in hzCollapsedHubs and survives re-renders. A
+         node with a traditional form shows it in the corner,
+         following the page's simplified/traditional switch. */
       var hzCollapsedHubs = {};
       function buildHanziTree() {
         var host = document.getElementById("hz-tree");
@@ -2173,7 +2210,7 @@
         var CW = 86, CH = 66, GX = 16, GY = 20;
         var X = function (c) { return c * (CW + GX); };
         var Y = function (r) { return r * (CH + GY); };
-        var W = 6 * CW + 5 * GX, H = 7 * CH + 6 * GY;
+        var W = HZ_TREE_COLS * CW + (HZ_TREE_COLS - 1) * GX, H = HZ_TREE_ROWS * CH + (HZ_TREE_ROWS - 1) * GY;
         var visible = {};
         Object.keys(HANZI_TREE.nodes).forEach(function (ch) {
           visible[ch] = true;
