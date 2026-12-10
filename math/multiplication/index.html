@@ -218,6 +218,8 @@
   .cell.corner{background:var(--sun-soft);color:var(--ink);font-size:1rem}
   .cell.diag{box-shadow:inset 0 0 0 2px var(--sun)}
   .cell.hl-row,.cell.hl-col{background:var(--teal-soft)}
+  /* selected cell: its row and column headers turn orange */
+  .cell.head.head-hl{background:var(--coral-soft);color:var(--coral);font-weight:800}
   .cell.selected{background:var(--teal);color:#fff;transform:scale(1.06);box-shadow:0 6px 16px rgba(14,149,148,.4);z-index:2}
   @media (prefers-color-scheme: dark){ .cell.selected{color:#0b2422} }
   .cell.selected .fac{color:inherit;opacity:.8}
@@ -240,6 +242,14 @@
   }
   .detail .full-cn{text-align:center;font-weight:800;margin-top:10px;font-size:1rem}
   .detail .full-en{text-align:center;color:var(--ink-2);font-weight:700;font-size:.92rem;margin-top:2px}
+  /* 11 x (11-19) trick: 11 x m = 11 x n + 110, shown as a column addition */
+  .trick11{margin-top:14px;background:var(--card-2);border:1.5px dashed var(--line);border-radius:12px;padding:12px 12px 14px;text-align:center}
+  .trick11-title{font-weight:900;font-size:.95rem;color:var(--ink-2)}
+  .trick11-eq{font-family:"Fredoka",sans-serif;font-weight:700;font-size:1.2rem;margin-top:6px}
+  .add-vert{display:inline-block;margin-top:10px;font-family:"Fredoka",sans-serif;font-weight:700;font-size:1.4rem;line-height:1.35;text-align:right}
+  .add-vert .av-row{display:flex;justify-content:flex-end}
+  .add-vert .av-op{margin-right:.4em;color:var(--ink-2)}
+  .add-vert .av-ans{border-top:2px solid var(--ink);color:var(--coral)}
   .speak-row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
   .speak-btn{
     border:0;border-radius:999px;padding:9px 16px;font-weight:900;font-size:.9rem;min-height:42px;
@@ -1391,9 +1401,9 @@
     var cross = big && rowsArr.indexOf(10) >= 0 && colsArr.indexOf(10) >= 0;
     var html = "";
     html += '<div class="cell head corner" aria-hidden="true">×</div>';
-    colsArr.forEach(function(c){ html += '<div class="cell head' + (cross && c === 10 ? " cross" : "") + '" aria-hidden="true">' + c + '</div>'; });
+    colsArr.forEach(function(c){ html += '<div class="cell head' + (cross && c === 10 ? " cross" : "") + '" data-hcol="' + c + '" aria-hidden="true">' + c + '</div>'; });
     rowsArr.forEach(function(a){
-      html += '<div class="cell head' + (cross && a === 10 ? " cross" : "") + '" aria-hidden="true">' + a + '</div>';
+      html += '<div class="cell head' + (cross && a === 10 ? " cross" : "") + '" data-hrow="' + a + '" aria-hidden="true">' + a + '</div>';
       colsArr.forEach(function(b){
         var inner, ariaExtra = "";
         if(stepsMode){
@@ -1441,6 +1451,32 @@
       cells[k].classList.toggle("hl-row", on && x === a && y !== b);
       cells[k].classList.toggle("hl-col", on && y === b && x !== a);
     });
+    /* the row header (a) and column header (b) turn orange too */
+    mtable.querySelectorAll(".cell.head").forEach(function(h){
+      var hr = h.dataset.hrow, hc = h.dataset.hcol;
+      h.classList.toggle("head-hl", !!on && ((hr !== undefined && +hr === a) || (hc !== undefined && +hc === b)));
+    });
+  }
+
+  /* 11 x (11-19): split the other factor into 10 + n, so
+     11 x m = 110 + 11 x n; the addition is shown as a column
+     (vertical) addition. Returns "" for any other combo. */
+  function elevenTrick(a, b){
+    var m = null;
+    if(a === 11 && b >= 11 && b <= 19) m = b;
+    else if(b === 11 && a >= 11 && a <= 19) m = a;
+    if(m === null) return "";
+    var n = m - 10;
+    var part = 11 * n;
+    var p = a * b;
+    return '<div class="trick11">'
+      + '<div class="trick11-title">11 的规律 · The 11s Trick</div>'
+      + '<div class="trick11-eq">' + a + ' × ' + b + ' = 11 × ' + n + ' + 110</div>'
+      + '<div class="add-vert" aria-label="' + part + ' 加 110 等于 ' + p + '">'
+      + '<div class="av-row"><span class="av-num">' + part + '</span></div>'
+      + '<div class="av-row"><span class="av-op">+</span><span class="av-num">110</span></div>'
+      + '<div class="av-row av-ans"><span class="av-num">' + p + '</span></div>'
+      + '</div></div>';
   }
 
   function renderDetail(a, b){
@@ -1456,6 +1492,7 @@
       + '<div class="chant">' + chantText(a, b) + '</div>'
       + (showFullCN ? '<div class="full-cn">' + fullCN(a, b) + '</div>' : '')
       + '<div class="full-en">' + fullEN(a, b) + '</div>'
+      + elevenTrick(a, b)
       + '<div class="speak-row">'
       + '<button type="button" class="speak-btn cn" id="spCN">' + SPEAK_ICON + ' 听中文</button>'
       + '<button type="button" class="speak-btn en" id="spEN">' + SPEAK_ICON + ' Hear English</button>'
