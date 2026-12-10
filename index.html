@@ -894,8 +894,14 @@
      tablets have no matching voice installed (or block it in an in-app
      webview), so the utterance plays silence. One recording plays at a time. */
   var cnAudio = null;
+  var songFile = null, songBtn = null;
+  function resetSongBtn(){
+    if(songBtn) songBtn.innerHTML = SPEAK_ICON + " 播放音频 · Play";
+    songFile = null; songBtn = null;
+  }
   function playAudio(file, onEnded){
     try{
+      resetSongBtn();
       if(cnAudio){ cnAudio.pause(); cnAudio.onended = null; }
       cnAudio = new Audio("https://pub-a886d783a3d846509b925a6f46147540.r2.dev/" + file);
       if(onEnded) cnAudio.onended = onEnded;
@@ -913,9 +919,26 @@
 
   /* Sing Along cards: each song card's play button streams that episode's
      audio from R2 through the same single-player path as the chants, so
-     starting a song stops whatever was playing before. */
+     starting a song stops whatever was playing before. Tapping the same
+     song again pauses it (tap once more to resume where it left off);
+     starting another song, or a chant, stops it and resets its button. */
   document.querySelectorAll("[data-song]").forEach(function(btn){
-    btn.addEventListener("click", function(){ playAudio(btn.getAttribute("data-song")); });
+    btn.addEventListener("click", function(){
+      var file = btn.getAttribute("data-song");
+      if(songFile === file && cnAudio && !cnAudio.paused && !cnAudio.ended){
+        cnAudio.pause();
+        btn.innerHTML = SPEAK_ICON + " ▶ 继续播放 · Resume";
+        return;
+      }
+      if(songFile === file && cnAudio && cnAudio.paused && !cnAudio.ended){
+        cnAudio.play();
+        btn.innerHTML = SPEAK_ICON + " ⏸ 暂停 · Pause";
+        return;
+      }
+      playAudio(file, function(){ resetSongBtn(); });
+      songFile = file; songBtn = btn;
+      btn.innerHTML = SPEAK_ICON + " ⏸ 暂停 · Pause";
+    });
   });
 
   /* ---------- tabs ---------- */
