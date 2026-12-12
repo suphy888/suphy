@@ -106,38 +106,55 @@
       button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
       a { color: inherit; }
 
-      /* ---------- top bar ---------- */
-      .topbar {
-        position: sticky; top: 0; z-index: 20;
-        background: var(--surface);
-        border-bottom: 1px solid var(--line);
+      /* ---------- responsive navigation ---------- */
+      body { display: flex; align-items: flex-start; }
+      .sidebar {
+        position: sticky; top: 0; z-index: 20; flex: none;
+        width: 15rem; height: 100vh; height: 100dvh; overflow-y: auto;
+        padding: 1.25rem .75rem; background: var(--surface); border-right: 1px solid var(--line);
       }
-      .topbar-in {
-        max-width: 1080px; margin: 0 auto;
-        display: flex; align-items: center; gap: .35rem;
-        padding: .45rem .8rem;
-        flex-wrap: wrap;
+      .sidebar button {
+        display: flex; align-items: center; gap: .65rem; width: 100%;
+        padding: .65rem .75rem; border-radius: .8rem; color: var(--ink-soft);
+        font-size: .95rem; font-weight: 700; text-align: left;
       }
-      .brand {
-        display: flex; align-items: baseline; gap: .45rem;
-        font-weight: 900; font-size: 1.12rem; letter-spacing: .02em;
-        padding: .3rem .5rem; border-radius: .5rem; min-height: 2.75rem;
+      .sidebar button:hover { background: var(--surface-2); color: var(--ink); }
+      .sidebar button.active { background: var(--teal-tint); color: var(--teal-deep); }
+      .sidebar svg { width: 21px; height: 21px; flex: none; }
+      .sidebar .brand { color: var(--ink); line-height: 1.3; }
+      .brand svg { color: var(--teal); }
+      .brand-name { font-size: 1.22rem; font-weight: 800; }
+      .brand-slogan { text-wrap: balance; display: block; font-size: .74rem; color: var(--teal); }
+      .topnav { display: flex; flex-direction: column; gap: .35rem; margin: 1.25rem 0; }
+      .topnav .en { font-size: .82rem; font-weight: 600; opacity: .8; }
+      .sidebar .nav-toggle { border: 1px solid var(--line); font-size: .85rem; }
+      main { flex: 1; min-width: 0; max-width: 1080px; margin: 0 auto; padding: 2rem clamp(1rem, 3vw, 2.5rem) 3rem; }
+      #home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+      @media (width > 760px) {
+        .sidebar:not(.compact) .topnav button {
+          display: grid; grid-template-columns: 21px 1fr; gap: 0 .75rem; line-height: 1.3;
+        }
+        .topnav svg { grid-row: span 2; }
+        .sidebar.compact { width: 4.75rem; }
+        .compact button { justify-content: center; }
+        .compact button span { display: none; }
+        .compact .nav-toggle svg { transform: scaleX(-1); }
       }
-      .brand .brand-name { font-size: 1.18rem; font-weight: 800; color: var(--ink); letter-spacing: .01em; }
-      .brand .brand-slogan { font-size: .74rem; font-weight: 700; color: var(--teal); letter-spacing: .03em; }
-      .brand:hover { background: var(--surface-2); }
-      .topnav { display: flex; gap: .2rem; margin-left: auto; flex-wrap: wrap; }
-      .topnav button {
-        display: flex; align-items: center; gap: .35rem;
-        padding: .35rem .6rem; border-radius: 999px; min-height: 2.5rem;
-        font-weight: 700; font-size: .95rem; color: var(--ink-soft);
+      @media (max-width: 760px) {
+        body { display: block; }
+        .sidebar { width: 100%; height: auto; padding: .25rem; border: none; border-bottom: 1px solid var(--line); }
+        .sidebar .brand { width: fit-content; padding: .25rem .55rem; gap: .45rem; }
+        .brand-name { font-size: 1.05rem; }
+        .brand-slogan { display: inline; margin-left: .5rem; }
+        .topnav { flex-direction: row; gap: .1rem; margin: 0; overflow-x: auto; }
+        .topnav button {
+          flex: 1 0 auto; width: auto; flex-direction: column; justify-content: center;
+          padding: .35rem .25rem; gap: .15rem; font-size: .78rem; white-space: nowrap;
+        }
+        .sidebar .nav-toggle, .topnav .en { display: none; }
+        main { padding: 1rem .9rem 3rem; }
       }
-      .topnav button svg { width: 17px; height: 17px; flex: none; }
-      .topnav button:hover { background: var(--surface-2); color: var(--ink); }
-      .topnav button.active { background: var(--teal-tint); color: var(--teal-deep); }
-      .topnav button .en { font-size: .72rem; font-weight: 600; opacity: .75; }
 
-      main { max-width: 1080px; margin: 0 auto; padding: 1.4rem .9rem 3rem; }
       .view { display: none; }
       .view.on { display: block; }
 
@@ -806,11 +823,21 @@
     </style>
   </head>
   <body>
-    <header class="topbar">
-      <div class="topbar-in">
-        <button class="brand" data-go="home" aria-label="回到首页 Home"><span class="en brand-name">Super Sophie</span> <span class="en brand-slogan">Explore Beyond, Win Within</span></button>
-        <nav class="topnav" id="topnav" aria-label="栏目 Categories"></nav>
-      </div>
+    <header class="sidebar" id="sidebar">
+      <button class="brand" data-go="home" aria-label="回到首页 Home" title="首页 Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></svg>
+        <span class="en brand-name">Super Sophie<span class="brand-slogan">Explore Beyond, Win Within</span></span>
+      </button>
+      <nav class="topnav" id="topnav" aria-label="主导航 Main navigation">
+        <button data-page="hanzi-library" aria-label="管理 Manage" title="字库管理 Manage character library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+          <span>管理</span><span class="en">Manage</span>
+        </button>
+      </nav>
+      <button class="nav-toggle" aria-controls="topnav" aria-expanded="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/></svg>
+        <span>收起导航</span>
+      </button>
     </header>
 
     <main>
@@ -1072,12 +1099,11 @@
       <section class="view" id="view-hanzi-library">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
           <button data-go="home">首页 Home</button><span class="sep">›</span>
-          <button data-go="cat:mandarin">中文 Mandarin</button><span class="sep">›</span>
-          <span class="here">字库 Character library</span>
+          <span class="here">管理 Manage</span>
         </nav>
         <div class="hz-library-toolbar">
           <div class="page-head">
-            <h1>字库</h1>
+            <h1>字库管理</h1>
             <p class="sub en" lang="en">Character library</p>
           </div>
           <button class="btn rose" type="button" data-library-add>添加字 <span class="en" lang="en">Add character</span></button>
@@ -1194,7 +1220,7 @@
       };
 
       /* ================= Site structure =================
-         Add a category here and it appears in the top nav and on the
+         Add a category here and it appears in the navigation and on the
          home page. Add an item to a category and it appears on that
          category's page. Item types:
            { type: "link", href }  — opens another site
@@ -1249,10 +1275,7 @@
           items: [
             { zh: "汉字", en: "Characters", icon: "pencil", type: "page", page: "hanzi",
               blurbZh: "按主题学常用汉字，听发音、看笔顺，还可以在汉字树里从字库添加新字。",
-              blurbEn: "Learn common characters by topic, practise stroke order, and add characters to the tree." },
-            { zh: "字库", en: "Character Library", icon: "pencil", type: "page", page: "hanzi-library",
-              blurbZh: "按主题或拼音浏览字库，维护字卡和演化树使用的字。",
-              blurbEn: "Browse characters by topic or pinyin and manage entries for the flashcards and tree." }
+              blurbEn: "Learn common characters by topic, practise stroke order, and add characters to the tree." }
           ]
         },
         {
@@ -1280,15 +1303,15 @@
 
       function show(viewName) {
         for (var k in views) document.getElementById(views[k]).classList.toggle("on", k === viewName);
-        var navBtns = document.querySelectorAll("#topnav button");
-        navBtns.forEach(function (b) {
-          var on = (viewName === "category" && currentCat && b.getAttribute("data-cat") === currentCat.id) ||
-                   (viewName === "addition" && b.getAttribute("data-cat") === "math") ||
-                   (viewName === "logic" && b.getAttribute("data-cat") === "math") ||
-                   (viewName === "piano" && b.getAttribute("data-cat") === "music") ||
-                   ((viewName === "hanzi" || viewName === "hanzi-library") && b.getAttribute("data-cat") === "mandarin") ||
-                   (viewName === "pokemon" && b.getAttribute("data-cat") === "buddies");
-          b.classList.toggle("active", !!on);
+        var category = viewName === "category" ? currentCat : CATEGORIES.find(function (cat) {
+          return cat.items.some(function (item) { return item.page === viewName; });
+        });
+        document.querySelectorAll("#sidebar button:not(.nav-toggle)").forEach(function (b) {
+          var on = category ? b.dataset.cat === category.id :
+            b.dataset.page === viewName || b.dataset.go === viewName;
+          b.classList.toggle("active", on);
+          if (on) b.setAttribute("aria-current", "page");
+          else b.removeAttribute("aria-current");
         });
         if (typeof stopDemo === "function") stopDemo(false);
         if (typeof stopHanzi === "function") stopHanzi();
@@ -1343,15 +1366,32 @@
         if (target.indexOf("cat:") === 0) { openCategory(target.slice(4)); return; }
       }
 
-      /* top nav + home grid, both rendered from CATEGORIES */
+      /* navigation + home grid, both rendered from CATEGORIES */
       (function buildNavAndHome() {
         var nav = document.getElementById("topnav");
+        var manage = nav.querySelector('[data-page="hanzi-library"]');
+        var sidebar = document.getElementById("sidebar");
+        var toggle = sidebar.querySelector(".nav-toggle");
+        function setCompact(compact) {
+          sidebar.classList.toggle("compact", compact);
+          toggle.setAttribute("aria-expanded", String(!compact));
+          toggle.title = compact ? "展开导航" : "收起导航";
+          toggle.setAttribute("aria-label", toggle.title);
+        }
+        var medium = window.matchMedia("(max-width: 1000px)");
+        setCompact(medium.matches);
+        medium.addEventListener("change", function () { setCompact(medium.matches); });
+        toggle.addEventListener("click", function () {
+          setCompact(!sidebar.classList.contains("compact"));
+        });
         CATEGORIES.forEach(function (cat) {
           var b = document.createElement("button");
           b.setAttribute("data-cat", cat.id);
           b.innerHTML = ICONS[cat.icon] + "<span>" + cat.zh + '</span><span class="en">' + cat.en + "</span>";
           b.addEventListener("click", function () { openCategory(cat.id); });
-          nav.appendChild(b);
+          b.title = cat.zh + " " + cat.en;
+          b.setAttribute("aria-label", b.title);
+          nav.insertBefore(b, manage);
         });
 
         var grid = document.getElementById("home-grid");
@@ -1359,7 +1399,7 @@
           var card = document.createElement("button");
           card.className = "card";
           var foot = cat.items.length
-            ? '<span class="tag">' + cat.items.length + ' 个栏目 · <span class="en">' + cat.items.length + " sections</span></span>" + '<span class="go">进去看看 Explore ›</span>'
+            ? '<span class="tag">' + cat.items.length + ' 个栏目 · <span class="en">' + cat.items.length + (cat.items.length === 1 ? " section" : " sections") + "</span></span>" + '<span class="go">进去看看 Explore ›</span>'
             : '<span class="tag soon">即将推出 Coming soon</span>';
           card.innerHTML =
             '<span class="ic ' + cat.color + '">' + ICONS[cat.icon] + "</span>" +
@@ -1369,10 +1409,6 @@
           card.addEventListener("click", function () { openCategory(cat.id); });
           grid.appendChild(card);
         });
-        var slot = document.createElement("div");
-        slot.className = "card slot";
-        slot.innerHTML = "<h3>更多栏目</h3><p>新的学习栏目会陆续来到这里。<br><span class=\"en\">More categories are on the way.</span></p>";
-        grid.appendChild(slot);
       })();
 
       /* delegated navigation: works for static and dynamically rendered controls */
