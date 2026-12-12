@@ -1167,6 +1167,7 @@
     </main>
 
     <script src="./assets/vendor/d3-hierarchy.min.js"></script>
+    <script src="./assets/hanzi-data.js"></script>
     <script src="./assets/hanzi-library.js"></script>
     <script src="./assets/hanzi-library-editor.js"></script>
     <script src="./assets/hanzi-tree.js"></script>
@@ -2095,7 +2096,7 @@
           if (d.explain || d.words || d.sentence || d.example) {
             detail = '<div class="hz-detail"><div class="hz-detail-in"><div>' +
               (d.example && !d.words ? "<p><b>" + hzEscape(d.example) + "</b></p>" : "") +
-              (d.explain ? "<p>" + d.explain + "</p>" : "") +
+              (d.explain ? "<p>" + hzEscape(d.explain) + "</p>" : "") +
               (d.words ? d.words.map(function (w) {
                 return '<p class="hz-w"><b>' + w[0] + "</b> " + w[1] + ' <span class="en">' + w[2] + "</span></p>";
               }).join("") : "") +

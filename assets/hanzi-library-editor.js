@@ -9,7 +9,7 @@
   var temporary = new Map();
   var PREFIX = "suphy.hanzi-library.v1.";
   var CHANGE = "hanzi-library-change";
-  var ROOT = "一";
+  var ROOT = catalog.tree.root;
   var CUSTOM = "custom";
   var PAGE_SIZE = 20;
 
@@ -26,7 +26,7 @@
   };
 
   function isCharacter(value) {
-    return typeof value === "string" && /^\p{Unified_Ideograph}$/u.test(value);
+    return typeof value === "string" && /^(?:\p{Unified_Ideograph}|〇)$/u.test(value);
   }
 
   function validStrokes(value) {
@@ -167,7 +167,7 @@
           actions.appendChild(action("编辑 Edit", "edit", ch));
           var remove = action("移除 Remove", "remove", ch);
           remove.disabled = ch === ROOT;
-          if (remove.disabled) remove.title = "「一」是演化树的根节点 · Root of the character tree";
+          if (remove.disabled) remove.title = "「" + ROOT + "」是演化树的根节点 · Root of the character tree";
           actions.appendChild(remove);
         }
       });

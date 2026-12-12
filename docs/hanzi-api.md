@@ -1,0 +1,60 @@
+# 汉字共享资料维护 API
+
+Cloudflare Pages Functions 提供 `/api/hanzi`。维护请求以一次 GitHub 提交更新[共享数据](../assets/hanzi-data.js)，字库、字卡和默认演化树随 Pages 部署更新。浏览器里的个人编辑继续保存在本机。
+
+本资源使用 [Suphy 站点 API 的通用配置](maintenance-api.md)。Agent 请求携带 `Authorization: Bearer <Agent 令牌>`，操作权限在[令牌配置页](maintenance-api.md#管理-agent-令牌)中设置。
+
+## 读取
+
+`GET /api/hanzi` 返回 `{ "revision": "...", "dataset": { ... } }`。字库记录在 `dataset.entries`，主题在 `dataset.groups`，树根和有序的直接子节点在 `dataset.tree`。读取当前的 `revision` 后再提交改动。
+
+```sh
+curl --fail-with-body 'https://suphy.pages.dev/api/hanzi' \
+  -H "Authorization: Bearer ${SUPHY_AGENT_TOKEN}"
+```
+
+
+有字库权限时返回 `entries` 和 `groups`。有演化树权限时返回 `tree`。只授权其中一项的令牌会收到对应的数据部分。
+
+## 更新
+
+`PATCH /api/hanzi` 接收 `revision` 与按顺序执行的 `operations` 数组，最多 50 条。示例先从字库添加「栖」，再挂到树上的「木」下。
+
+```json
+{
+  "revision": "<替换为 GET 返回的 revision>",
+  "operations": [
+    {
+      "type": "character.upsert",
+      "character": "栖",
+      "fields": { "py": "qī", "en": "perch · roost", "st": 10, "example": "栖息" },
+      "groups": ["nature"]
+    },
+    {
+      "type": "tree.setParent",
+      "character": "栖",
+      "parent": "木"
+    }
+  ]
+}
+```
+
+```sh
+curl --fail-with-body -X PATCH 'https://suphy.pages.dev/api/hanzi' \
+  -H "Authorization: Bearer ${SUPHY_AGENT_TOKEN}" \
+  -H 'Content-Type: application/json' \
+  --data-binary @update.json
+```
+
+| 操作 | 规则 |
+| --- | --- |
+| `character.upsert` | 新字需要 `py`、`en`、`st`。已有字只改传入的字段。可选字段为 `example`、`explain`、`trad`、`tradSt`。用 `null` 清空可选字段，繁体字及其笔画数须成对设置或清空。传 `groups` 会设置该字的主题归属。新字省略主题时进入补充字。 |
+| `tree.setParent` | 将字添加到树中或移动到新的父节点下，并保留它的后代。父节点必须已在树中。可用从 0 开始的 `position` 指定在目标子节点列表中的位置。 |
+| `tree.removeNode` | 从树中移除一个字，直接子字移到上一级，该字仍在字库。 |
+| `character.remove` | 从共享字库和主题中移除一个字，同时应用上述树节点移除规则。 |
+
+写操作分别要求字库或演化树的读写权限。删除仍在树上的字会同时修改两份资料，因此需要两项读写权限。若批次中有操作超出权限，返回 `403`，整批均不写入。
+
+一批操作全部通过校验后才会写入。根节点保留，回环、缺失引用和无效字段会返回 `422`，`operationIndex` 指向从 0 开始的出错位置。版本过期或写入期间发生冲突时返回 `409`，重新读取并核对改动后再提交。
+
+成功响应中的 `commit` 是 GitHub 提交，可据此查看 Pages 部署。内容无变化时返回 `committed: false`，现有版本号继续有效。

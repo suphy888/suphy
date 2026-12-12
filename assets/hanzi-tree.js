@@ -1,25 +1,11 @@
 (function () {
   "use strict";
 
-  var BASE_CHILDREN = {
-    "一": ["二", "十"],
-    "二": ["三", "工"],
-    "三": ["王", "丰"],
-    "王": ["主", "玉", "全"],
-    "主": ["住"],
-    "全": ["金"],
-    "十": ["木", "千"],
-    "木": ["禾", "本"],
-    "禾": ["和"],
-    "本": ["笨"]
-  };
-
   var CARD_WIDTH = 112;
   var CARD_HEIGHT = 76;
   var TOGGLE_SIZE = 26;
   var EDGE_PADDING = 20;
   var SVG_NS = "http://www.w3.org/2000/svg";
-  var ROOT = "一";
   var ADDITION_KEY = "suphy.hanzi-tree.v1.parent.";
   var EDIT_KEY = "suphy.hanzi-tree.v2.edit.";
 
@@ -38,6 +24,8 @@
 
   window.createHanziTree = function (section, speak, catalog) {
     var library = catalog.entries;
+    var ROOT = catalog.tree.root;
+    var baseChildren = catalog.tree.children;
     var graph = section.querySelector(".hz-tree-graph");
     var growsDown = section.dataset.treeDirection === "down";
     var cardDepth = growsDown ? CARD_HEIGHT : CARD_WIDTH;
@@ -108,12 +96,12 @@
         if (!additions.has(parent)) additions.set(parent, []);
         additions.get(parent).push(ch);
       });
-      charactersInTree = new Set([ROOT, ...Object.values(BASE_CHILDREN).flat()]);
+      charactersInTree = new Set([ROOT, ...Object.values(baseChildren).flat()]);
       childrenByChar = new Map();
       parentByChar = new Map();
       // Visit parents first so additions can themselves become parents.
       function attachChildren(parent) {
-        var kids = (BASE_CHILDREN[parent] || []).slice();
+        var kids = (baseChildren[parent] || []).slice();
         (additions.get(parent) || []).forEach(function (ch) {
           if (charactersInTree.has(ch)) return;
           charactersInTree.add(ch);
