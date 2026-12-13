@@ -12,7 +12,10 @@ export async function onRequest({ request, env }) {
       {
         id: "hanzi", path: "/api/hanzi", permissions,
         methods: permissions.library === "write" || permissions.tree === "write" ? ["GET", "PATCH"] : ["GET"]
-      }
+      },
+      ...(permissions.library === "write"
+        ? [{ id: "media", path: "/api/media", permissions: { library: "write" }, methods: ["POST"] }]
+        : [])
     ]
   });
 }

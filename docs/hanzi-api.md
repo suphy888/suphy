@@ -48,7 +48,7 @@ curl --fail-with-body -X PATCH 'https://suphy.pages.dev/api/hanzi' \
 
 | 操作 | 规则 |
 | --- | --- |
-| `character.upsert` | 新字需要 `py`、`en`、`st`。已有字只改传入的字段。可选字段为 `example`、`explain`、`trad`、`tradSt`、`words`、`sentence`。`words` 是 1–8 个 `[词组, 拼音, 英文]` 三元组组成的数组，`sentence` 是一个 `[中文, 拼音, 英文]` 三元组。用 `null` 清空可选字段，繁体字及其笔画数须成对设置或清空。传 `groups` 会设置该字的主题归属。新字省略主题时进入补充字。 |
+| `character.upsert` | 新字需要 `py`、`en`、`st`。已有字只改传入的字段。可选字段为 `example`、`explain`、`trad`、`tradSt`、`words`、`sentence`、`pic`。`words` 是 1–8 个 `[词组, 拼音, 英文]` 三元组组成的数组，`sentence` 是一个 `[中文, 拼音, 英文]` 三元组，`pic` 是 `[文件名, 重复次数]`（文件名须为小写字母、数字与连字符加 `.png`/`.webp`/`.jpg`，次数 1–20；文件先经下面的图片上传接口存入媒体桶）。用 `null` 清空可选字段，繁体字及其笔画数须成对设置或清空。传 `groups` 会设置该字的主题归属。新字省略主题时进入补充字。 |
 | `tree.setParent` | 将字添加到树中或移动到新的父节点下，并保留它的后代。父节点必须已在树中。可用从 0 开始的 `position` 指定在目标子节点列表中的位置。 |
 | `tree.removeNode` | 从树中移除一个字，直接子字移到上一级，该字仍在字库。 |
 | `character.remove` | 从共享字库和主题中移除一个字，同时应用上述树节点移除规则。 |
@@ -58,3 +58,16 @@ curl --fail-with-body -X PATCH 'https://suphy.pages.dev/api/hanzi' \
 一批操作全部通过校验后才会写入。根节点保留，回环、缺失引用和无效字段会返回 `422`，`operationIndex` 指向从 0 开始的出错位置。版本过期或写入期间发生冲突时返回 `409`，重新读取并核对改动后再提交。
 
 成功响应中的 `commit` 是 GitHub 提交，可据此查看 Pages 部署。内容无变化时返回 `committed: false`，现有版本号继续有效。
+
+## 上传示意图
+
+有字库读写权限的令牌可把图片存入媒体桶，再用 `character.upsert` 的 `pic` 字段挂到字上。`POST /api/media?name=<文件名>` 直接接收图片字节，`Content-Type` 须与扩展名一致（`.png`、`.webp`、`.jpg`），大小 2 MB 以内，文件名只用小写字母、数字与连字符。同名文件已存在时返回 `409`，加 `overwrite=1` 才替换。
+
+```sh
+curl --fail-with-body -X POST 'https://suphy.pages.dev/api/media?name=hz-cat.png' \
+  -H "Authorization: Bearer ${SUPHY_AGENT_TOKEN}" \
+  -H 'Content-Type: image/png' \
+  --data-binary @hz-cat.png
+```
+
+成功返回 `{ "key": "hz-cat.png", "url": "...", "size": 12345, "contentType": "image/png" }`。随后在 PATCH 里给目标字设置 `"pic": ["hz-cat.png", 1]` 即可，次数大于 1 时字卡重复显示该图。

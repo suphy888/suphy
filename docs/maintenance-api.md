@@ -8,7 +8,7 @@
 
 1. 在 GitHub 创建细粒度访问令牌。资源所有者选 `suphy888`，仅授权 `suphy` 仓库，仓库权限 **Contents** 设为 **Read and write**。
 2. 在 Cloudflare 创建一个 D1 数据库，名称填 `suphy`。在数据库的 SQL 控制台依次执行 [0001 建表](../migrations/0001_agent_api_tokens.sql)和 [0002 加密 Key 字段](../migrations/0002_recoverable_agent_keys.sql)。已执行 0001 的数据库只需执行 0002。每个迁移只执行一次。
-3. 到 Cloudflare Pages 的 `suphy` 项目，选择 **Settings → Bindings → Production**，将该 D1 数据库绑定为 `SUPHY_DB`。
+3. 到 Cloudflare Pages 的 `suphy` 项目，选择 **Settings → Bindings → Production**，将该 D1 数据库绑定为 `SUPHY_DB`。如需 Agent 上传示意图，再在同一处添加 R2 桶绑定 `SUPHY_MEDIA`，指向存放站点媒体的桶（图片经其公开域名提供）。
 4. 在同一项目的 **Settings → Variables and Secrets → Production** 添加以下三个加密 Secret。
 
 | 名称 | 值 |
