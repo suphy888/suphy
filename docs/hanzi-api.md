@@ -48,7 +48,7 @@ curl --fail-with-body -X PATCH 'https://suphy.pages.dev/api/hanzi' \
 
 | 操作 | 规则 |
 | --- | --- |
-| `character.upsert` | 新字需要 `py`、`en`、`st`。已有字只改传入的字段。可选字段为 `example`、`explain`、`trad`、`tradSt`。用 `null` 清空可选字段，繁体字及其笔画数须成对设置或清空。传 `groups` 会设置该字的主题归属。新字省略主题时进入补充字。 |
+| `character.upsert` | 新字需要 `py`、`en`、`st`。已有字只改传入的字段。可选字段为 `example`、`explain`、`trad`、`tradSt`、`words`、`sentence`。`words` 是 1–8 个 `[词组, 拼音, 英文]` 三元组组成的数组，`sentence` 是一个 `[中文, 拼音, 英文]` 三元组。用 `null` 清空可选字段，繁体字及其笔画数须成对设置或清空。传 `groups` 会设置该字的主题归属。新字省略主题时进入补充字。 |
 | `tree.setParent` | 将字添加到树中或移动到新的父节点下，并保留它的后代。父节点必须已在树中。可用从 0 开始的 `position` 指定在目标子节点列表中的位置。 |
 | `tree.removeNode` | 从树中移除一个字，直接子字移到上一级，该字仍在字库。 |
 | `character.remove` | 从共享字库和主题中移除一个字，同时应用上述树节点移除规则。 |
