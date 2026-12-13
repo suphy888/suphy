@@ -153,11 +153,20 @@
       topic.add(new Option(group.zh + " · " + group.en, group.id));
     });
 
+    // lucide-static v1.89.0 (assets/vendor/lucide.LICENSE)
+    var actionIcons = {
+      edit: '<svg class="lucide lucide-pencil" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /> </svg>',
+      remove: '<svg class="lucide lucide-trash-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /> </svg>',
+      restore: '<svg class="lucide lucide-undo-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M9 14 4 9l5-5" /> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /> </svg>'
+    };
+
     function action(label, type, ch) {
       var button = document.createElement("button");
       button.type = "button";
-      button.className = "hz-tree-action";
-      button.textContent = label;
+      button.className = "hz-tree-action hz-icobtn";
+      button.title = label;
+      button.setAttribute("aria-label", label + "「" + ch + "」");
+      button.innerHTML = actionIcons[type];
       button.dataset.action = type;
       button.dataset.character = ch;
       return button;

@@ -229,7 +229,7 @@
       @media (prefers-color-scheme: dark) { .btn { color: #0b1512; } .btn:hover { color: #0b1512; } }
       .btn.ghost { background: var(--surface-2); color: var(--ink); }
       .btn.ghost:hover { background: var(--line); }
-      /* Lucide inline icons (no CDN): sized relative to surrounding text. */
+      /* https://lucide.dev/icons/ · lucide-static v1.89.0 · assets/vendor/lucide.LICENSE */
       .lucide { width: 1.15em; height: 1.15em; vertical-align: -0.18em; flex: none; }
 
       /* ---------- addition: readout ---------- */
@@ -807,17 +807,17 @@
   <body>
     <header class="sidebar" id="sidebar">
       <button class="brand" data-go="home" aria-label="回到首页 Home" title="首页 Home">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></svg>
+        <svg class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg>
         <span class="en brand-name">Super Sophie<span class="brand-slogan">Explore Beyond, Win Within</span></span>
       </button>
       <nav class="topnav" id="topnav" aria-label="主导航 Main navigation">
         <button id="open-settings" aria-label="配置 Settings" title="系统配置 Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+          <svg class="lucide lucide-sliders-horizontal" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /> </svg>
           <span>配置</span><span class="en">Settings</span>
         </button>
       </nav>
       <button class="nav-toggle" aria-controls="topnav" aria-expanded="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/></svg>
+        <svg class="lucide lucide-panel-left-close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M9 3v18" /> <path d="m16 15-3-3 3-3" /> </svg>
         <span>收起导航</span>
       </button>
     </header>
@@ -1158,13 +1158,14 @@
         math: LUCIDE.calculator,
         music: LUCIDE.music,
         cube: LUCIDE.box,
-        origami: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+        origami: '<svg class="lucide lucide-origami" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M12 12V4a1 1 0 0 1 1-1h6.297a1 1 0 0 1 .651 1.759l-4.696 4.025" /> <path d="m12 21-7.414-7.414A2 2 0 0 1 4 12.172V6.415a1.002 1.002 0 0 1 1.707-.707L20 20.009" /> <path d="m12.214 3.381 8.414 14.966a1 1 0 0 1-.167 1.199l-1.168 1.163a1 1 0 0 1-.706.291H6.351a1 1 0 0 1-.625-.219L3.25 18.8a1 1 0 0 1 .631-1.781l4.165.027" /> </svg>',
         times: LUCIDE.grid3x3,
         plus: LUCIDE.plus,
         piano: LUCIDE.piano,
+        mandarin: '<svg class="lucide lucide-square-letter-z" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M9 8h5.501a.5.5 0 0 1 .37.836L9.13 15.164A.5.5 0 0 0 9.5 16H15" /> <rect width="18" height="18" x="3" y="3" rx="2" /> </svg>',
         pencil: LUCIDE.pencil,
         logic: LUCIDE.puzzle,
-        pokeball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 7.2A10 10 0 0 1 20.4 7.2Z" fill="#e3350d" stroke="none"/><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="3.2"/></svg>',
+        pokeball: '<svg class="lucide lucide-circle-dot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <circle cx="12" cy="12" r="1" /> <circle cx="12" cy="12" r="10" /> </svg>',
         buddies: LUCIDE.users
       };
 
@@ -1197,7 +1198,7 @@
           ]
         },
         {
-          id: "mandarin", zh: "中文", en: "Mandarin", color: "rose", icon: "pencil",
+          id: "mandarin", zh: "中文", en: "Mandarin", color: "rose", icon: "mandarin",
           blurbZh: "认识汉字，跟着笔画一笔一笔写。",
           blurbEn: "Meet Chinese characters — follow the strokes, one by one.",
           items: [
