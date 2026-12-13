@@ -1,0 +1,5 @@
+/admin/api/*
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: https://pub-a886d783a3d846509b925a6f46147540.r2.dev; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
