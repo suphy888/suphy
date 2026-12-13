@@ -25,6 +25,30 @@
     return includeArchived ? chars : chars.filter(function (ch) { return catalog.entries.has(ch); });
   };
 
+  // Missing image uses the bundled artwork. An empty string explicitly hides it.
+  catalog.picture = function (info) {
+    if (info.image !== undefined) return info.image ? [info.image, 1] : null;
+    return info.pic ? [catalog.mediaBase + info.pic[0], info.pic[1]] : null;
+  };
+
+  function notes(info) {
+    return [info.example, info.explain].filter(Boolean).join("\n");
+  }
+
+  async function thumbnail(file) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10485760) {
+      throw new Error("请选择 10 MB 以内的 JPG、PNG 或 WebP 图片。");
+    }
+    var bitmap = await createImageBitmap(file);
+    var canvas = document.createElement("canvas");
+    var scale = Math.min(1, 384 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL("image/webp", 0.82);
+  }
+
   function isCharacter(value) {
     return typeof value === "string" && /^\p{Unified_Ideograph}$/u.test(value);
   }
@@ -36,7 +60,9 @@
   function validRecord(info) {
     return info && typeof info.py === "string" && info.py.trim() && info.py.length <= 40
       && typeof info.en === "string" && info.en.trim() && info.en.length <= 100
-      && typeof info.example === "string" && info.example.length <= 60
+      && typeof info.example === "string" && info.example.length <= 10000
+      && (info.image === undefined || info.image === "" ||
+        (typeof info.image === "string" && /^data:image\/(webp|png);base64,[a-zA-Z0-9+/]+=*$/.test(info.image)))
       && validStrokes(info.st)
       && (info.trad === "" || (isCharacter(info.trad) && validStrokes(info.tradSt)));
   }
@@ -67,6 +93,8 @@
       if (validRecord(record.info)) {
         var info = record.info;
         allEntries.set(ch, Object.assign({}, baseEntries.get(ch), {
+          image: info.image, editedExample: true,
+          explain: info.includesExplanation ? "" : (baseEntries.get(ch) || {}).explain,
           py: info.py, en: info.en, st: info.st, example: info.example, trad: info.trad, tradSt: info.tradSt
         }));
       }
@@ -143,7 +171,7 @@
         var [ch, info] = entry;
         return archived.has(ch) === (filter.value === "archived")
           && (!topicChars || topicChars.has(ch))
-          && catalog.searchKey([ch, info.trad, info.py, info.en, info.example].join(" ")).includes(query);
+          && catalog.searchKey([ch, info.trad, info.py, info.en, notes(info)].join(" ")).includes(query);
       });
       var pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
       page = Math.min(page, pages - 1);
@@ -158,8 +186,19 @@
         row.appendChild(character);
         row.insertCell().textContent = info.py;
         row.insertCell().textContent = info.en;
-        row.insertCell().textContent = info.trad ? info.st + "／" + info.tradSt : info.st;
-        row.insertCell().textContent = info.example || "—";
+        var description = document.createElement("div");
+        description.className = "hz-notes";
+        description.textContent = notes(info) || "—";
+        row.insertCell().appendChild(description);
+        var cell = row.insertCell();
+        var picture = catalog.picture(info);
+        if (picture) {
+          var img = new Image(52, 52);
+          img.alt = ch + "的示意图";
+          img.loading = "lazy";
+          img.src = picture[0];
+          cell.appendChild(img);
+        } else cell.textContent = "—";
         var actions = row.insertCell();
         if (archived.has(ch)) {
           actions.appendChild(action("恢复 Restore", "restore", ch));
@@ -185,6 +224,45 @@
       return "第 " + current + " / " + pages + " 页 · Page " + current + " of " + pages;
     }
 
+    var preview = form.querySelector("[data-preview]");
+    var clearImage = form.querySelector("[data-clear-image]");
+    var defaultImage = form.querySelector("[data-default-image]");
+    var submit = form.querySelector('[value="save"]');
+    var image;
+    var revision = 0;
+
+    function setImage(value) {
+      revision++;
+      image = value;
+      var original = baseEntries.get(editing);
+      var pic = catalog.picture({ image: image, pic: original && original.pic });
+      preview.hidden = !pic;
+      if (pic) preview.src = pic[0];
+      else preview.removeAttribute("src");
+      clearImage.disabled = !pic;
+      defaultImage.disabled = !original || !original.pic || value === undefined;
+      fields.illustration.value = "";
+      submit.disabled = false;
+      error.textContent = "";
+    }
+
+    clearImage.onclick = function () { setImage(""); };
+    defaultImage.onclick = function () { setImage(undefined); };
+    fields.illustration.onchange = async function () {
+      var file = this.files[0];
+      if (!file) return;
+      var request = ++revision;
+      submit.disabled = true;
+      try {
+        var value = await thumbnail(file);
+        if (request === revision) setImage(value);
+      } catch (err) {
+        if (request !== revision) return;
+        setImage(image);
+        error.textContent = err.name === "Error" ? err.message : "无法读取图片，请重新选择。";
+      }
+    };
+
     function openEditor(ch) {
       editing = ch;
       form.reset();
@@ -198,6 +276,8 @@
           fields[name].value = info[name] || "";
         });
       }
+      if (ch) fields.example.value = notes(info);
+      setImage(ch ? info.image : undefined);
       dialog.showModal();
       if (ch) fields.py.focus();
     }
@@ -233,6 +313,7 @@
       event.preventDefault();
       var ch = fields.character.value.trim();
       var info = { py: fields.py.value.trim(), en: fields.en.value.trim(), st: Number(fields.st.value),
+        image: image, includesExplanation: true,
         example: fields.example.value.trim(), trad: fields.trad.value.trim(), tradSt: Number(fields.tradSt.value) };
       if (!isCharacter(ch) || !validRecord(info) || info.trad === ch) {
         error.textContent = "请输入一个汉字并填写读音、释义和笔画。不同的繁体字形也需要填写笔画数。 · Enter a character and its details, including strokes for a distinct traditional form.";

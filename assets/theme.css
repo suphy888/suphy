@@ -1,0 +1,79 @@
+/* Both the portal and the standalone multiplication page use these aliases. */
+:root[data-accent] {
+  --teal: var(--accent);
+  --teal-deep: color-mix(in srgb, var(--accent) 30%, var(--ink));
+  --teal-dark: var(--teal-deep);
+  --teal-tint: color-mix(in srgb, var(--accent) 14%, var(--surface, var(--card)));
+  --teal-soft: var(--teal-tint);
+  accent-color: var(--accent);
+}
+:root[data-accent] .brand .brand-slogan { color: var(--teal-deep); }
+:root[data-accent] :is(table.atable th.hl, table.atable td.sel button, .tab-btn[aria-selected="true"], .cell.selected, .finger-dot[aria-current="step"]),
+:root[data-accent]:not([data-primary]) :is(.btn:not(.ghost, .rose, .amber, .pink), .finger-ctl.primary, .speak-btn.cn) {
+  color: var(--accent-text);
+}
+:root[data-primary] :is(.btn:not(.ghost), .hz-tree-action.hz-tree-add, .big-btn:not(.secondary), .finger-ctl.primary, .speak-btn.cn) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
+  filter: none;
+}
+:root[data-primary] .btn:not(.ghost):hover { box-shadow: 0 0 0 3px var(--line); }
+.settings-panel {
+  max-width: 38rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.settings-panel h2 { margin: 0; }
+.settings-panel p, #theme-settings label span { color: var(--ink-soft); font-size: .9rem; }
+#theme-settings label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: .9rem 0;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+#theme-settings label span { grid-row: 2; font-weight: 400; }
+#theme-settings input { grid-area: 1 / 2 / 3; width: 4rem; height: 2.75rem; cursor: pointer; }
+.theme-preview { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
+.theme-preview span { background: var(--teal-tint); color: var(--teal-deep); border-radius: 2rem; padding: .65rem 1rem; font-weight: 700; }
+#library-heading { margin: 0; }
+.settings-nav {
+  display: flex;
+  gap: .25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.settings-nav button {
+  padding: .65rem 1rem;
+  border-radius: .65rem .65rem 0 0;
+  border-bottom: 3px solid transparent;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.settings-nav .en { display: block; font-size: .8rem; }
+.settings-nav button:hover { background: var(--surface-2); }
+.settings-nav button[aria-current] {
+  color: var(--teal-deep);
+  background: var(--teal-tint);
+  border-color: var(--teal);
+}
+@media (max-width: 32rem) {
+  .settings-nav button { flex: 1; padding-inline: .15rem; }
+}
+#api-settings label { font-weight: 700; }
+#api-key {
+  display: block;
+  width: 100%;
+  margin: .5rem 0 1rem;
+  padding: .7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+#api-settings button:disabled { opacity: .55; cursor: default; }
