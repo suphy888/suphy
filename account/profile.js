@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const ruleFields = ["per_correct", "completion", "checkin", "streak_bonus", "daily_rounds"];
 const scopeNames = {
-  manage: "账号管理（本账号的积分规则、加减积分、奖励、栏目）",
+  manage: "账号管理（积分规则、加减积分、奖励、栏目）",
   admin: "全局管理（账号、权限、账号栏目、外观、项目、字库等）"
 };
 const permissionNames = { admin: "全局管理" };
@@ -158,7 +158,7 @@ function render(data) {
   $("rewards").replaceChildren();
   if (!user) return;
   $("greeting").textContent = user.name + (user.permissions.length ? " · " + user.permissions.map(p => permissionNames[p]).join("、") : "");
-  $("mode").textContent = (managing ? "账号管理模式：可以设置本账号的积分规则、奖励和栏目，加减积分、确认发放。" : "学习模式") +
+  $("mode").textContent = (managing ? "账号管理模式：可以设置积分规则、奖励和栏目，加减积分、确认发放。" : "学习模式") +
     (user.acting ? " · 由 " + user.actor.name + " 代入" : "");
   $("balance").textContent = user.balance;
   $("streak").textContent = "连续学习 " + data.streak + " 天";
@@ -184,7 +184,7 @@ function render(data) {
   document.querySelector(".manage-only").hidden = !managing;
   if (managing) {
     for (const field of ruleFields) $("rules-form").elements[field].value = rules[field];
-    $("rules-note").textContent = data.customRules ? "当前使用本账号专属规则。" : "当前使用全站默认规则，保存后改用专属规则。";
+    $("rules-note").textContent = data.customRules ? "当前使用专属规则。" : "当前使用全站默认规则，保存后改用专属规则。";
     $("inherit-rules").disabled = !data.customRules;
     const list = $("manage-rewards");
     list.replaceChildren();
@@ -269,7 +269,7 @@ $("password-form").elements.which.onchange = event => {
 $("rules-form").onsubmit = event => {
   event.preventDefault();
   const values = Object.fromEntries(ruleFields.map(field => [field, event.target.elements[field].valueAsNumber]));
-  submit(event.submitter, { action: "rules", ...values }, "已保存本账号积分规则。");
+  submit(event.submitter, { action: "rules", ...values }, "已保存积分规则。");
 };
 $("inherit-rules").onclick = event => submit(event.currentTarget, { action: "rules", inherit: true }, "已恢复默认积分规则。");
 $("reward-form").onsubmit = event => {

@@ -137,15 +137,12 @@ function projectCard(project, color) {
   heading.append(projectElement("span", "en", project.name_en));
   card.append(icon, heading);
   if (project.description || project.description_en) card.append(projectDescription(project));
-  var foot = projectElement("span", "foot");
+  // The whole card is the button, so it carries no separate link text.
   if (project.children.length) {
-    foot.append(projectElement("span", "tag", project.children.length + " 个栏目"), projectElement("span", "go", "进去看看 Explore ›"));
-  } else if (activity) {
-    foot.append(projectElement("span", "go", projectLinks.has(project.id) ? "打开网站 Open site ↗" : "开始学习 Start ›"));
-  } else {
-    foot.append(projectElement("span", "tag soon", "查看项目 View project ›"));
+    var foot = projectElement("span", "foot");
+    foot.append(projectElement("span", "tag", project.children.length + " 个栏目"));
+    card.append(foot);
   }
-  card.append(foot);
   return card;
 }
 
