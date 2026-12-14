@@ -4,7 +4,7 @@ import { statements } from "../lib/account-schema.mjs";
 import { siteDataStatements } from "../lib/site-data-schema.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fixture } from "./database.mjs";
+import { age, fixture } from "./database.mjs";
 import { dayAt } from "../lib/learning.mjs";
 import { onRequest as account } from "../functions/api/account.js";
 import { onRequest as settings } from "../functions/api/settings.js";
@@ -70,8 +70,9 @@ test("The site key assigns account permissions and key management requires a sep
   assert.equal((await admin(copy, { id })).token, token);
   await client(token)(settings, undefined, 403);
   await admin(settings, undefined, 403, { Authorization: "Bearer " + token });
-  await admin(settings, { action: "rules", registration: false, checkin: 5, completion: 2, per_correct: 3, streak_bonus: 10 });
-  await client()(account, { action: "register", ...child, name: "another" }, 409);
+  await admin(settings, { action: "rules", registration: false, checkin: 5, completion: 2, per_correct: 3, streak_bonus: 10 }, 400);
+  await admin(settings, { action: "rules", registration: false, checkin: 5, completion: 2, per_correct: 3, streak_bonus: 10, daily_rounds: 10 });
+  await client()(account, { action: "register", ...child, name: "another" }, 403);
   await admin(settings, { action: "createAccount", ...child, name: "another" }, 201);
   assert.equal((await student(account, { action: "checkin" })).delta, 5);
   await key(settings, { action: "accountPermissions", id: adminId, permissions: ["manage"] });
@@ -96,6 +97,7 @@ test("One check-in per day, server scoring, isolated attempts, streak bonus once
   for (const subject of ["add", "multiply"]) {
     const { id, questions } = await student(account, { action: "start", subject, mode: 20, range: "classic", easy: true });
     assert.equal(questions.length, 10);
+    age(env);
     const answers = questions.map(([a,b], i) => i === 0 ? null : subject === "add" ? a+b : a*b);
     const finish = { action: "finish", id, answers, score: 100000 };
     await other(account, finish, 409);
@@ -198,7 +200,6 @@ test("The v4 migration keeps existing accounts, balances and admin access", asyn
   await admin(tokens);
   await key(settings, { action: "accountPermissions", id: member, permissions: ["manage"] });
   await key(settings, { action: "deleteProject", id: "cube" });
-  env.db.exec(sql);
   await admin(tokens, undefined, 403);
   assert.ok(!(await student(projects)).projects.some(project => project.id === "cube"));
 });
@@ -243,6 +244,7 @@ test("Account rules drive settlement and the admin ledger pages through one acco
   env.db.prepare("UPDATE members SET last_day=?,streak=1 WHERE id=?").run(dayAt(-1), id);
   for (const [subject, expected] of [["add", 40], ["multiply", 34]]) {
     const round = await student(account, { action: "start", subject, mode: 20, range: "classic" });
+    age(env);
     const answers = round.questions.map(([a, b]) => subject === "add" ? a + b : a * b);
     assert.equal((await student(account, { action: "finish", id: round.id, answers })).delta, expected);
   }

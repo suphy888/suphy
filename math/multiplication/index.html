@@ -940,7 +940,7 @@
     try{
       resetSongBtn();
       if(cnAudio){ cnAudio.pause(); cnAudio.onended = null; }
-      cnAudio = new Audio("https://pub-a886d783a3d846509b925a6f46147540.r2.dev/" + file);
+      cnAudio = new Audio("/media/" + file);
       if(onEnded) cnAudio.onended = onEnded;
       var p = cnAudio.play();
       if(p && p.catch) p.catch(function(){ if(onEnded) onEnded(); });

@@ -1,6 +1,6 @@
-import { ensureAccounts } from "../../lib/account-schema.mjs";
+import { ensureSchema } from "../../lib/schema.mjs";
 import { failure, json, readJsonBody } from "../../lib/maintenance-api.mjs";
-import { authenticate, currentMember, sameSite, setSession } from "../../lib/sessions.mjs";
+import { authenticate, checkPassword, currentMember, passwordMinimum, sameSite, setPassword, setSession, validPassword } from "../../lib/sessions.mjs";
 import { checkIn, dayAt, finishPractice, profile, rules, startPractice, validId } from "../../lib/learning.mjs";
 
 export async function onRequest({ request, env }) {
@@ -8,7 +8,7 @@ export async function onRequest({ request, env }) {
   if (!sameSite(request)) return failure(403, "origin", "请从本站操作。");
   if (!db) return failure(503, "unavailable", "尚未配置账号数据库。");
   try {
-    await ensureAccounts(db);
+    await ensureSchema(db);
     if (request.method === "GET") {
       const user = await currentMember(request, db);
       const details = user && new URL(request.url).searchParams.has("profile") ? await profile(db, user) : {};
@@ -26,6 +26,14 @@ export async function onRequest({ request, env }) {
     }
     const user = await currentMember(request, db);
     if (!user) return failure(401, "login", "请先登录。");
+    if (action === "changePassword") {
+      const minimum = passwordMinimum(user.permissions);
+      if (!validPassword(body.password, minimum)) return failure(400, "password", "新密码至少 " + minimum + " 位，最多 128 位。");
+      if (!await checkPassword(db, user.id, body.current)) return failure(403, "password", "当前密码有误。");
+      // Signs out every device, then starts a new session here.
+      await setPassword(db, user.id, body.password);
+      return json({}, 200, { "Set-Cookie": await setSession(request, db, user.id) });
+    }
     if (action === "checkin") {
       const event = await checkIn(db, user.id);
       return event ? json(event) : failure(409,"duplicate","今天已经签到。");

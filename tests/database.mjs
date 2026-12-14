@@ -31,5 +31,54 @@ export function fixture(maxMigration = Infinity) {
       }
     }
   };
-  return { db, SUPHY_DB, SUPHY_API_TOKEN: crypto.randomUUID(), SUPHY_AGENT_TOKEN_ENCRYPTION_KEY: btoa("a".repeat(32)) };
+  return {
+    db, SUPHY_DB, ASSETS, SUPHY_API_TOKEN: crypto.randomUUID(), SUPHY_AGENT_TOKEN_ENCRYPTION_KEY: btoa("a".repeat(32))
+  };
+}
+
+// Pages static assets, served from the working tree.
+export const ASSETS = {
+  async fetch(url) {
+    try {
+      return new Response(readFileSync(new URL(".." + new URL(url).pathname, import.meta.url)));
+    } catch {
+      return new Response("Not found", { status: 404 });
+    }
+  }
+};
+
+// Moves every open practice round past the minimum answering time.
+export function age(env, seconds = 60) {
+  env.db.prepare("UPDATE practice SET expires = expires - ?").run(seconds);
+}
+
+// An in-memory stand-in for the R2 bucket binding.
+export function bucket() {
+  const objects = new Map();
+  const view = (key, value, range) => {
+    const { bytes, contentType } = value;
+    let offset = 0;
+    let length = bytes.length;
+    if (range) {
+      offset = range.offset;
+      length = Math.min(range.length ?? bytes.length - offset, bytes.length - offset);
+    }
+    return {
+      key, size: bytes.length, httpEtag: '"' + key + '"', range,
+      body: new Blob([bytes.slice(offset, offset + length)]).stream(),
+      writeHttpMetadata(headers) { headers.set("Content-Type", contentType); }
+    };
+  };
+  return {
+    objects,
+    async head(key) { return objects.has(key) ? { key } : null; },
+    async put(key, bytes, options) { objects.set(key, { bytes: new Uint8Array(bytes), contentType: options.httpMetadata.contentType }); },
+    async delete(key) { objects.delete(key); },
+    async get(key, { range } = {}) {
+      if (!objects.has(key)) return null;
+      const match = range?.get?.("Range")?.match(/^bytes=(\d+)-(\d*)$/);
+      const parsed = match ? { offset: Number(match[1]), ...(match[2] ? { length: Number(match[2]) - Number(match[1]) + 1 } : {}) } : undefined;
+      return view(key, objects.get(key), parsed);
+    }
+  };
 }

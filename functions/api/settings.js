@@ -1,6 +1,6 @@
-import { ensureAccounts } from "../../lib/account-schema.mjs";
+import { ensureSchema } from "../../lib/schema.mjs";
 import { authorizeMaintenance, failure, json, readJsonBody } from "../../lib/maintenance-api.mjs";
-import { authenticate } from "../../lib/sessions.mjs";
+import { authenticate, passwordMinimum, setPassword, validPassword } from "../../lib/sessions.mjs";
 import { dayAt, rules, validId } from "../../lib/learning.mjs";
 import { MANAGE, normalizeMemberPermissions, setMemberPermissions } from "../../lib/member-permissions.mjs";
 import { changeProject, selectProjects } from "../../lib/projects.mjs";
@@ -33,12 +33,13 @@ export async function onRequest({ request, env }) {
   const db = env.SUPHY_DB;
   if (!db) return failure(503,"unavailable","尚未配置数据库。");
   try {
-    await ensureAccounts(db);
+    await ensureSchema(db);
     if (request.method === "GET") {
       const params = new URL(request.url).searchParams;
       if (params.has("member")) return await pointHistory(db, params.get("member"), params.get("before"));
       const [members, rewards, pending, projects, memberRules] = await db.batch([
-        db.prepare(`SELECT m.id,m.name,m.role,m.balance,p.permissions FROM members m
+        db.prepare(`SELECT m.id,m.name,CASE WHEN p.permissions LIKE '["manage"%' THEN 'admin' ELSE 'student' END AS role,
+          m.balance,p.permissions FROM members m
           LEFT JOIN member_permissions p ON p.member=m.id ORDER BY m.name`),
         db.prepare("SELECT id,title,cost FROM rewards WHERE active=1 ORDER BY cost,title"),
         db.prepare(`SELECT e.id,m.name,e.label,e.day,-e.delta AS cost FROM point_events e JOIN members m ON m.id=e.member
@@ -77,11 +78,26 @@ export async function onRequest({ request, env }) {
     }
     if (action === "rules") {
       const values = ruleNames.map(name => body[name]);
-      if (typeof body.registration === "boolean" && values.every(n => number(n,0,1000))) {
-        await db.prepare("UPDATE site_settings SET registration=?,per_correct=?,completion=?,checkin=?,streak_bonus=? WHERE id=1")
-          .bind(Number(body.registration), ...values).run();
+      if (typeof body.registration === "boolean" && values.every(n => number(n,0,1000)) && number(body.daily_rounds,1,100)) {
+        await db.prepare("UPDATE site_settings SET registration=?,per_correct=?,completion=?,checkin=?,streak_bonus=?,daily_rounds=? WHERE id=1")
+          .bind(Number(body.registration), ...values, body.daily_rounds).run();
         return json({});
       }
+    }
+    if (action === "resetPassword") {
+      if (!validId(id)) return failure(400, "account_id", "请选择有效账号。");
+      const target = await db.prepare("SELECT permissions FROM member_permissions WHERE member=?").bind(id).first();
+      if (!target) return failure(404, "account_missing", "账号不存在。");
+      const permissions = JSON.parse(target.permissions);
+      // Resetting another administrator's password would hand over their permissions.
+      if (permissions.includes(MANAGE) && !principal.siteKey) {
+        return failure(403, "site_key_required", "重置管理员密码需要使用站点管理员密钥。");
+      }
+      const minimum = passwordMinimum(permissions);
+      if (!validPassword(body.password, minimum)) {
+        return failure(400, "password", "新密码至少 " + minimum + " 位，最多 128 位。");
+      }
+      return await setPassword(db, id, body.password) ? json({}) : failure(404, "account_missing", "账号不存在。");
     }
     if (action === "memberRules" && validId(id)) {
       if (body.inherit === true) {

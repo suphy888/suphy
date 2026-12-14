@@ -1,4 +1,4 @@
-import { ensureAccounts } from "../../lib/account-schema.mjs";
+import { ensureSchema } from "../../lib/schema.mjs";
 import { failure, json } from "../../lib/maintenance-api.mjs";
 import { selectProjects } from "../../lib/projects.mjs";
 
@@ -7,7 +7,7 @@ export async function onRequest({ request, env }) {
   const db = env.SUPHY_DB;
   if (db) {
     try {
-      await ensureAccounts(db);
+      await ensureSchema(db);
       return json({ projects: (await selectProjects(db).all()).results });
     } catch (error) {
       console.error("Project storage", error.name);
