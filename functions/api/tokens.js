@@ -5,7 +5,7 @@ const METHODS = ["GET", "POST", "DELETE"];
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 
 export async function onRequest({ request, env }) {
-  const { response } = await authorizeMaintenance(request, env, METHODS, { adminOnly: true });
+  const { response } = await authorizeMaintenance(request, env, METHODS, { keysOnly: true });
   if (response) return response;
   const db = env.SUPHY_DB;
   if (!db) return failure(503, "token_store_unavailable", "The agent token database is not configured.");

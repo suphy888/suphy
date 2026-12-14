@@ -25,7 +25,7 @@
   const profile = !!document.getElementById("member-center");
   async function refresh() {
     const data = await api(null, profile);
-    window.siteTheme.set(data.rules);
+    window.siteTheme?.set(data.rules);
     if (link) {
       const label = data.user ? data.user.name + " · " + data.user.balance + " 分" : "登录 / 注册";
       link.querySelector("span").textContent = label;

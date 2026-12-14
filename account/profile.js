@@ -17,14 +17,15 @@ function row(title, detail, action) {
   return item;
 }
 function render({ user, rules, streak, checked, rewards, history }) {
+  const managing = user?.permissions?.includes("manage");
   $("welcome").hidden = !!user;
   $("profile").hidden = $("logout").hidden = !user;
-  $("settings").hidden = user?.role !== "admin";
+  $("settings").hidden = !managing;
   $("switch").hidden = !rules.registration;
   $("history").replaceChildren();
   $("rewards").replaceChildren();
   if (!user) return;
-  $("greeting").textContent = user.name + (user.role === "admin" ? " · 管理员" : "");
+  $("greeting").textContent = user.name + (managing ? " · 管理员" : "");
   $("balance").textContent = user.balance;
   $("streak").textContent = "连续学习 " + streak + " 天";
   $("checkin").disabled = checked;

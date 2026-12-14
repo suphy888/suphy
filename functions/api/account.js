@@ -1,7 +1,7 @@
 import { ensureAccounts } from "../../lib/account-schema.mjs";
 import { failure, json, readJsonBody } from "../../lib/maintenance-api.mjs";
 import { authenticate, currentMember, sameSite, setSession } from "../../lib/sessions.mjs";
-import { dayAt, finishPractice, profile, rules, startPractice, validId } from "../../lib/learning.mjs";
+import { checkIn, dayAt, finishPractice, profile, rules, startPractice, validId } from "../../lib/learning.mjs";
 
 export async function onRequest({ request, env }) {
   const db = env.SUPHY_DB;
@@ -12,7 +12,7 @@ export async function onRequest({ request, env }) {
     if (request.method === "GET") {
       const user = await currentMember(request, db);
       const details = user && new URL(request.url).searchParams.has("profile") ? await profile(db, user) : {};
-      return json({ user, rules: await rules(db), ...details });
+      return json({ user, rules: await rules(db, user?.id), ...details });
     }
     if (request.method !== "POST") return failure(405, "method", "请使用 GET 或 POST。");
     const body = await readJsonBody(request, 4096);
@@ -20,17 +20,14 @@ export async function onRequest({ request, env }) {
     const { action } = body;
     if (action === "logout") return json({}, 200, { "Set-Cookie": await setSession(request, db, null) });
     if (action === "login" || action === "register") {
-      const result = await authenticate(db, request, body, action === "register" ? "student" : null);
+      const result = await authenticate(db, request, body, action === "register" ? { create: true, registration: true } : undefined);
       if (!result.id) return failure(result.status, "account", result.message);
       return json({}, 200, { "Set-Cookie": await setSession(request, db, result.id) });
     }
     const user = await currentMember(request, db);
     if (!user) return failure(401, "login", "请先登录。");
     if (action === "checkin") {
-      const day = dayAt();
-      const event = await db.prepare(`INSERT INTO point_events(member,event_key,kind,day,label,delta)
-        SELECT ?,?,'checkin',?,'每日签到',checkin FROM site_settings WHERE id=1
-        ON CONFLICT(member,event_key) DO NOTHING RETURNING delta`).bind(user.id,"checkin:" + day,day).first();
+      const event = await checkIn(db, user.id);
       return event ? json(event) : failure(409,"duplicate","今天已经签到。");
     }
     if (action === "start") {

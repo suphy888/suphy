@@ -1,4 +1,4 @@
-"use strict";
+import { initSiteData } from "./site-data.mjs";
 
 const byId = (id) => document.getElementById(id);
 const loginPanel = byId("login-panel");
@@ -11,12 +11,25 @@ const tokenValue = byId("agent-token");
 const tokenList = byId("token-list");
 const refresh = byId("refresh-list");
 const accessLabels = { none: "无权限", read: "只读", write: "读写" };
+const theme = window.siteTheme;
 
 let session = null;
 let loginAttempt = 0;
 const sections = dashboard.querySelectorAll(".settings-nav button");
+const accountsTab = dashboard.querySelector('[aria-controls="member-settings"]');
+const pointsTab = dashboard.querySelector('[aria-controls="points-settings"]');
+const tokensTab = dashboard.querySelector('[aria-controls="api-settings"]');
+const siteData = initSiteData({
+  save: saveSettings,
+  getHistory(member, cursor) {
+    const params = new URLSearchParams({ member });
+    if (cursor !== null) params.set("before", cursor);
+    return api(session, "GET", undefined, "/api/settings?" + params);
+  },
+  openPoints: () => selectSection(pointsTab)
+});
 function selectSection(button) {
-  if (!session) return;
+  if (!session || button.hidden) return;
   for (const item of sections) {
     const panel = byId(item.getAttribute("aria-controls"));
     panel.hidden = item !== button;
@@ -52,7 +65,7 @@ async function api(active, method, body, path = "/api/tokens") {
     if (response.status === 401 || response.status === 403) error.message = "请重新登录管理员账号或使用站点管理员密钥。";
     if (response.status === 503) error.message = "令牌管理服务暂不可用，请检查部署配置。";
     if (response.status === 404 && path === "/api/tokens/copy") error.message = "此令牌已撤销或没有可复制的 Key。请刷新列表。";
-    if (path === "/api/settings" || path === "/api/hanzi" || path.startsWith("/api/media?")) {
+    if (path === "/api/settings" || path.startsWith("/api/settings?") || path === "/api/hanzi" || path.startsWith("/api/media?")) {
       const data = await response.json().catch(() => null);
       if (data?.message) error.message = data.message;
     }
@@ -87,8 +100,8 @@ function resetSession() {
   status("list-status", "");
   byId("admin-login").reset();
   byId("backup").open = false;
-  for (const id of ["rules-form", "new-admin", "adjust-form", "reward-form"]) byId(id).reset();
-  byId("adjust-form").elements.id.replaceChildren();
+  for (const id of ["rules-form", "adjust-form", "reward-form"]) byId(id).reset();
+  siteData.reset();
   byId("reward-list").replaceChildren();
   byId("pending-list").replaceChildren();
   status("settings-status", "");
@@ -156,7 +169,7 @@ loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const attempt = ++loginAttempt;
   const input = byId("admin-token");
-  const active = { adminToken: input.value.trim(), tokens: [], changeCount: 0 };
+  const active = { adminToken: input.value.trim(), siteKey: true, manageKeys: true, tokens: [], changeCount: 0 };
   const submit = loginForm.querySelector("button");
   submit.disabled = true;
   input.value = "";
@@ -327,9 +340,11 @@ async function openDashboard(active) {
   dashboard.hidden = false;
   signOut.hidden = false;
   status("login-status", "");
+  tokensTab.hidden = !active.manageKeys;
   renderList();
   selectSection(sections[0]);
-  loadSettings(active, true);
+  loadSettings(active);
+  if (!active.manageKeys) return;
   try {
     const { tokens } = await api(active, "GET");
     if (session !== active || active.changeCount) return;
@@ -342,8 +357,8 @@ async function openDashboard(active) {
 
 async function resumeAdmin(attempt) {
   const { user } = await learning.refresh();
-  if (attempt !== loginAttempt || user?.role !== "admin") return;
-  await openDashboard({ tokens: [], changeCount: 0 });
+  if (attempt !== loginAttempt || !user?.permissions?.includes("manage")) return;
+  await openDashboard({ manageKeys: user.permissions.includes("manage_keys"), tokens: [], changeCount: 0 });
 }
 
 byId("admin-login").onsubmit = async event => {
@@ -386,31 +401,32 @@ function renderRewards(list, entries, pending) {
   }
 }
 
-async function loadSettings(active, initial = false) {
+async function loadSettings(active, refreshRules = false) {
+  if (!active || active !== session) return;
+  const attempt = (active.settingsLoad || 0) + 1;
+  active.settingsLoad = attempt;
   try {
     const data = await api(active, "GET", undefined, "/api/settings");
-    if (active !== session) return;
+    if (active !== session || attempt !== active.settingsLoad) return;
+    const initial = !active.settingsLoaded;
+    siteData.render(data, Boolean(active.siteKey));
     if (initial) {
-      siteTheme.set(data.rules);
+      theme?.set(data.rules);
+      if (active.siteKey && !data.members.some(member => member.permissions.includes("manage"))) {
+        selectSection(accountsTab);
+        status("settings-status", "请创建首个管理账号，以后即可使用账号密码登录。");
+      }
+    }
+    if (initial || refreshRules) {
       const fields = byId("rules-form").elements;
       fields.registration.checked = !!data.rules.registration;
       for (const key of ["per_correct","completion","checkin","streak_bonus"]) fields[key].value = data.rules[key];
-      if (!data.members.some(member => member.role === "admin")) {
-        selectSection(sections[1]);
-        status("settings-status", "请创建首个管理员账号，以后即可使用账号密码登录。");
-      }
     }
-    const select = byId("adjust-form").elements.id;
-    const current = select.value;
-    select.replaceChildren(new Option("请选择账号", ""));
-    for (const m of data.members) {
-      select.add(new Option(m.name + (m.role === "admin" ? " · 管理员" : "") + " · " + m.balance + " 分", m.id));
-    }
-    select.value = current;
     renderRewards(byId("reward-list"), data.rewards, false);
     renderRewards(byId("pending-list"), data.pending, true);
+    active.settingsLoaded = true;
   } catch (error) {
-    showError(active, "settings-status", error);
+    if (attempt === active.settingsLoad) showError(active, "settings-status", error);
   }
 }
 byId("reload-settings").onclick = () => loadSettings(session);
@@ -422,30 +438,42 @@ async function saveSettings(button, body, message) {
   status("settings-status", "正在保存…");
   try {
     await api(active, "POST", body, "/api/settings");
-    if (active !== session) return;
-    if (body.action === "theme") siteTheme.set(body);
-    if (["createAdmin","adjust","reward"].includes(body.action)) button.form.reset();
-    status("settings-status", message);
-    await loadSettings(active);
   } catch (error) {
     showError(active, "settings-status", error);
+    return false;
   } finally {
     button.disabled = false;
   }
+  if (active !== session) return false;
+  if (body.action === "theme") theme.set(body);
+  if (body.action === "reward") button.form.reset();
+  if (body.action === "adjust") {
+    button.form.reset();
+    button.form.elements.id.value = body.id;
+  }
+  status("settings-status", message);
+  await loadSettings(active, body.action === "rules");
+  if (active !== session) return false;
+  if (body.action === "adjust") siteData.showHistory(body.id);
+  return true;
 }
 
 for (const [id, action, message] of [
   ["theme-settings","theme","已保存全站配色。"],
-  ["rules-form","rules","已保存全站积分与注册设置。"],
+  ["rules-form","rules","已保存默认积分规则与注册设置。"],
   ["adjust-form","adjust","已调整积分。"],
-  ["reward-form","reward","已上架奖励。"],
-  ["new-admin","createAdmin","已创建管理员。退出管理后即可用新账号登录。"]
+  ["reward-form","reward","已上架奖励。"]
 ]) {
-  byId(id).onsubmit = event => {
+  const form = byId(id);
+  if (action === "theme" && !theme) {
+    for (const field of form.elements) field.disabled = true;
+    form.querySelector('[role="status"]').textContent = "外观设置暂不可用，请刷新页面后重试。";
+  }
+  form.onsubmit = event => {
     event.preventDefault();
-    const form = event.target;
+    if (action === "theme" && !theme) return;
     const body = { action, ...Object.fromEntries(new FormData(form)) };
-    if (action === "theme") Object.assign(body, siteTheme.get());
+    if (action === "theme") Object.assign(body, theme.get());
     if (action === "rules") {
       body.registration = form.elements.registration.checked;
       for (const key of ["per_correct","completion","checkin","streak_bonus"]) body[key] = Number(body[key]);

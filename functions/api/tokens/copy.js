@@ -4,7 +4,7 @@ import { authorizeMaintenance, failure, json, readJsonBody } from "../../../lib/
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 
 export async function onRequest({ request, env }) {
-  const { response } = await authorizeMaintenance(request, env, ["POST"], { adminOnly: true });
+  const { response } = await authorizeMaintenance(request, env, ["POST"], { keysOnly: true });
   if (response) return response;
   if (!env.SUPHY_DB || !env.SUPHY_AGENT_TOKEN_ENCRYPTION_KEY) {
     return failure(503, "token_encryption_unavailable", "The agent token database or encryption key is not configured.");

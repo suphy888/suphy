@@ -43,8 +43,8 @@ h3 { font-size: 1rem; }
 .login-panel { max-width: 420px; }
 form { display: grid; gap: .45rem; margin-top: .85rem; }
 label { font-weight: 700; }
-input, select, button { font: inherit; }
-input, select {
+input, select, textarea, button { font: inherit; }
+input, select, textarea {
   width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px;
   padding: .5rem .65rem; margin-bottom: .35rem; color: var(--ink); background: var(--bg);
 }
@@ -55,7 +55,7 @@ button {
 button.secondary { background: var(--surface); border-color: var(--line); color: var(--accent); }
 button.danger { background: var(--surface); border-color: var(--line); color: var(--danger); }
 button:disabled { opacity: .55; cursor: default; }
-button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
 .status { min-height: 1.15rem; font-size: .85rem; color: var(--muted); }
@@ -183,6 +183,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .admin-stack { display: grid; gap: 1rem; min-width: 0; }
 .dashboard .panel { min-width: 0; overflow-wrap: anywhere; }
 .dashboard form, .login-panel form { gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+.dashboard textarea { resize: vertical; }
+.project-branch { list-style: none; padding: 0; margin: .6rem 0; }
+.project-branch .project-branch { margin: .35rem 0 .55rem .55rem; padding-left: .55rem; border-left: 1px solid var(--line); }
+.project-branch li + li { margin-top: .3rem; }
+.project-item { display: block; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.project-item[aria-current] { background: var(--accent-tint); border-color: var(--accent); }
+.project-item small { display: block; margin: 0; font-weight: 400; }
+.account-id { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+#point-balance { margin-top: .75rem; }
+#point-balance[data-error="true"] { color: var(--danger); }
+#history-more { margin-top: .5rem; }
 input[type=checkbox] { width: auto; accent-color: var(--teal); }
 #reward-list, #pending-list { margin-top: 1rem; }
 #login-status { margin-top: .75rem; }

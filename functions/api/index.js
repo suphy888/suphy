@@ -7,7 +7,7 @@ export async function onRequest({ request, env }) {
   return json({
     service: "suphy-maintenance",
     role: principal.admin ? "admin" : "agent",
-    ...(principal.admin ? { tokenManagement: { path: "/api/tokens", page: "/admin/api/" } } : {}),
+    ...(principal.manageKeys ? { tokenManagement: { path: "/api/tokens", page: "/admin/api/" } } : {}),
     resources: [
       {
         id: "hanzi", path: "/api/hanzi", permissions,

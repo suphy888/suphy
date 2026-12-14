@@ -7,7 +7,7 @@
 以下步骤需要在有权限的 GitHub 和 Cloudflare 帐号中完成。
 
 1. 在 GitHub 创建细粒度访问令牌。资源所有者选 `suphy888`，仅授权 `suphy` 仓库，仓库权限 **Contents** 设为 **Read and write**。
-2. 在 Cloudflare 创建一个 D1 数据库，名称填 `suphy`。在数据库的 SQL 控制台依次执行 [0001 建表](../migrations/0001_agent_api_tokens.sql)、[0002 加密 Key 字段](../migrations/0002_recoverable_agent_keys.sql) 和 [0003 账号和积分](../migrations/0003_accounts.sql)。只执行尚未应用的迁移。已有 0001 和 0002 的站点也可以直接部署。首次访问账号或管理员配置服务将以 D1 批处理事务自动应用 0003，保留现有令牌和配置。
+2. 在 Cloudflare 创建名为 `suphy` 的 D1 数据库。在数据库的 SQL 控制台按顺序执行尚未应用的迁移 [0001 建表](../migrations/0001_agent_api_tokens.sql)、[0002 加密 Key 字段](../migrations/0002_recoverable_agent_keys.sql)、[0003 账号和积分](../migrations/0003_accounts.sql) 和 [0004 项目和权限](../migrations/0004_site_data.sql)。已有 0001 和 0002 的站点可直接部署，由服务在首次访问项目、账号或系统配置时自动应用 0003 和 0004。
 3. 到 Cloudflare Pages 的 `suphy` 项目，选择 **Settings → Bindings → Production**，将该 D1 数据库绑定为 `SUPHY_DB`。如需 Agent 上传示意图，再在同一处添加 R2 桶绑定 `SUPHY_MEDIA`，指向存放站点媒体的桶（图片经其公开域名提供）。
 4. 在同一项目的 **Settings → Variables and Secrets → Production** 添加以下三个加密 Secret。
 
@@ -25,11 +25,12 @@
 wrangler d1 execute YOUR_DATABASE --remote --file migrations/0001_agent_api_tokens.sql
 wrangler d1 execute YOUR_DATABASE --remote --file migrations/0002_recoverable_agent_keys.sql
 wrangler d1 execute YOUR_DATABASE --remote --file migrations/0003_accounts.sql
+wrangler d1 execute YOUR_DATABASE --remote --file migrations/0004_site_data.sql
 ```
 
 ## 管理 Agent 令牌
 
-首次部署后，先用站点管理员密钥进入 `/admin/api/`，在「账号与积分」中创建管理员。日常使用管理员账号登录，备用密钥入口仍可使用。进入系统配置后选择「API 密钥」。输入名称，为字库和演化树分别选择「无权限」「只读」或「读写」，至少授予一项权限。创建后可在列表里随时点「复制 API Key」，把它配置给相应的 Agent。列表只返回尾号和权限，完整 Key 由管理员主动复制时读取。撤销会使令牌无法通过后续请求的验权，并清除其可恢复密文。
+首次部署后，用站点管理员密钥进入 `/admin/api/`，在「账号」中创建具有「管理」权限的账号。需要操作 Agent 密钥的账号还应获得「密钥管理」。使用站点管理员密钥或具有这两项权限的账号登录后，可以打开「API 密钥」。输入名称，为字库和演化树分别选择「无权限」「只读」或「读写」，至少授予一项权限。创建后可在列表里点「复制 API Key」，把它配置给相应的 Agent。列表返回尾号和权限，完整 Key 在主动复制时读取。撤销会使令牌无法通过后续请求的验权，并清除其可恢复密文。
 
 此前只保存哈希的令牌仍可用于已授权的请求。为这些 Agent 创建新令牌并替换凭据后，即可在列表中复制新 Key。若更换加密密钥，旧密文需要原密钥才能解开，宜先为受影响的 Agent 安排替换。
 

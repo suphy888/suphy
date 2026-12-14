@@ -1,0 +1,23 @@
+// The initial project tree also lets the portal work when the API is unavailable.
+export const defaultProjects = [
+  ["math", "math", "数学", "Math", "乘法、加法，还有更多计算练习。", "Multiplication, addition and more number practice.", null],
+  ["multiplication", "times", "乘法", "Multiplication", "乘法表、背口诀、3D 筹码塔和小测验。", "Times tables, chants, a 3D chip tower and quizzes.", "math"],
+  ["addition", "plus", "加法", "Addition", "加法表、凑十法和小测验。", "Addition table, make-a-ten tricks and a quiz.", "math"],
+  ["logic", "logic", "逻辑", "Logic", "填圈圈：让两个彩环上的数字加起来一样多。", "Fill the loops: make both coloured loops add up to the target.", "math"],
+  ["music", "music", "音乐", "Music", "钢琴入门，跟着小手弹第一首歌。", "First piano steps — follow the little hand and play your first song.", null],
+  ["piano", "piano", "钢琴", "Piano", "最简单的练习曲，动态示范指法，带发音跟着弹。", "The easiest first songs, a moving hand shows the fingers, with sound.", "music"],
+  ["mandarin", "mandarin", "中文", "Mandarin", "认识汉字，跟着笔画一笔一笔写。", "Meet Chinese characters — follow the strokes, one by one.", null],
+  ["hanzi", "pencil", "汉字", "Characters", "按主题学常用汉字，听发音、看笔顺，还可以在汉字树里从字库添加新字。", "Learn common characters by topic, practise stroke order, and add characters to the tree.", "mandarin"],
+  ["buddies", "buddies", "学习伙伴", "Learning Buddies", "和喜欢的伙伴一起学，学什么都更有劲。", "Learn together with your favourite buddies.", null],
+  ["pokemon", "pokeball", "宝可梦", "Pokémon", "最初的伙伴图鉴：9 个地区、27 只最初的伙伴，还有电属性伙伴。", "The first partners field guide — 27 partners from 9 regions, plus Electric friends.", "buddies"],
+  ["cube", "cube", "魔方", "Rubik's Cube", "", "", null],
+  ["origami", "origami", "折纸", "Origami", "", "", null]
+].map(([id, icon, name_zh, name_en, description, description_en, parent_id]) => ({
+  id, icon, name_zh, name_en, description, description_en, parent_id
+}));
+
+export const projectIcons = {
+  project: "通用", math: "计算器", times: "乘法表", plus: "加号", logic: "拼图",
+  music: "音符", piano: "钢琴", mandarin: "字母", pencil: "铅笔", buddies: "伙伴",
+  pokeball: "圆点", cube: "立方体", origami: "折纸"
+};

@@ -8,12 +8,12 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./tokens.css">
   <link rel="stylesheet" href="/assets/theme.css">
-  <script src="/assets/theme.js"></script>
+  <script src="/assets/theme.js?v=2"></script>
   <script src="/assets/hanzi-data.js" defer></script>
   <script src="/assets/hanzi-library.js" defer></script>
   <script src="/assets/hanzi-library-editor.js" defer></script>
   <script src="/assets/account.js" defer></script>
-  <script src="./tokens.js" defer></script>
+  <script type="module" src="./tokens.js"></script>
   <title>系统配置 · Super Sophie</title>
 </head>
 <body>
@@ -26,7 +26,7 @@
   <main class="wrap">
     <header class="page-title">
       <h1>系统配置</h1>
-      <p>管理员可设置全站外观、积分规则和奖励，管理账号、字库与 API 密钥。</p>
+      <p>管理项目、账号、积分和奖励，以及全站外观、字库与 API 密钥。</p>
     </header>
 
     <section id="login-panel" class="panel login-panel" aria-labelledby="login-title">
@@ -38,7 +38,7 @@
       </form>
       <details id="backup">
       <summary>使用原管理员令牌登录或创建账号</summary>
-      <p>验证通过后，在「账号与积分」中创建管理员账号并自行设置密码。</p>
+      <p>验证通过后，在「账号」中创建管理账号或修改账号权限。</p>
       <form id="login-form" autocomplete="off">
         <label for="admin-token">站点管理员令牌</label>
         <input type="password" id="admin-token" required maxlength="1024" spellcheck="false" autocomplete="off">
@@ -51,42 +51,119 @@
     <div id="dashboard" hidden>
         <nav class="settings-nav" aria-label="配置栏目 Settings sections">
           <button aria-controls="theme-settings" aria-current="true">全局外观 <span class="en">Appearance</span></button>
-          <button aria-controls="member-settings">账号与积分 <span class="en">Accounts</span></button>
+          <button aria-controls="project-settings">项目 <span class="en">Projects</span></button>
+          <button aria-controls="member-settings">账号 <span class="en">Accounts</span></button>
+          <button aria-controls="points-settings">积分 <span class="en">Points</span></button>
           <button aria-controls="reward-settings">奖励兑换 <span class="en">Rewards</span></button>
           <button aria-controls="view-hanzi-library">字库管理 <span class="en">Characters</span></button>
           <button aria-controls="api-settings">API 密钥 <span class="en">API Key</span></button>
         </nav>
         <p class="status" id="settings-status" role="status"></p>
-        <section id="member-settings" class="dashboard" hidden>
-          <div class="panel">
-            <h2>全站积分规则</h2>
-            <form id="rules-form">
-              <label><input type="checkbox" name="registration"> 开放学习账号注册</label>
-              <label>每答对一题<input name="per_correct" type="number" min="0" max="1000" required></label>
-              <label>每完成一轮测验<input name="completion" type="number" min="0" max="1000" required></label>
-              <label>每日签到<input name="checkin" type="number" min="0" max="1000" required></label>
-              <label>连续学习奖励<input name="streak_bonus" type="number" min="0" max="1000" required></label>
-              <p class="token-meta">按北京时间计算。连续学习从第 2 天起，每天首次完成测验时发放。</p>
-              <button>保存规则</button>
+        <section id="project-settings" class="dashboard" hidden>
+          <section class="panel" aria-labelledby="project-list-heading">
+            <div class="list-heading"><h2 id="project-list-heading">项目树</h2><button id="new-project" class="secondary" type="button">添加项目</button></div>
+            <div id="project-tree"></div>
+          </section>
+          <section class="panel" aria-labelledby="project-form-heading">
+            <h2 id="project-form-heading">添加项目</h2>
+            <form id="project-form">
+              <label>项目 ID<input name="id" pattern="[a-z0-9][a-z0-9\-]{0,47}" maxlength="48" required placeholder="如 reading"></label>
+              <label>上级项目<select name="parent_id"></select></label>
+              <label>图标<select name="icon" required></select></label>
+              <label>中文名称<input name="name_zh" maxlength="80" required></label>
+              <label>英文名称<input name="name_en" maxlength="80" required></label>
+              <label>中文说明<textarea name="description" maxlength="300" rows="2"></textarea></label>
+              <label>英文说明<textarea name="description_en" maxlength="300" rows="2"></textarea></label>
+              <div class="token-actions">
+                <button type="submit">保存项目</button>
+                <button type="button" id="delete-project" class="danger" hidden>删除项目</button>
+              </div>
+              <p class="token-meta" id="project-delete-note" hidden>请先移动或删除子项目。</p>
             </form>
+          </section>
+        </section>
+        <section id="member-settings" class="dashboard" hidden>
+          <section class="panel" aria-labelledby="member-list-heading">
+            <h2 id="member-list-heading">账号表</h2>
+            <ul class="token-list" id="member-list"></ul>
+          </section>
+          <div class="admin-stack">
+            <section class="panel" aria-labelledby="new-account-heading">
+              <h2 id="new-account-heading">创建账号</h2>
+              <form id="new-account" method="post">
+                <label>账号名称<input name="name" autocomplete="off" minlength="2" maxlength="24" required></label>
+                <label id="new-account-access" hidden>权限<select name="access">
+                  <option value="student">学习账号</option>
+                  <option value="manage">管理</option>
+                  <option value="manage_keys">管理、密钥管理</option>
+                </select></label>
+                <label>设置登录密码<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+                <p class="token-meta" id="password-length">学习账号密码至少 8 位。</p>
+                <button type="submit">创建账号</button>
+              </form>
+            </section>
+            <section class="panel" id="permission-panel" hidden>
+              <h2>账号权限</h2>
+              <form id="permission-form">
+                <label>账号<select name="id" required></select></label>
+                <label>权限<select name="access">
+                  <option value="student">学习账号</option>
+                  <option value="manage">管理</option>
+                  <option value="manage_keys">管理、密钥管理</option>
+                </select></label>
+                <button type="submit">保存权限</button>
+              </form>
+            </section>
+          </div>
+        </section>
+        <section id="points-settings" class="dashboard" hidden>
+          <div class="admin-stack">
+            <section class="panel">
+              <h2>默认积分规则</h2>
+              <form id="rules-form">
+                <label><input type="checkbox" name="registration"> 开放学习账号注册</label>
+                <label>每答对一题<input name="per_correct" type="number" min="0" max="1000" required></label>
+                <label>每完成一轮测验<input name="completion" type="number" min="0" max="1000" required></label>
+                <label>每日签到<input name="checkin" type="number" min="0" max="1000" required></label>
+                <label>连续学习奖励<input name="streak_bonus" type="number" min="0" max="1000" required></label>
+                <p class="token-meta">账号没有专属规则时使用默认值。连续学习从第 2 天起，每天首次完成测验时奖励，按北京时间计算。</p>
+                <button type="submit">保存默认规则</button>
+              </form>
+            </section>
+            <section class="panel">
+              <h2>账号积分规则</h2>
+              <form id="member-rules-form">
+                <label>账号<select name="id" required></select></label>
+                <p class="token-meta" id="member-rules-note"></p>
+                <label>每答对一题<input name="per_correct" type="number" min="0" max="1000" required></label>
+                <label>每完成一轮测验<input name="completion" type="number" min="0" max="1000" required></label>
+                <label>每日签到<input name="checkin" type="number" min="0" max="1000" required></label>
+                <label>连续学习奖励<input name="streak_bonus" type="number" min="0" max="1000" required></label>
+                <div class="token-actions">
+                  <button type="submit">保存专属规则</button>
+                  <button type="button" id="inherit-rules" class="secondary" disabled>恢复默认规则</button>
+                </div>
+              </form>
+            </section>
           </div>
           <div class="admin-stack">
             <section class="panel">
-              <h2>账号与积分调整</h2>
+              <h2>积分流水</h2>
+              <form id="history-form">
+                <label>账号<select name="id" required></select></label>
+                <button class="secondary" type="submit">查询流水</button>
+              </form>
+              <p class="token-meta" id="point-balance" role="status"></p>
+              <ul class="token-list" id="point-history"></ul>
+              <button type="button" id="history-more" class="secondary" hidden>加载更早记录</button>
+            </section>
+            <section class="panel">
+              <h2>积分调整</h2>
               <form id="adjust-form">
                 <label>账号与余额<select name="id" required></select></label>
                 <label>调整积分<input type="number" name="amount" min="-100000" max="100000" placeholder="正数增加，负数扣除" required></label>
                 <label>原因<input name="label" maxlength="80" placeholder="如，完成课外阅读" required></label>
-                <button>确认调整</button>
-              </form>
-            </section>
-            <section class="panel">
-              <h2>创建管理员账号</h2>
-              <p class="token-meta">新管理员将拥有全部配置权限，包括密钥管理。</p>
-              <form id="new-admin" method="post">
-                <label>新账号<input name="name" autocomplete="off" minlength="2" maxlength="24" required></label>
-                <label>设置登录密码<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="至少 12 位" required></label>
-                <button>创建管理员</button>
+                <button type="submit">确认调整</button>
               </form>
             </section>
           </div>

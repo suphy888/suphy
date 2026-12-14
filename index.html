@@ -197,6 +197,7 @@
       .card h3 { margin: 0; font-size: 1.35rem; font-weight: 900; line-height: 1.25; }
       .card h3 .en { display: block; font-size: .92rem; font-weight: 700; color: var(--ink-soft); margin-top: .1rem; }
       .card p { margin: 0; color: var(--ink-soft); font-size: .93rem; }
+      .project-start { display: inline-block; margin-bottom: 1rem; }
       .card .foot { margin-top: auto; padding-top: .35rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
       .tag {
         display: inline-block; font-size: .78rem; font-weight: 700; white-space: nowrap;
@@ -803,7 +804,7 @@
       }
     </style>
     <link rel="stylesheet" href="./assets/theme.css">
-    <script src="./assets/theme.js"></script>
+    <script src="./assets/theme.js?v=2"></script>
     <script defer src="./assets/account.js"></script>
   </head>
   <body>
@@ -836,6 +837,7 @@
           <p class="sub en">What would you like to learn today?</p>
         </div>
         <div class="grid" id="home-grid"></div>
+        <p class="sub" id="home-empty" hidden>暂无学习项目。<span class="en"> No learning projects yet.</span></p>
       </section>
 
       <!-- ======= CATEGORY ======= -->
@@ -844,6 +846,7 @@
         <div class="page-head">
           <h1 id="cat-title"></h1>
           <p class="sub en" id="cat-sub"></p>
+          <div class="sub" id="cat-description" hidden></div>
         </div>
         <div id="cat-body"></div>
       </section>
@@ -852,7 +855,7 @@
       <section class="view" id="view-addition">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
           <button data-go="home">首页 Home</button><span class="sep">›</span>
-          <button data-go="cat:math">数学 Math</button><span class="sep">›</span>
+          <button data-go="project:math">数学 Math</button><span class="sep">›</span>
           <span class="here">加法 Addition</span>
         </nav>
         <div class="page-head">
@@ -924,7 +927,7 @@
       <section class="view" id="view-logic">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
           <button data-go="home">首页 Home</button><span class="sep">›</span>
-          <button data-go="cat:math">数学 Math</button><span class="sep">›</span>
+          <button data-go="project:math">数学 Math</button><span class="sep">›</span>
           <span class="here">逻辑 Logic</span>
         </nav>
         <div class="page-head">
@@ -968,7 +971,7 @@
       <section class="view" id="view-piano">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
           <button data-go="home">首页 Home</button><span class="sep">›</span>
-          <button data-go="cat:music">音乐 Music</button><span class="sep">›</span>
+          <button data-go="project:music">音乐 Music</button><span class="sep">›</span>
           <span class="here">钢琴 Piano</span>
         </nav>
         <div class="page-head">
@@ -1032,7 +1035,7 @@
       <section class="view" id="view-hanzi">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
           <button data-go="home">首页 Home</button><span class="sep">›</span>
-          <button data-go="cat:mandarin">中文 Mandarin</button><span class="sep">›</span>
+          <button data-go="project:mandarin">中文 Mandarin</button><span class="sep">›</span>
           <span class="here">汉字 Characters</span>
         </nav>
         <div class="page-head">
@@ -1089,7 +1092,7 @@
       <section class="view" id="view-pokemon">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
           <button data-go="home">首页 Home</button><span class="sep">›</span>
-          <button data-go="cat:buddies">学习伙伴 Learning Buddies</button><span class="sep">›</span>
+          <button data-go="project:buddies">学习伙伴 Learning Buddies</button><span class="sep">›</span>
           <span class="here">宝可梦 Pokémon · 最初的伙伴 First Partners</span>
         </nav>
         <div class="page-head">
@@ -1155,13 +1158,7 @@
         box: '<svg class="lucide lucide-box" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /> <path d="m3.3 7 8.7 5 8.7-5" /> <path d="M12 22V12" /> </svg>'
       };
 
-      /* ================= Site structure =================
-         Add a category here and it appears in the navigation and on the
-         home page. Add an item to a category and it appears on that
-         category's page. Item types:
-           { type: "link", href }  — opens another site
-           { type: "page", page }  — opens a page inside this portal
-           (no items yet)          — shows a "coming soon" placeholder  */
+      /* ================= Projects and navigation ================= */
       var ICONS = {
         math: LUCIDE.calculator,
         music: LUCIDE.music,
@@ -1177,79 +1174,63 @@
         buddies: LUCIDE.users
       };
 
-      var CATEGORIES = [
-        {
-          id: "math", zh: "数学", en: "Math", color: "teal", icon: "math",
-          blurbZh: "乘法、加法，还有更多计算练习。",
-          blurbEn: "Multiplication, addition and more number practice.",
-          items: [
-            { zh: "乘法", en: "Multiplication", icon: "times", type: "link",
-              href: "/math/multiplication/",
-              blurbZh: "乘法表、背口诀、3D 筹码塔和小测验。",
-              blurbEn: "Times tables, chants, a 3D chip tower and quizzes." },
-            { zh: "加法", en: "Addition", icon: "plus", type: "page", page: "addition",
-              blurbZh: "加法表、凑十法和小测验。",
-              blurbEn: "Addition table, make-a-ten tricks and a quiz." },
-            { zh: "逻辑", en: "Logic", icon: "logic", type: "page", page: "logic",
-              blurbZh: "填圈圈：让两个彩环上的数字加起来一样多。",
-              blurbEn: "Fill the loops: make both coloured loops add up to the target." }
-          ]
-        },
-        {
-          id: "music", zh: "音乐", en: "Music", color: "amber", icon: "music",
-          blurbZh: "钢琴入门，跟着小手弹第一首歌。",
-          blurbEn: "First piano steps — follow the little hand and play your first song.",
-          items: [
-            { zh: "钢琴", en: "Piano", icon: "piano", type: "page", page: "piano",
-              blurbZh: "最简单的练习曲，动态示范指法，带发音跟着弹。",
-              blurbEn: "The easiest first songs, a moving hand shows the fingers, with sound." }
-          ]
-        },
-        {
-          id: "mandarin", zh: "中文", en: "Mandarin", color: "rose", icon: "mandarin",
-          blurbZh: "认识汉字，跟着笔画一笔一笔写。",
-          blurbEn: "Meet Chinese characters — follow the strokes, one by one.",
-          items: [
-            { zh: "汉字", en: "Characters", icon: "pencil", type: "page", page: "hanzi",
-              blurbZh: "按主题学常用汉字，听发音、看笔顺，还可以在汉字树里从字库添加新字。",
-              blurbEn: "Learn common characters by topic, practise stroke order, and add characters to the tree." }
-          ]
-        },
-        {
-          id: "buddies", zh: "学习伙伴", en: "Learning Buddies", color: "poke", icon: "buddies",
-          blurbZh: "和喜欢的伙伴一起学，学什么都更有劲。",
-          blurbEn: "Learn together with your favourite buddies.",
-          items: [
-            { zh: "宝可梦", en: "Pokémon", icon: "pokeball", type: "page", page: "pokemon",
-              blurbZh: "最初的伙伴图鉴：9 个地区、27 只最初的伙伴，还有电属性伙伴。",
-              blurbEn: "The first partners field guide — 27 partners from 9 regions, plus Electric friends." }
-          ]
-        },
-        { id: "cube", zh: "魔方", en: "Rubik's Cube", color: "coral", icon: "cube", items: [] },
-        { id: "origami", zh: "折纸", en: "Origami", color: "leaf", icon: "origami", items: [] }
-      ];
+      var projectPages = new Set(["addition", "logic", "piano", "hanzi", "pokemon"]);
+      var projectLinks = new Map([["multiplication", "/math/multiplication/"]]);
+      var projectColors = new Map([["math", "teal"], ["music", "amber"], ["mandarin", "rose"],
+        ["buddies", "poke"], ["cube", "coral"], ["origami", "leaf"]]);
+      var projectsById = new Map();
+      var projectSnapshot = "";
+      var currentProject = null;
+      var currentView = "home";
+      var views = { home: "view-home", category: "view-category", addition: "view-addition", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pokemon: "view-pokemon" };
 
-      function catById(id) {
-        for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].id === id) return CATEGORIES[i];
-        return null;
+      function projectElement(tag, className, text) {
+        var element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text) element.textContent = text;
+        return element;
       }
 
-      /* ================= Navigation ================= */
-      var views = { home: "view-home", category: "view-category", addition: "view-addition", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pokemon: "view-pokemon" };
-      var currentCat = null;
+      function projectPath(project) {
+        var path = [];
+        for (var node = project; node; node = projectsById.get(node.parent_id)) path.push(node);
+        return path.reverse();
+      }
+
+      function renderProjectCrumbs(container, path) {
+        var home = projectElement("button", "", "首页 Home");
+        home.dataset.go = "home";
+        container.replaceChildren(home);
+        path.forEach(function (project, index) {
+          container.append(projectElement("span", "sep", "›"));
+          var label = project.name_zh + " " + project.name_en;
+          if (index === path.length - 1) {
+            container.append(projectElement("span", "here", label));
+          } else {
+            var button = projectElement("button", "", label);
+            button.dataset.go = "project:" + project.id;
+            container.append(button);
+          }
+        });
+      }
+
+      function updateProjectNavigation() {
+        var project = currentView === "category" ? projectsById.get(currentProject) : projectsById.get(currentView);
+        var path = projectPath(project);
+        var root = path[0];
+        document.querySelectorAll("#sidebar button:not(.nav-toggle)").forEach(function (button) {
+          var active = root ? button.dataset.cat === root.id : button.dataset.go === currentView;
+          button.classList.toggle("active", active);
+          if (active) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        });
+        if (project) renderProjectCrumbs(document.querySelector("#" + views[currentView] + " .crumbs"), path);
+      }
 
       function show(viewName) {
+        currentView = viewName;
         for (var k in views) document.getElementById(views[k]).classList.toggle("on", k === viewName);
-        var category = viewName === "category" ? currentCat : CATEGORIES.find(function (cat) {
-          return cat.items.some(function (item) { return item.page === viewName; });
-        });
-        document.querySelectorAll("#sidebar button:not(.nav-toggle)").forEach(function (b) {
-          var on = category ? b.dataset.cat === category.id :
-            b.dataset.page === viewName || b.dataset.go === viewName;
-          b.classList.toggle("active", on);
-          if (on) b.setAttribute("aria-current", "page");
-          else b.removeAttribute("aria-current");
-        });
+        updateProjectNavigation();
         if (typeof stopDemo === "function") stopDemo(false);
         if (typeof stopHanzi === "function") stopHanzi();
         if (viewName === "addition" && !quiz.round && !quiz.loading) startQuiz();
@@ -1259,53 +1240,116 @@
         window.scrollTo(0, 0);
       }
 
-      function openCategory(id) {
-        var cat = catById(id);
-        if (!cat) return;
-        currentCat = cat;
-        document.getElementById("cat-crumbs").innerHTML =
-          '<button data-go="home">首页 Home</button><span class="sep">›</span>' +
-          '<span class="here">' + cat.zh + " " + cat.en + "</span>";
-        document.getElementById("cat-title").textContent = cat.zh;
-        document.getElementById("cat-sub").textContent = cat.en;
-        var body = document.getElementById("cat-body");
-        if (!cat.items.length) {
-          body.innerHTML =
-            '<div class="soon-panel">' +
-              '<div class="ic ' + cat.color + '">' + ICONS[cat.icon] + "</div>" +
-              "<h2>内容正在准备中</h2>" +
-              '<p><span class="en" style="font-weight:700">Coming soon.</span><br>「' + cat.zh + " " + cat.en + "」的课程和游戏正在准备，很快就会来到这里。</p>" +
-              '<button class="btn ghost" data-go="home">回到首页 Back home</button>' +
-            "</div>";
+      function projectIcon(project) {
+        return Object.hasOwn(ICONS, project.icon) ? ICONS[project.icon] : LUCIDE.square;
+      }
+
+      function projectDescription(project) {
+        var details = projectElement("p", "", project.description);
+        if (project.description && project.description_en) details.append(document.createElement("br"));
+        if (project.description_en) details.append(projectElement("span", "en", project.description_en));
+        return details;
+      }
+
+      function projectControl(project, className, openActivity) {
+        var link = openActivity && projectLinks.get(project.id);
+        var control = projectElement(link ? "a" : "button", className);
+        if (link) {
+          control.href = link;
+          control.target = "_blank";
+          control.rel = "noopener";
+        } else if (openActivity && projectPages.has(project.id)) {
+          control.dataset.page = project.id;
         } else {
-          var html = '<div class="grid">';
-          cat.items.forEach(function (it) {
-            var inner =
-              '<span class="ic ' + cat.color + '">' + ICONS[it.icon || cat.icon] + "</span>" +
-              "<h3>" + it.zh + '<span class="en">' + it.en + "</span></h3>" +
-              "<p>" + (it.blurbZh || "") + '<br><span class="en">' + (it.blurbEn || "") + "</span></p>" +
-              '<span class="foot"><span class="go">' + (it.type === "link" ? "打开网站 Open site ↗" : "开始学习 Start ›") + "</span></span>";
-            if (it.type === "link") {
-              html += '<a class="card" href="' + it.href + '" target="_blank" rel="noopener">' + inner + "</a>";
-            } else {
-              html += '<button class="card" data-page="' + it.page + '">' + inner + "</button>";
-            }
-          });
-          html += '<div class="card slot"><h3>更多内容</h3><p>新的练习和游戏会陆续加到这里。<br><span class="en">More lessons and games are on the way.</span></p></div>';
-          html += "</div>";
-          body.innerHTML = html;
+          control.dataset.go = "project:" + project.id;
         }
-        show("category");
+        return control;
       }
 
-      function go(target) {
-        if (target === "home") { show("home"); return; }
-        if (target.indexOf("cat:") === 0) { openCategory(target.slice(4)); return; }
+      function projectCard(project, color) {
+        var activity = !project.children.length && (projectPages.has(project.id) || projectLinks.has(project.id));
+        var card = projectControl(project, "card", activity);
+        var icon = projectElement("span", "ic " + color);
+        icon.innerHTML = projectIcon(project);
+        var heading = projectElement("h3", "", project.name_zh);
+        heading.append(projectElement("span", "en", project.name_en));
+        card.append(icon, heading);
+        if (project.description || project.description_en) card.append(projectDescription(project));
+        var foot = projectElement("span", "foot");
+        if (project.children.length) {
+          foot.append(projectElement("span", "tag", project.children.length + " 个栏目"), projectElement("span", "go", "进去看看 Explore ›"));
+        } else if (activity) {
+          foot.append(projectElement("span", "go", projectLinks.has(project.id) ? "打开网站 Open site ↗" : "开始学习 Start ›"));
+        } else {
+          foot.append(projectElement("span", "tag soon", "查看项目 View project ›"));
+        }
+        card.append(foot);
+        return card;
       }
 
-      /* navigation + home grid, both rendered from CATEGORIES */
-      (function buildNavAndHome() {
+      function renderProject(project) {
+        currentProject = project.id;
+        document.getElementById("cat-title").textContent = project.name_zh;
+        document.getElementById("cat-sub").textContent = project.name_en;
+        var description = document.getElementById("cat-description");
+        description.replaceChildren(projectDescription(project));
+        description.hidden = !project.description && !project.description_en;
+        var body = document.getElementById("cat-body");
+        body.replaceChildren();
+        if (projectPages.has(project.id) || projectLinks.has(project.id)) {
+          var start = projectControl(project, "btn project-start", true);
+          start.textContent = "开始学习 Start ›";
+          body.append(start);
+        }
+        if (project.children.length) {
+          var grid = projectElement("div", "grid");
+          var color = projectColors.get(projectPath(project)[0].id) || "teal";
+          project.children.forEach(function (child) { grid.append(projectCard(child, color)); });
+          body.append(grid);
+        } else if (!body.childElementCount && description.hidden) {
+          var soon = projectElement("div", "soon-panel");
+          soon.append(projectElement("h2", "", "内容正在准备中"), projectElement("p", "en", "Coming soon."));
+          body.append(soon);
+        }
+      }
+
+      function renderPortalProjects(projects) {
+        var snapshot = JSON.stringify(projects);
+        if (snapshot === projectSnapshot) return;
+        projectSnapshot = snapshot;
+        projectsById = new Map(projects.map(function (project) { return [project.id, { ...project, children: [] }]; }));
+        var roots = [];
+        projectsById.forEach(function (project) {
+          var parent = projectsById.get(project.parent_id);
+          if (parent) parent.children.push(project);
+          else roots.push(project);
+        });
         var nav = document.getElementById("topnav");
+        var manage = document.getElementById("open-settings");
+        nav.querySelectorAll("[data-cat]").forEach(function (button) { button.remove(); });
+        var grid = document.getElementById("home-grid");
+        grid.replaceChildren();
+        document.getElementById("home-empty").hidden = roots.length > 0;
+        roots.forEach(function (project) {
+          var button = projectElement("button", "");
+          button.dataset.cat = project.id;
+          button.dataset.go = "project:" + project.id;
+          button.innerHTML = projectIcon(project);
+          button.append(projectElement("span", "", project.name_zh), projectElement("span", "en", project.name_en));
+          button.title = project.name_zh + " " + project.name_en;
+          button.setAttribute("aria-label", button.title);
+          nav.insertBefore(button, manage);
+          grid.append(projectCard(project, projectColors.get(project.id) || "teal"));
+        });
+        if (currentView === "category") {
+          var project = projectsById.get(currentProject);
+          if (!project) { show("home"); return; }
+          renderProject(project);
+        }
+        updateProjectNavigation();
+      }
+
+      (function setupNavigation() {
         var manage = document.getElementById("open-settings");
         manage.addEventListener("click", function () { window.location.assign("/admin/api/"); });
         var sidebar = document.getElementById("sidebar");
@@ -1319,43 +1363,29 @@
         var medium = window.matchMedia("(max-width: 1000px)");
         setCompact(medium.matches);
         medium.addEventListener("change", function () { setCompact(medium.matches); });
-        toggle.addEventListener("click", function () {
-          setCompact(!sidebar.classList.contains("compact"));
-        });
-        CATEGORIES.forEach(function (cat) {
-          var b = document.createElement("button");
-          b.setAttribute("data-cat", cat.id);
-          b.innerHTML = ICONS[cat.icon] + "<span>" + cat.zh + '</span><span class="en">' + cat.en + "</span>";
-          b.addEventListener("click", function () { openCategory(cat.id); });
-          b.title = cat.zh + " " + cat.en;
-          b.setAttribute("aria-label", b.title);
-          nav.insertBefore(b, manage);
-        });
-
-        var grid = document.getElementById("home-grid");
-        CATEGORIES.forEach(function (cat) {
-          var card = document.createElement("button");
-          card.className = "card";
-          var foot = cat.items.length
-            ? '<span class="tag">' + cat.items.length + ' 个栏目 · <span class="en">' + cat.items.length + (cat.items.length === 1 ? " section" : " sections") + "</span></span>" + '<span class="go">进去看看 Explore ›</span>'
-            : '<span class="tag soon">即将推出 Coming soon</span>';
-          card.innerHTML =
-            '<span class="ic ' + cat.color + '">' + ICONS[cat.icon] + "</span>" +
-            "<h3>" + cat.zh + '<span class="en">' + cat.en + "</span></h3>" +
-            (cat.blurbZh ? "<p>" + cat.blurbZh + '<br><span class="en">' + cat.blurbEn + "</span></p>" : "") +
-            '<span class="foot">' + foot + "</span>";
-          card.addEventListener("click", function () { openCategory(cat.id); });
-          grid.appendChild(card);
-        });
+        toggle.addEventListener("click", function () { setCompact(!sidebar.classList.contains("compact")); });
       })();
 
-      /* delegated navigation: works for static and dynamically rendered controls */
-      document.addEventListener("click", function (e) {
-        var g = e.target.closest("[data-go]");
-        if (g) { go(g.getAttribute("data-go")); return; }
-        var p = e.target.closest("[data-page]");
-        if (p) { show(p.getAttribute("data-page")); }
+      document.addEventListener("click", function (event) {
+        var go = event.target.closest("[data-go]");
+        if (go?.dataset.go === "home") { show("home"); return; }
+        if (go?.dataset.go.startsWith("project:")) {
+          var project = projectsById.get(go.dataset.go.slice(8));
+          if (project) { renderProject(project); show("category"); }
+          return;
+        }
+        var page = event.target.closest("[data-page]");
+        if (page) show(page.dataset.page);
       });
+
+      import("./assets/projects.mjs").then(function (module) {
+        renderPortalProjects(module.defaultProjects);
+        return fetch("/api/projects", { credentials: "omit", signal: AbortSignal.timeout?.(10000) });
+      }).then(function (response) {
+        if (response.ok) return response.json();
+      }).then(function (data) {
+        if (Array.isArray(data?.projects)) renderPortalProjects(data.projects);
+      }).catch(function () { /* Keep the bundled projects when the service is unavailable. */ });
 
       /* ================= Addition explorer ================= */
       var EN_WORDS = ["zero","one","two","three","four","five","six","seven","eight","nine","ten",
