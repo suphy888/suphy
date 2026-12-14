@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人中心 · Super Sophie</title>
+  <link rel="stylesheet" href="/admin/api/tokens.css">
+  <link rel="stylesheet" href="/assets/theme.css">
+  <link rel="stylesheet" href="./profile.css">
+  <script src="/assets/theme.js"></script>
+  <script src="/assets/account.js" defer></script>
+  <script src="./profile.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <a class="brand" href="/">Super Sophie</a>
+      <a href="/">返回学习首页</a>
+    </div>
+  </header>
+  <main class="wrap" id="member-center">
+    <div class="list-heading">
+      <h1>个人中心</h1>
+      <div class="token-actions">
+        <a id="settings" href="/admin/api/" hidden>系统配置</a>
+        <button id="logout" class="secondary" hidden>退出登录</button>
+      </div>
+    </div>
+    <p id="notice" role="status" class="status">正在加载…</p>
+    <section id="welcome" class="panel login-panel" hidden>
+      <h2 id="auth-title">账号登录 · Sign in</h2>
+      <p class="hint">登录后，完成加法或乘法测验就能获得积分。</p>
+      <form id="auth" method="post">
+        <label>账号<input name="name" autocomplete="username" required minlength="2" maxlength="24" placeholder="2–24 位，建议使用昵称"></label>
+        <label>密码<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="至少 8 位"></label>
+        <button type="submit">登录</button>
+      </form>
+      <button id="switch" class="secondary">注册学习账号</button>
+    </section>
+    <div id="profile" hidden>
+      <section class="panel summary">
+        <div class="list-heading">
+          <div><h2 id="greeting"></h2><p id="streak"></p></div>
+          <button id="checkin"></button>
+        </div>
+        <p><strong id="balance"></strong> 可用积分</p>
+        <p id="rules"></p>
+      </section>
+      <div class="dashboard">
+        <section class="panel">
+          <h2>兑换奖励 · Rewards</h2>
+          <p class="hint">兑换后请找家长领取。</p>
+          <ul id="rewards" class="token-list"></ul>
+        </section>
+        <section class="panel">
+          <h2>学习与积分明细</h2>
+          <p class="hint">最近 50 条记录 · 北京时间</p>
+          <ul id="history" class="token-list"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

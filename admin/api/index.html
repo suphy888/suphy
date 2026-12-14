@@ -12,6 +12,7 @@
   <script src="/assets/hanzi-data.js" defer></script>
   <script src="/assets/hanzi-library.js" defer></script>
   <script src="/assets/hanzi-library-editor.js" defer></script>
+  <script src="/assets/account.js" defer></script>
   <script src="./tokens.js" defer></script>
   <title>系统配置 · Super Sophie</title>
 </head>
@@ -25,31 +26,93 @@
   <main class="wrap">
     <header class="page-title">
       <h1>系统配置</h1>
-      <p>使用站点管理员令牌验证一次，即可管理外观、字库和 Agent API 密钥。</p>
+      <p>管理员可设置全站外观、积分规则和奖励，管理账号、字库与 API 密钥。</p>
     </header>
 
     <section id="login-panel" class="panel login-panel" aria-labelledby="login-title">
-      <h2 id="login-title">管理员验证</h2>
+      <h2 id="login-title">管理员登录</h2>
+      <form id="admin-login" method="post">
+        <label>账号<input name="name" autocomplete="username" required maxlength="24"></label>
+        <label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button type="submit">登录并进入管理</button>
+      </form>
+      <details id="backup">
+      <summary>使用原管理员令牌登录或创建账号</summary>
+      <p>验证通过后，在「账号与积分」中创建管理员账号并自行设置密码。</p>
       <form id="login-form" autocomplete="off">
         <label for="admin-token">站点管理员令牌</label>
         <input type="password" id="admin-token" required maxlength="1024" spellcheck="false" autocomplete="off">
         <button type="submit">进入管理</button>
-        <p id="login-status" class="status" role="status"></p>
       </form>
+      </details>
+      <p id="login-status" class="status" role="status"></p>
     </section>
 
     <div id="dashboard" hidden>
         <nav class="settings-nav" aria-label="配置栏目 Settings sections">
           <button aria-controls="theme-settings" aria-current="true">全局外观 <span class="en">Appearance</span></button>
+          <button aria-controls="member-settings">账号与积分 <span class="en">Accounts</span></button>
+          <button aria-controls="reward-settings">奖励兑换 <span class="en">Rewards</span></button>
           <button aria-controls="view-hanzi-library">字库管理 <span class="en">Characters</span></button>
           <button aria-controls="api-settings">API 密钥 <span class="en">API Key</span></button>
         </nav>
+        <p class="status" id="settings-status" role="status"></p>
+        <section id="member-settings" class="dashboard" hidden>
+          <div class="panel">
+            <h2>全站积分规则</h2>
+            <form id="rules-form">
+              <label><input type="checkbox" name="registration"> 开放学习账号注册</label>
+              <label>每答对一题<input name="per_correct" type="number" min="0" max="1000" required></label>
+              <label>每完成一轮测验<input name="completion" type="number" min="0" max="1000" required></label>
+              <label>每日签到<input name="checkin" type="number" min="0" max="1000" required></label>
+              <label>连续学习奖励<input name="streak_bonus" type="number" min="0" max="1000" required></label>
+              <p class="token-meta">按北京时间计算。连续学习从第 2 天起，每天首次完成测验时发放。</p>
+              <button>保存规则</button>
+            </form>
+          </div>
+          <div class="admin-stack">
+            <section class="panel">
+              <h2>账号与积分调整</h2>
+              <form id="adjust-form">
+                <label>账号与余额<select name="id" required></select></label>
+                <label>调整积分<input type="number" name="amount" min="-100000" max="100000" placeholder="正数增加，负数扣除" required></label>
+                <label>原因<input name="label" maxlength="80" placeholder="如，完成课外阅读" required></label>
+                <button>确认调整</button>
+              </form>
+            </section>
+            <section class="panel">
+              <h2>创建管理员账号</h2>
+              <p class="token-meta">新管理员将拥有全部配置权限，包括密钥管理。</p>
+              <form id="new-admin" method="post">
+                <label>新账号<input name="name" autocomplete="off" minlength="2" maxlength="24" required></label>
+                <label>设置登录密码<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="至少 12 位" required></label>
+                <button>创建管理员</button>
+              </form>
+            </section>
+          </div>
+        </section>
+        <section id="reward-settings" class="dashboard" hidden>
+          <div class="panel">
+            <h2>设置奖励</h2>
+            <form id="reward-form">
+              <label>奖励名称<input name="label" maxlength="60" required placeholder="如，周末去动物园"></label>
+              <label>所需积分<input type="number" name="amount" min="1" max="100000" required></label>
+              <button>上架奖励</button>
+            </form>
+            <ul id="reward-list" class="token-list"></ul>
+          </div>
+          <div class="panel">
+            <div class="list-heading"><h2>待发放奖励</h2><button class="secondary" id="reload-settings">刷新</button></div>
+            <ul id="pending-list" class="token-list"></ul>
+          </div>
+        </section>
         <form class="settings-panel" id="theme-settings">
           <h2>全局外观 <span class="en">Appearance</span></h2>
-          <p>调整后立即生效，自动保存在当前浏览器。答题反馈保留原色。</p>
+          <p>调整时可预览效果。保存后，所有用户下次打开页面时生效。</p>
           <label>强调色 <span>导航、链接与选中状态</span><input type="color" name="accent" value="#0f766e"></label>
           <label>主按钮色 <span>主要操作，文字颜色自动适配</span><input type="color" name="primary" value="#0f766e"></label>
           <div class="theme-preview"><span>选中效果</span><button type="button" class="btn" disabled>按钮预览</button></div>
+          <button type="submit">保存全站配色</button>
           <button class="btn ghost secondary" type="reset">恢复默认配色 Reset</button>
           <p role="status"></p>
         </form>
@@ -57,7 +120,7 @@
           <div class="hz-library-toolbar">
             <div class="page-head">
               <h2 id="library-heading">字库管理</h2>
-              <p class="sub">仅保存在当前浏览器，修改将同步到本机字卡和演化树。</p>
+              <p class="sub">草稿和移除操作只影响本机。添加或编辑时选择「发布到全站」，经确认后更新线上字库。</p>
             </div>
             <button class="btn rose" type="button" data-library-add>添加字 <span class="en" lang="en">Add character</span></button>
           </div>
@@ -107,7 +170,8 @@
               <p class="hz-library-error" role="status"></p>
               <div class="hz-tree-actions">
                 <button class="hz-tree-action" type="submit" value="cancel" formnovalidate>取消 <span lang="en">Cancel</span></button>
-                <button class="hz-tree-action hz-tree-add" type="submit" value="save">保存 <span lang="en">Save</span></button>
+                <button class="hz-tree-action hz-tree-add" type="submit" value="save">保存到本机</button>
+                <button class="hz-tree-action" type="submit" value="publish">发布到全站</button>
               </div>
             </form>
           </dialog>

@@ -467,6 +467,7 @@
 </style>
 <link rel="stylesheet" href="../../assets/theme.css">
 <script src="../../assets/theme.js"></script>
+<script defer src="../../assets/account.js"></script>
 </head>
 <body>
 
@@ -485,6 +486,7 @@
         <h1>乘法小达人<span class="en">Multiplication Master</span></h1>
         <p class="lead">点一点、念一念、玩一玩，九九乘法表轻松记住！<br><span class="en">Tap it, say it, play it — mastering the times table is fun!</span></p>
         <div class="hero-badges">
+          <button class="badge" type="button" data-account style="color:inherit;cursor:pointer"><span>登录 / 注册</span></button>
           <span class="badge">九九乘法表 · 9×9 Table</span>
           <span class="badge">中文口诀 + English</span>
           <span class="badge">小测验 · Quiz</span>
@@ -791,6 +793,7 @@
     <div class="quiz-card hidden" id="quizResult">
       <div class="stars" id="resultStars"></div>
       <div class="result-score" id="resultScore"></div>
+      <p id="multiply-points" role="status"></p>
       <p class="result-msg" id="resultMsg"></p>
       <div class="wrong-list hidden" id="wrongList">
         <h3 id="wrongListTitle">再练一练这些题 · Practise these again</h3>
@@ -1599,7 +1602,7 @@
     }
     return arr;
   }
-  function makeQuestions(){
+  function makeQuestions(pairs){
     /* factors are drawn from the current range; Easy narrows it using
        the range's own easyRows/easyCols from the RANGES config */
     var rLo = difficulty === "easy" ? range.easyRows[0] : range.rows[0];
@@ -1610,6 +1613,7 @@
     while(list.length < TOTAL && guard++ < 500){
       var a = randInt(Math.max(2, rLo), rHi), b = randInt(cLo, cHi);
       if(Math.random() < 0.15) a = randInt(rLo, rHi);
+      if (pairs) [a,b] = pairs[list.length];
       var key = Math.min(a,b) + "x" + Math.max(a,b);
       if(seen[key]) continue;
       seen[key] = true;
@@ -1713,6 +1717,7 @@
     quiz.locked = true; stopTimer();
     var q = quiz.list[quiz.idx];
     var fb = document.getElementById("qFeedback");
+    if(quiz.phase === "main") quiz.answers.push(v);
     if(v === q.p){
       if(quiz.phase === "main") quiz.score++;
       quiz.streak++;
@@ -1736,6 +1741,7 @@
     if(!quiz || quiz.locked) return;
     quiz.locked = true;
     var q = quiz.list[quiz.idx];
+    if(quiz.phase === "main") quiz.answers.push(null);
     quiz.streak = 0;
     quiz.roundWrongs.push(q);
     if(quiz.phase === "main") quiz.firstWrongs.push(q);
@@ -1747,6 +1753,7 @@
   }
 
   function showResult(){
+    learning.finish(quiz.practice, quiz.answers, document.getElementById("multiply-points"));
     stopTimer();
     playEl.classList.add("hidden");
     resultEl.classList.remove("hidden");
@@ -1779,8 +1786,13 @@
     }
   }
 
-  document.getElementById("startQuiz").addEventListener("click", function(){
-    quiz = { list: makeQuestions(), idx: 0, score: 0, streak: 0, best: 0, phase: "main", round: 1, firstWrongs: [], roundWrongs: [], pendingReview: false, locked: false, timerId: null, timeLeft: 0 };
+  document.getElementById("startQuiz").addEventListener("click", async function(){
+    var chosen = range, level = difficulty;
+    this.disabled = true;
+    var practice = await learning.start({ subject: "multiply", range: chosen.id, easy: level === "easy" });
+    this.disabled = false;
+    if (chosen !== range || level !== difficulty) return;
+    quiz = { practice: practice, answers: [], list: makeQuestions(practice.questions), idx: 0, score: 0, streak: 0, best: 0, phase: "main", round: 1, firstWrongs: [], roundWrongs: [], pendingReview: false, locked: false, timerId: null, timeLeft: 0 };
     setupEl.classList.add("hidden");
     resultEl.classList.add("hidden");
     playEl.classList.remove("hidden");

@@ -130,7 +130,7 @@
   readStorage();
   rebuild();
 
-  window.initHanziLibraryPage = function (section) {
+  window.initHanziLibraryPage = function (section, publish) {
     if (section.dataset.ready) return;
     section.dataset.ready = "true";
     var search = section.querySelector("[data-library-search]");
@@ -237,6 +237,10 @@
     var clearImage = form.querySelector("[data-clear-image]");
     var defaultImage = form.querySelector("[data-default-image]");
     var submit = form.querySelector('[value="save"]');
+    var publishing = false;
+    dialog.addEventListener("cancel", function (event) {
+      if (publishing) event.preventDefault();
+    });
     var image;
     var revision = 0;
 
@@ -317,9 +321,10 @@
       statusMessage(removing ? "已移除「" + ch + "」 · Removed" : "已恢复「" + ch + "」 · Restored", saved);
       filter.focus();
     });
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
       if (event.submitter && event.submitter.value === "cancel") return;
       event.preventDefault();
+      if (submit.disabled) return;
       var ch = fields.character.value.trim();
       var info = { py: fields.py.value.trim(), en: fields.en.value.trim(), st: Number(fields.st.value),
         image: image, includesExplanation: true,
@@ -332,6 +337,24 @@
         error.textContent = "此字已有记录，请编辑或恢复。 · This character already exists. Edit or restore its entry.";
         return;
       }
+      var published = event.submitter?.value === "publish";
+      if (published) {
+        if (!window.confirm("将「" + ch + "」的内容和所选图片发布给所有用户？此操作将提交到 GitHub，并触发网站部署。")) return;
+        publishing = true;
+        const controls = Array.from(fields).filter(field => !field.disabled);
+        controls.forEach(field => { field.disabled = true; });
+        error.textContent = "正在发布…";
+        try {
+          await publish(ch, info, baseEntries.get(ch));
+          if (!dialog.open) return;
+        } catch (failure) {
+          error.textContent = failure.message;
+          return;
+        } finally {
+          publishing = false;
+          controls.forEach(field => { field.disabled = false; });
+        }
+      }
       if (!editing) {
         topic.value = CUSTOM;
         filter.value = "active";
@@ -340,7 +363,8 @@
       }
       var saved = save(ch, { info: info, archived: Boolean(editing && archived.has(ch)) });
       dialog.close();
-      statusMessage("已保存「" + ch + "」 · Saved", saved);
+      if (published) status.textContent = "已提交「" + ch + "」，部署完成后全站生效。";
+      else statusMessage("已保存到本机「" + ch + "」 · Saved", saved);
     });
     window.addEventListener(CHANGE, render);
     render();

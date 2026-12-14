@@ -1,0 +1,14 @@
+a { color: var(--teal-deep); font-weight: 700; }
+.token-actions { align-items: center; gap: 1rem; }
+#notice { margin: .5rem 0 1rem; font-size: 1rem; }
+.login-panel { margin: 2rem auto; padding: 1.75rem; }
+.login-panel button { width: 100%; }
+#switch, .login-panel input { margin-top: .5rem; }
+.hint { margin: .45rem 0 1rem; color: var(--muted); font-size: .94rem; }
+.summary { margin-bottom: 1.25rem; background: linear-gradient(110deg,var(--teal-tint),var(--surface)); padding: 1.5rem; }
+#balance { font-size: 2.7rem; color: var(--teal-deep); }
+#rules, #streak { color: var(--muted); font-size: .95rem; }
+li span { font-size: .88rem; display: block; color: var(--muted); }
+li div { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+li b { color: var(--teal-deep); }
+#profile h2 { overflow-wrap: anywhere; }

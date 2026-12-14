@@ -173,3 +173,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .hz-library-status, .hz-library-error { color: var(--rose); min-height: 1.2em; margin-block: .5rem; }
 .hz-library-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-block: .85rem; }
 .hz-library-fields .wide { grid-column: 1 / -1; }
+
+#backup { margin: 1.4rem 0 .6rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+#backup summary { cursor: pointer; font-weight: 700; color: var(--teal-deep); }
+#backup p { margin-top: .65rem; color: var(--muted); font-size: .9rem; }
+.settings-nav { flex-wrap: wrap; margin-bottom: .4rem; }
+.settings-nav button { white-space: nowrap; }
+#settings-status { margin-bottom: .8rem; font-size: .95rem; }
+.admin-stack { display: grid; gap: 1rem; min-width: 0; }
+.dashboard .panel { min-width: 0; overflow-wrap: anywhere; }
+.dashboard form, .login-panel form { gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+input[type=checkbox] { width: auto; accent-color: var(--teal); }
+#reward-list, #pending-list { margin-top: 1rem; }
+#login-status { margin-top: .75rem; }
+@media (max-width: 520px) {
+  .settings-nav { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .settings-nav button { justify-self: stretch; }
+}

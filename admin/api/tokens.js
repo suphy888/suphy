@@ -22,7 +22,7 @@ function selectSection(button) {
     panel.hidden = item !== button;
     if (panel.hidden) item.removeAttribute("aria-current");
     else item.setAttribute("aria-current", "true");
-    if (!panel.hidden && panel.id === "view-hanzi-library") window.initHanziLibraryPage(panel);
+    if (!panel.hidden && panel.id === "view-hanzi-library") window.initHanziLibraryPage(panel, publishCharacter);
   }
 }
 for (const button of sections) {
@@ -37,20 +37,25 @@ function status(id, message, error = false) {
 }
 
 async function api(active, method, body, path = "/api/tokens") {
-  const headers = { Authorization: "Bearer " + active.adminToken };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const headers = { "X-Suphy": "1" };
+  if (active.adminToken) headers.Authorization = "Bearer " + active.adminToken;
+  if (body !== undefined) headers["Content-Type"] = body instanceof Blob ? body.type : "application/json";
   const response = await fetch(path, {
     method,
     headers,
     cache: "no-store",
-    body: body === undefined ? undefined : JSON.stringify(body)
+    body: body instanceof Blob ? body : JSON.stringify(body)
   });
   if (!response.ok) {
     const error = new Error("请求未完成，请稍后重试。");
     error.status = response.status;
-    if (response.status === 401 || response.status === 403) error.message = "请使用站点管理员令牌。";
+    if (response.status === 401 || response.status === 403) error.message = "请重新登录管理员账号或使用站点管理员密钥。";
     if (response.status === 503) error.message = "令牌管理服务暂不可用，请检查部署配置。";
     if (response.status === 404 && path === "/api/tokens/copy") error.message = "此令牌已撤销或没有可复制的 Key。请刷新列表。";
+    if (path === "/api/settings" || path === "/api/hanzi" || path.startsWith("/api/media?")) {
+      const data = await response.json().catch(() => null);
+      if (data?.message) error.message = data.message;
+    }
     throw error;
   }
   return response.json();
@@ -80,7 +85,13 @@ function resetSession() {
   tokenList.replaceChildren();
   status("create-status", "");
   status("list-status", "");
-  byId("admin-token").focus();
+  byId("admin-login").reset();
+  byId("backup").open = false;
+  for (const id of ["rules-form", "new-admin", "adjust-form", "reward-form"]) byId(id).reset();
+  byId("adjust-form").elements.id.replaceChildren();
+  byId("reward-list").replaceChildren();
+  byId("pending-list").replaceChildren();
+  status("settings-status", "");
 }
 
 function textElement(tag, text, className = "") {
@@ -151,16 +162,10 @@ loginForm.addEventListener("submit", async (event) => {
   input.value = "";
   status("login-status", "");
   try {
-    active.tokens = (await api(active, "GET")).tokens;
+    const { role } = await api(active, "GET", undefined, "/api");
     if (attempt !== loginAttempt) return;
-    if (!Array.isArray(active.tokens)) throw new Error("管理服务返回异常。");
-    session = active;
-    loginPanel.hidden = true;
-    dashboard.hidden = false;
-    signOut.hidden = false;
-    renderList();
-    selectSection(sections[0]);
-    sections[0].focus();
+    if (role !== "admin") throw new Error("请使用站点管理员令牌。");
+    openDashboard(active);
   } catch (error) {
     status("login-status", error.message, true);
   } finally {
@@ -168,7 +173,15 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
-signOut.addEventListener("click", resetSession);
+signOut.addEventListener("click", async () => {
+  try {
+    if (session && !session.adminToken) await learning.api({ action: "logout" });
+    resetSession();
+    status("login-status", "已退出管理。");
+  } catch {
+    status("settings-status", "未能退出，请检查连接后重试。", true);
+  }
+});
 window.addEventListener("pagehide", resetSession);
 
 createForm.addEventListener("submit", async (event) => {
@@ -307,3 +320,170 @@ tokenList.addEventListener("click", async (event) => {
     button.disabled = false;
   }
 });
+
+async function openDashboard(active) {
+  session = active;
+  loginPanel.hidden = true;
+  dashboard.hidden = false;
+  signOut.hidden = false;
+  status("login-status", "");
+  renderList();
+  selectSection(sections[0]);
+  loadSettings(active, true);
+  try {
+    const { tokens } = await api(active, "GET");
+    if (session !== active || active.changeCount) return;
+    active.tokens = tokens;
+    renderList();
+  } catch (error) {
+    showError(active, "list-status", error);
+  }
+}
+
+async function resumeAdmin(attempt) {
+  const { user } = await learning.refresh();
+  if (attempt !== loginAttempt || user?.role !== "admin") return;
+  await openDashboard({ tokens: [], changeCount: 0 });
+}
+
+byId("admin-login").onsubmit = async event => {
+  event.preventDefault();
+  const attempt = ++loginAttempt;
+  const button = event.submitter;
+  button.disabled = true;
+  status("login-status", "");
+  try {
+    const credentials = Object.fromEntries(new FormData(event.target));
+    await learning.api({ ...credentials, action: "login", adminOnly: true });
+    event.target.reset();
+    await resumeAdmin(attempt);
+  } catch (error) {
+    if (attempt === loginAttempt) status("login-status", error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+};
+window.addEventListener("pageshow", () => {
+  resumeAdmin(++loginAttempt).catch(() => {
+    status("login-status", "账号服务不可用，可尝试使用管理员密钥。", true);
+  });
+});
+
+function renderRewards(list, entries, pending) {
+  list.replaceChildren();
+  if (!entries.length) list.textContent = pending ? "暂无待发放的奖励。" : "暂无可兑换奖励。";
+  for (const entry of entries) {
+    const item = textElement("li", "", "list-heading");
+    const label = pending ? entry.day + " · " + entry.name + " · " + entry.label : entry.title;
+    const button = textElement("button", pending ? "确认发放" : "下架", "secondary");
+    button.onclick = () => {
+      if (confirm(button.textContent + "「" + label + "」？")) {
+        saveSettings(button, { action: pending ? "fulfill" : "retire", id: entry.id }, "已更新奖励。");
+      }
+    };
+    item.append(textElement("span", label + " · " + entry.cost + " 分"), button);
+    list.append(item);
+  }
+}
+
+async function loadSettings(active, initial = false) {
+  try {
+    const data = await api(active, "GET", undefined, "/api/settings");
+    if (active !== session) return;
+    if (initial) {
+      siteTheme.set(data.rules);
+      const fields = byId("rules-form").elements;
+      fields.registration.checked = !!data.rules.registration;
+      for (const key of ["per_correct","completion","checkin","streak_bonus"]) fields[key].value = data.rules[key];
+      if (!data.members.some(member => member.role === "admin")) {
+        selectSection(sections[1]);
+        status("settings-status", "请创建首个管理员账号，以后即可使用账号密码登录。");
+      }
+    }
+    const select = byId("adjust-form").elements.id;
+    const current = select.value;
+    select.replaceChildren(new Option("请选择账号", ""));
+    for (const m of data.members) {
+      select.add(new Option(m.name + (m.role === "admin" ? " · 管理员" : "") + " · " + m.balance + " 分", m.id));
+    }
+    select.value = current;
+    renderRewards(byId("reward-list"), data.rewards, false);
+    renderRewards(byId("pending-list"), data.pending, true);
+  } catch (error) {
+    showError(active, "settings-status", error);
+  }
+}
+byId("reload-settings").onclick = () => loadSettings(session);
+
+async function saveSettings(button, body, message) {
+  const active = session;
+  if (!active) return;
+  button.disabled = true;
+  status("settings-status", "正在保存…");
+  try {
+    await api(active, "POST", body, "/api/settings");
+    if (active !== session) return;
+    if (body.action === "theme") siteTheme.set(body);
+    if (["createAdmin","adjust","reward"].includes(body.action)) button.form.reset();
+    status("settings-status", message);
+    await loadSettings(active);
+  } catch (error) {
+    showError(active, "settings-status", error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+for (const [id, action, message] of [
+  ["theme-settings","theme","已保存全站配色。"],
+  ["rules-form","rules","已保存全站积分与注册设置。"],
+  ["adjust-form","adjust","已调整积分。"],
+  ["reward-form","reward","已上架奖励。"],
+  ["new-admin","createAdmin","已创建管理员。退出管理后即可用新账号登录。"]
+]) {
+  byId(id).onsubmit = event => {
+    event.preventDefault();
+    const form = event.target;
+    const body = { action, ...Object.fromEntries(new FormData(form)) };
+    if (action === "theme") Object.assign(body, siteTheme.get());
+    if (action === "rules") {
+      body.registration = form.elements.registration.checked;
+      for (const key of ["per_correct","completion","checkin","streak_bonus"]) body[key] = Number(body[key]);
+    }
+    if (action === "reward" || action === "adjust") body.amount = Number(body.amount);
+    if (action === "adjust") {
+      if (!body.amount) return status("settings-status", "调整积分不能为零。", true);
+      body.requestId = crypto.randomUUID();
+    }
+    saveSettings(event.submitter, body, message);
+  };
+}
+
+async function publishCharacter(character, info, original) {
+  const active = session;
+  const { revision, dataset } = await api(active, "GET", undefined, "/api/hanzi");
+  const remote = new Map(dataset.entries).get(character);
+  if (JSON.stringify(remote) !== JSON.stringify(original)) {
+    throw new Error("线上字库已有更新，请先保存本地草稿，待部署完成后刷新并核对。");
+  }
+  const fields = {
+    py: info.py, en: info.en, st: info.st, example: info.example || null,
+    explain: null, trad: info.trad || null, tradSt: info.trad ? info.tradSt : null
+  };
+  if (original && [original.example, original.explain].filter(Boolean).join("\n") === info.example) {
+    delete fields.example;
+    delete fields.explain;
+  }
+  if (info.image === "") fields.pic = null;
+  if (info.image && active === session) {
+    const [type, data] = info.image.split(",");
+    const ext = type.includes("webp") ? "webp" : "png";
+    const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+    const file = new Blob([bytes], { type: "image/" + ext });
+    const name = "hz-" + crypto.randomUUID() + "." + ext;
+    await api(active, "POST", file, "/api/media?name=" + name);
+    fields.pic = [name, 1];
+  }
+  if (active !== session) throw new Error("请重新登录。");
+  await api(active, "PATCH", { revision, operations: [{ type: "character.upsert", character, fields }] }, "/api/hanzi");
+}

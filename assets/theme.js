@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var key = "suphy.theme.v1";
+  var key = "suphy.theme.v2";
   var root = document.documentElement;
   var form;
   var colors = {};
@@ -42,17 +42,14 @@
     apply();
   }
 
-  function save() {
-    apply();
-    var status = form.querySelector('[role="status"]');
-    try {
-      localStorage.setItem(key, JSON.stringify(colors));
-      status.textContent = "已保存 · Saved";
-    } catch (err) {
-      status.textContent = "无法保存配色，仅本页有效。";
+  window.siteTheme = {
+    get: () => ({ accent: colors.accent || null, primary: colors.primary || null }),
+    set: function (rules) {
+      colors = { accent: rules.accent, primary: rules.primary };
+      apply();
+      try { localStorage.setItem(key, JSON.stringify(colors)); } catch {}
     }
-  }
-
+  };
   load();
   window.addEventListener("storage", function (event) {
     if (event.key === key || event.key === null) load();
@@ -63,12 +60,12 @@
     apply();
     form.oninput = function (event) {
       colors[event.target.name] = event.target.value;
-      save();
+      apply();
     };
     form.onreset = function (event) {
       event.preventDefault();
       colors = {};
-      save();
+      apply();
     };
   });
 })();

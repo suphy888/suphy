@@ -126,6 +126,7 @@
       .brand-name { font-size: 1.22rem; font-weight: 800; }
       .brand-slogan { text-wrap: balance; display: block; font-size: .74rem; color: var(--teal); }
       .topnav { display: flex; flex-direction: column; gap: .35rem; margin: 1.25rem 0; }
+      .topnav [data-account] span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9rem; }
       .topnav .en { font-size: .82rem; font-weight: 600; opacity: .8; }
       .sidebar .nav-toggle { border: 1px solid var(--line); font-size: .85rem; }
       main { flex: 1; min-width: 0; max-width: 1080px; margin: 0 auto; padding: 2rem clamp(1rem, 3vw, 2.5rem) 3rem; }
@@ -803,6 +804,7 @@
     </style>
     <link rel="stylesheet" href="./assets/theme.css">
     <script src="./assets/theme.js"></script>
+    <script defer src="./assets/account.js"></script>
   </head>
   <body>
     <header class="sidebar" id="sidebar">
@@ -811,6 +813,10 @@
         <span class="en brand-name">Super Sophie<span class="brand-slogan">Explore Beyond, Win Within</span></span>
       </button>
       <nav class="topnav" id="topnav" aria-label="主导航 Main navigation">
+        <button data-account title="个人中心" aria-label="登录 / 注册 · 个人中心">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg>
+          <span>登录 / 注册</span><span class="en">My account</span>
+        </button>
         <button id="open-settings" aria-label="配置 Settings" title="系统配置 Settings">
           <svg class="lucide lucide-sliders-horizontal" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /> </svg>
           <span>配置</span><span class="en">Settings</span>
@@ -889,6 +895,7 @@
             <button data-mode="20">20 以内 <span class="en">Within 20</span></button>
             <button data-mode="100">100 以内 <span class="en">Within 100</span></button>
           </div>
+          <p id="quiz-loading" role="status" hidden>正在准备题目…</p>
           <div id="quiz-live">
             <div class="quiz-meta">
               <span>第 <b id="q-num">1</b> / 10 题 <span class="en">Question</span></span>
@@ -905,6 +912,7 @@
           <div id="quiz-done" hidden>
             <div class="stars" id="q-stars"></div>
             <div class="quiz-fb" id="q-done-text"></div>
+            <p id="add-points" role="status"></p>
             <div class="quiz-actions">
               <button class="btn" id="q-again">再来一轮 Play again</button>
             </div>
@@ -1244,6 +1252,7 @@
         });
         if (typeof stopDemo === "function") stopDemo(false);
         if (typeof stopHanzi === "function") stopHanzi();
+        if (viewName === "addition" && !quiz.round && !quiz.loading) startQuiz();
         if (viewName === "logic" && typeof initLogic === "function") initLogic();
         if (viewName === "hanzi" && typeof initHanzi === "function") initHanzi();
         if (viewName === "pokemon" && typeof initPokemon === "function") initPokemon();
@@ -1453,7 +1462,8 @@
       function newQuestion() {
         quiz.answered = false;
         var m = quiz.mode, a, b;
-        if (m === 10) { a = randInt(0, 10); b = randInt(0, 10 - a); }
+        if (quiz.round.questions) { [a, b] = quiz.round.questions[quiz.n]; }
+        else if (m === 10) { a = randInt(0, 10); b = randInt(0, 10 - a); }
         else if (m === 20) { a = randInt(2, 19); b = randInt(1, 20 - a); if (b < 0) b = 1; }
         else { a = randInt(11, 89); b = randInt(11, 99 - a); }
         quiz.a = a; quiz.b = b;
@@ -1491,6 +1501,7 @@
       function answer(btn, v) {
         if (quiz.answered) return;
         quiz.answered = true;
+        quiz.answers.push(v);
         var sum = quiz.a + quiz.b;
         var fb = document.getElementById("q-fb");
         var btns = document.querySelectorAll("#q-opts button");
@@ -1515,7 +1526,19 @@
         next.hidden = false;
       }
 
-      function startQuiz() {
+      var roundNumber = 0;
+      async function startQuiz() {
+        var current = ++roundNumber;
+        quiz.loading = true;
+        document.getElementById("quiz-loading").hidden = false;
+        document.getElementById("quiz-live").hidden = true;
+        document.getElementById("quiz-done").hidden = true;
+        var round = await learning.start({ subject: "add", mode: quiz.mode });
+        if (current !== roundNumber) return;
+        quiz.loading = false;
+        document.getElementById("quiz-loading").hidden = true;
+        quiz.round = round;
+        quiz.answers = [];
         quiz.n = 0; quiz.score = 0; quiz.streak = 0;
         document.getElementById("quiz-live").hidden = false;
         document.getElementById("quiz-done").hidden = true;
@@ -1523,6 +1546,7 @@
       }
 
       function finishQuiz() {
+        learning.finish(quiz.round, quiz.answers, document.getElementById("add-points"));
         document.getElementById("quiz-live").hidden = true;
         document.getElementById("quiz-done").hidden = false;
         var stars = quiz.score >= 9 ? 3 : quiz.score >= 7 ? 2 : quiz.score >= 4 ? 1 : 0;
@@ -1547,7 +1571,6 @@
           startQuiz();
         });
       });
-      startQuiz();
 
       /* ================= Piano =================
          Songs use only the right-hand five-finger position (C D E F G).
@@ -2060,12 +2083,12 @@
           var detail = "";
           if (d.explain || d.words || d.sentence || d.example) {
             detail = '<div class="hz-detail"><div class="hz-detail-in"><div>' +
-              (d.example && (!d.words || d.editedExample) ? '<p class="hz-notes">' + hzEscape(d.example) + "</p>" : "") +
+              (d.example && (!d.words || !d.explain || d.editedExample) ? '<p class="hz-notes">' + hzEscape(d.example) + "</p>" : "") +
               (d.explain ? "<p>" + hzEscape(d.explain) + "</p>" : "") +
               (d.words ? d.words.map(function (w) {
-                return '<p class="hz-w"><b>' + w[0] + "</b> " + w[1] + ' <span class="en">' + w[2] + "</span></p>";
+                return '<p class="hz-w"><b>' + hzEscape(w[0]) + "</b> " + hzEscape(w[1]) + ' <span class="en">' + hzEscape(w[2]) + "</span></p>";
               }).join("") : "") +
-              (d.sentence ? '<p class="hz-s">' + d.sentence[0] + "<br>" + d.sentence[1] + ' <span class="en">' + d.sentence[2] + "</span></p>" : "") +
+              (d.sentence ? '<p class="hz-s">' + hzEscape(d.sentence[0]) + "<br>" + hzEscape(d.sentence[1]) + ' <span class="en">' + hzEscape(d.sentence[2]) + "</span></p>" : "") +
               "</div></div></div>";
           }
           html += '<div class="hz-card" data-ch="' + ch + '">' + picHtml +
