@@ -1,3 +1,20 @@
+# Learning pages: scripts only from this site. r2.dev stays allowed while /media/ falls back to it
+# (SUPHY_MEDIA unbound); remove it from img-src and media-src once the binding is in place.
+/
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pub-a886d783a3d846509b925a6f46147540.r2.dev; media-src 'self' https://pub-a886d783a3d846509b925a6f46147540.r2.dev; connect-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+
+/index.html
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pub-a886d783a3d846509b925a6f46147540.r2.dev; media-src 'self' https://pub-a886d783a3d846509b925a6f46147540.r2.dev; connect-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+
+/math/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pub-a886d783a3d846509b925a6f46147540.r2.dev; media-src 'self' https://pub-a886d783a3d846509b925a6f46147540.r2.dev; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+
 /admin/api/*
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer

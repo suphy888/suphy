@@ -50,6 +50,12 @@ async function readLimited(request, limit) {
   return body;
 }
 
+// Drops the edge copy served by /media/, so a replaced or deleted image is not served stale.
+async function forget(request, name) {
+  if (typeof caches === "undefined") return;
+  await caches.default.delete(new Request(new URL(MEDIA_PATH + name, request.url))).catch(() => {});
+}
+
 async function remove(request, env, name) {
   // Only unreferenced character illustrations can be deleted, e.g. after a failed publish.
   if (!name.startsWith("hz-")) return failure(403, "media_protected", "Only hz- illustrations can be deleted.");
@@ -61,6 +67,7 @@ async function remove(request, env, name) {
       return failure(409, "media_in_use", "The catalog still uses this image.");
     }
     await env.SUPHY_MEDIA.delete(name);
+    await forget(request, name);
   } catch {
     return failure(503, "media_unavailable", "Could not delete the image.");
   }
@@ -113,6 +120,7 @@ export async function onRequest({ request, env }) {
       httpMetadata: { contentType, cacheControl: "public, max-age=86400" },
       customMetadata: { actor: actorOf(principal) }
     });
+    if (overwrite) await forget(request, name);
   } catch {
     return failure(503, "media_unavailable", "Could not store the image.");
   }
