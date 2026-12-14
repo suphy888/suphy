@@ -44,7 +44,7 @@
         notifySessionChange();
         location.reload();
       };
-      document.body.prepend(banner);
+      document.body.append(banner);
     }
     banner.querySelector("span").textContent = user.actor.name + " 正在以「" + user.name + "」的身份" +
       (user.acting.mode === "manage" ? "代为管理" : "学习") + "，积分记录会注明代操作。";

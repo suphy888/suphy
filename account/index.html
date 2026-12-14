@@ -64,7 +64,7 @@
       </div>
       <div class="dashboard manage-only" hidden>
         <section class="panel">
-          <h2>本账号积分规则</h2>
+          <h2>积分规则</h2>
           <p class="hint" id="rules-note"></p>
           <form id="rules-form">
             <label>每答对一题<input name="per_correct" type="number" min="0" max="1000" required></label>
@@ -87,7 +87,7 @@
           </form>
         </section>
         <section class="panel">
-          <h2>本账号奖励</h2>
+          <h2>奖励</h2>
           <p class="hint">在学习模式下可以用积分兑换。兑换后在积分明细里确认发放。</p>
           <form id="reward-form">
             <label>奖励名称<input name="label" maxlength="60" required placeholder="如，周末去动物园"></label>
@@ -97,7 +97,7 @@
           <ul id="manage-rewards" class="token-list"></ul>
         </section>
         <section class="panel">
-          <h2>本账号栏目</h2>
+          <h2>栏目</h2>
           <p class="hint">勾选表示可见，默认全部可见。只能在全局管理允许的范围内选择；取消勾选的栏目及其子栏目在首页隐藏。</p>
           <form id="projects-form">
             <div id="account-projects"></div>
@@ -121,7 +121,7 @@
         </section>
         <section class="panel token-only" hidden>
           <h2>令牌</h2>
-          <p class="hint">给 Agent 使用，代替本账号做管理，不能用于学习。令牌可随时复制，操作记录会注明是哪个令牌。</p>
+          <p class="hint">给 Agent 使用，代替这个账号做管理，不能用于学习。令牌可随时复制，操作记录会注明是哪个令牌。</p>
           <form id="token-form">
             <label>名称<input name="name" maxlength="80" required placeholder="如，内容维护 Agent"></label>
             <fieldset id="token-scopes" class="scopes"><legend>权限</legend></fieldset>
