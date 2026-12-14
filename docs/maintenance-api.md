@@ -1,6 +1,6 @@
 # Suphy 资料维护 API
 
-维护接口支持管理员登录会话、备用站点管理员令牌和多个可单独撤销的 Agent 令牌。Agent 可以通过 `GET /api` 查看自己有权操作的资源。目前已接入[汉字字库和演化树](hanzi-api.md)。
+维护接口支持网页登录会话和账号 token。每个账号可以创建多个 token 给不同的 Agent 使用，token 代替该账号做管理，不能用于学习。Agent 可以通过 `GET /api` 查看自己所属的账号、权限和可用资源。目前已接入[汉字字库和演化树](hanzi-api.md)。
 
 ## 首次上线配置
 
@@ -12,20 +12,29 @@
 
 | 名称 | 值 |
 | --- | --- |
-| `SUPHY_API_TOKEN` | 站点总管理员令牌。可在自己的终端运行 `openssl rand -hex 32` 生成。 |
-| `SUPHY_AGENT_TOKEN_ENCRYPTION_KEY` | API Key 加密密钥。可运行 `openssl rand -base64 32` 生成。请将这一值备份到密码管理器，以便持续复制已创建的 Key。 |
+| `SUPHY_API_TOKEN` | 管理 token，只能用来创建账号（含管理员账号）。可在自己的终端运行 `openssl rand -hex 32` 生成。 |
+| `SUPHY_AGENT_TOKEN_ENCRYPTION_KEY` | 账号 token 加密密钥，用于让账号随时复制自己的 token。可运行 `openssl rand -base64 32` 生成，并备份到密码管理器。更换后，已创建的 token 仍可使用，但无法再复制。 |
 
 请把密钥直接填到 Secret 设置中。配置在下一次部署后生效。若要测试预览环境，请为它配置独立的数据库、桶和凭据。
 
 从旧版本升级时，可以在 GitHub 撤销原来的 `SUPHY_GITHUB_TOKEN`，并在 Pages 中删除这个 Secret 以及 `SUPHY_GITHUB_REPOSITORY`、`SUPHY_GITHUB_BRANCH` 变量。首次读取字库时，服务把仓库里的 [assets/hanzi-data.js](../assets/hanzi-data.js) 导入 D1。此后线上字库以 D1 为准，这个文件只在 D1 为空或不可用时作为初始和备用数据。
 
-## 管理 Agent 令牌
+## 账号与权限
 
-首次部署后，用站点管理员密钥进入 `/admin/api/`，在「账号」中创建具有「管理」权限的账号。需要操作 Agent 密钥的账号还应获得「密钥管理」。使用站点管理员密钥或具有这两项权限的账号登录后，可以打开「API 密钥」。输入名称，为字库和演化树分别选择「无权限」「只读」或「读写」，至少授予一项权限。创建后可在列表里点「复制 API Key」，把它配置给相应的 Agent。列表返回尾号和权限，完整 Key 在主动复制时读取。撤销会使令牌无法通过后续请求的验权，并清除其可恢复密文。
+- 每个账号有学习密码（至少 8 位）和管理密码（至少 12 位），两者不能相同。登录时服务器按输入的密码进入学习模式或管理模式。学习模式会话 30 天，管理模式 12 小时。
+- 学习模式可以做题得分、签到、兑换奖励、修改学习密码。管理模式另外可以设置本账号的积分规则、加减积分、确认奖励发放、修改两个密码，以及创建和复制本账号的 token。
+- 权限列表（多选）只在管理模式下生效：「管理员」可以创建账号并分配权限、重置密码、撤销任何 token、查看审计日志，以及「以 TA 身份学习」或「代为管理」其他账号；「站点配置」可以修改全局外观、项目、默认积分规则、奖励和字库。不能撤掉自己的管理员权限，至少保留一个管理员。
+- 代入其他账号最长 2 小时，期间不使用管理员权限，也不能改该账号的密码。积分流水会记下操作人，代入期间的写操作计入审计日志。
+- 管理 token（`SUPHY_API_TOKEN`）只能调用 `POST /api/settings` 的 `createAccount`，不能读取账号、改权限或密码、调积分、改配置或字库。所有管理员都忘记密码时，用它创建新的管理员，再重置其他账号的密码。
+- 留痕处（积分流水、审计日志、字库修改记录）只保存不可修改的账号 ID 和 token ID，显示时再查当前名称。
 
-此前只保存哈希的令牌仍可用于已授权的请求。为这些 Agent 创建新令牌并替换凭据后，即可在列表中复制新 Key。若更换加密密钥，旧密文需要原密钥才能解开，宜先为受影响的 Agent 安排替换。
+首次部署后打开 `/admin/api/`，展开「使用管理 token 创建初始管理账号」，填写管理 token、账号名、两个密码并勾选权限。之后用该账号的管理密码登录。
 
-管理页的 `GET /api/tokens` 返回令牌元数据，`POST /api/tokens` 接收 `{"name":"资料维护","permissions":{"library":"write","tree":"read"}}`，`DELETE /api/tokens` 接收 `{"id":"令牌 ID"}` 并撤销目标令牌。权限值为 `none`、`read`、`write`，读写包含读取。`POST /api/tokens/copy` 接收 `{"id":"令牌 ID"}` 并返回管理员可复制的完整 Key。
+## 账号 token
+
+在个人中心用管理密码登录本人账号后，可以创建、复制和撤销 token。token 的权限从「管理本账号」和账号自己拥有的权限中选择；使用时还会与账号当前的权限取交集，账号被撤销某项权限后，token 的同项权限立即失效。token 不能登录网页、不能学习、不能管理 token 或修改密码。带「管理员」权限的 token 可以加请求头 `X-Suphy-Act-As: <账号 ID>` 代为管理该账号。
+
+`GET /api/tokens` 列出本账号的 token；`POST /api/tokens` 接收 `{"name":"内容维护","scopes":["manage","site"]}` 并返回 `{token, entry}`；`POST /api/tokens` 接收 `{"copy":"token ID"}` 返回完整 token；`DELETE /api/tokens` 接收 `{"id":"token ID"}` 撤销。这些接口只接受网页上的管理模式会话。
 
 ## Agent 接入
 
@@ -33,7 +42,7 @@
 
 ```sh
 curl --fail-with-body 'https://suphy.pages.dev/api' \
-  -H "Authorization: Bearer ${SUPHY_AGENT_TOKEN}"
+  -H "Authorization: Bearer ${SUPHY_TOKEN}"
 ```
 
 目录会列出当前令牌的权限和可用的 HTTP 方法。写入立即生效，不需要等待部署。

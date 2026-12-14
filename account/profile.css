@@ -12,3 +12,6 @@ li span { font-size: .88rem; display: block; color: var(--muted); }
 li div { min-width: 0; overflow-wrap: anywhere; flex: 1; }
 li b { color: var(--teal-deep); }
 #profile h2 { overflow-wrap: anywhere; }
+#mode { color: var(--muted); font-size: .95rem; font-weight: 700; }
+.manage-only, .own-only { margin-top: 1rem; }
+#history-more { margin-top: .6rem; }

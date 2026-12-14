@@ -1,26 +1,18 @@
 import { applyOperations, CatalogError } from "../../lib/hanzi-data.mjs";
 import { CatalogSizeError, loadCatalog, saveCatalog } from "../../lib/hanzi-store.mjs";
-import {
-  actorOf, authorizeMaintenance, failure, isRevision, json, readJsonBody, RevisionConflict
-} from "../../lib/maintenance-api.mjs";
+import { failure, isRevision, json, readJsonBody, RevisionConflict } from "../../lib/maintenance-api.mjs";
+import { actorOf, authorize } from "../../lib/principal.mjs";
+import { SITE } from "../../lib/sessions.mjs";
 import { ensureSchema } from "../../lib/schema.mjs";
 
 const BODY_LIMIT = 32_768;
 
-class OperationForbidden extends Error {
-  constructor(index) {
-    super("The token does not have the required write permissions for this operation.");
-    this.operationIndex = index;
-  }
-}
-
 export async function onRequest({ request, env }) {
-  const { principal, response } = await authorizeMaintenance(request, env, ["GET", "PATCH"]);
+  if (!["GET", "PATCH"].includes(request.method)) return failure(405, "method_not_allowed", "Use GET or PATCH.", {}, { Allow: "GET, PATCH" });
+  const { principal, response } = await authorize(request, env);
   if (response) return response;
-  const { library, tree } = principal.permissions;
-  if (request.method === "PATCH" && library !== "write" && tree !== "write") {
-    return failure(403, "insufficient_permissions", "The token has no write permissions for this resource.");
-  }
+  if (!principal) return failure(401, "unauthorized", "A valid bearer token is required.", {}, { "WWW-Authenticate": "Bearer" });
+  if (!principal.permissions.includes(SITE)) return failure(403, "site_required", "The site permission is required.");
   const db = env.SUPHY_DB;
   if (!db) return failure(503, "not_configured", "The catalog database is not configured.");
 
@@ -40,22 +32,13 @@ export async function onRequest({ request, env }) {
     await ensureSchema(db);
     const { revision, dataset } = await loadCatalog(db, env, request);
     if (request.method === "GET") {
-      const visible = { schemaVersion: dataset.schemaVersion };
-      if (library !== "none") Object.assign(visible, { entries: dataset.entries, groups: dataset.groups });
-      if (tree !== "none") visible.tree = dataset.tree;
-      return json({ revision, dataset: visible });
+      return json({ revision, dataset });
     }
     if (batch.revision !== revision) {
       return failure(409, "revision_conflict", "Read the latest revision before submitting again.", { revision });
     }
 
-    const updated = applyOperations(dataset, batch.operations, ({ type }, { index, inTree }) => {
-      const needsLibrary = type === "character.upsert" || type === "character.remove";
-      const needsTree = type === "tree.setParent" || type === "tree.removeNode" || (type === "character.remove" && inTree);
-      if ((needsLibrary && library !== "write") || (needsTree && tree !== "write")) {
-        throw new OperationForbidden(index);
-      }
-    });
+    const updated = applyOperations(dataset, batch.operations);
     if (JSON.stringify(updated) === JSON.stringify(dataset)) return json({ revision, committed: false });
 
     const next = await saveCatalog(db, revision, updated, actorOf(principal));
@@ -64,9 +47,6 @@ export async function onRequest({ request, env }) {
     const characters = Object.fromEntries(batch.operations.map(({ character }) => [character, records.get(character) ?? null]));
     return json({ revision: next, committed: true, characters });
   } catch (error) {
-    if (error instanceof OperationForbidden) {
-      return failure(403, "insufficient_permissions", error.message, { operationIndex: error.operationIndex });
-    }
     if (error instanceof CatalogError) {
       return failure(422, "invalid_operation", error.message, { operationIndex: error.operationIndex });
     }

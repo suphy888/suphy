@@ -2,7 +2,7 @@
 
 Cloudflare Pages Functions 提供 `/api/hanzi`。共享字库保存在 D1 的 `hanzi_catalog` 表中，维护请求写入后立即生效，字库、字卡和默认演化树通过公开的 `/api/hanzi-data` 读取，不需要重新部署。每次写入都把被替换的版本连同操作人存入 `hanzi_catalog_history`（保留最近 200 版），可用于核对和回滚。浏览器里的个人编辑继续保存在本机。
 
-本资源使用 [Suphy 站点 API 的通用配置](maintenance-api.md)。Agent 请求携带 `Authorization: Bearer <Agent 令牌>`，操作权限在[令牌配置页](maintenance-api.md#管理-agent-令牌)中设置。
+本资源使用 [Suphy 站点 API 的通用配置](maintenance-api.md)。Agent 请求携带 `Authorization: Bearer <账号 token>`。token 需要带「站点配置」权限，所属账号也必须拥有这项权限，见[账号 token](maintenance-api.md#账号-token)。
 
 ## 读取
 
@@ -10,11 +10,11 @@ Cloudflare Pages Functions 提供 `/api/hanzi`。共享字库保存在 D1 的 `h
 
 ```sh
 curl --fail-with-body 'https://suphy.pages.dev/api/hanzi' \
-  -H "Authorization: Bearer ${SUPHY_AGENT_TOKEN}"
+  -H "Authorization: Bearer ${SUPHY_TOKEN}"
 ```
 
 
-有字库权限时返回 `entries` 和 `groups`。有演化树权限时返回 `tree`。只授权其中一项的令牌会收到对应的数据部分。
+返回完整的 `entries`、`groups` 和 `tree`。「站点配置」权限同时覆盖字库和演化树的读写。
 
 ## 更新
 
@@ -41,7 +41,7 @@ curl --fail-with-body 'https://suphy.pages.dev/api/hanzi' \
 
 ```sh
 curl --fail-with-body -X PATCH 'https://suphy.pages.dev/api/hanzi' \
-  -H "Authorization: Bearer ${SUPHY_AGENT_TOKEN}" \
+  -H "Authorization: Bearer ${SUPHY_TOKEN}" \
   -H 'Content-Type: application/json' \
   --data-binary @update.json
 ```
@@ -53,7 +53,7 @@ curl --fail-with-body -X PATCH 'https://suphy.pages.dev/api/hanzi' \
 | `tree.removeNode` | 从树中移除一个字，直接子字移到上一级，该字仍在字库。 |
 | `character.remove` | 从共享字库和主题中移除一个字，同时应用上述树节点移除规则。 |
 
-写操作分别要求字库或演化树的读写权限。删除仍在树上的字会同时修改两份资料，因此需要两项读写权限。若批次中有操作超出权限，返回 `403`，整批均不写入。
+写操作需要「站点配置」权限。
 
 一批操作全部通过校验后才会写入。根节点保留，回环、缺失引用和无效字段会返回 `422`，`operationIndex` 指向从 0 开始的出错位置。版本过期或写入期间发生冲突时返回 `409`，重新读取并核对改动后再提交。
 
@@ -61,11 +61,11 @@ curl --fail-with-body -X PATCH 'https://suphy.pages.dev/api/hanzi' \
 
 ## 上传示意图
 
-有字库读写权限的令牌可把图片存入媒体桶，再用 `character.upsert` 的 `pic` 字段挂到字上。`POST /api/media?name=<文件名>` 直接接收图片字节，`Content-Type` 须与扩展名一致（`.png`、`.webp`、`.jpg`），大小 2 MB 以内，文件名只用小写字母、数字与连字符。同名文件已存在时返回 `409`。只有管理员可以加 `overwrite=1` 替换已有文件，Agent 令牌只能上传新文件名。
+有「站点配置」权限的 token 可把图片存入媒体桶，再用 `character.upsert` 的 `pic` 字段挂到字上。`POST /api/media?name=<文件名>` 直接接收图片字节，`Content-Type` 须与扩展名一致（`.png`、`.webp`、`.jpg`），大小 2 MB 以内，文件名只用小写字母、数字与连字符。同名文件已存在时返回 `409`。只有网页上登录的人可以加 `overwrite=1` 替换已有文件，token 只能上传新文件名。
 
 ```sh
 curl --fail-with-body -X POST 'https://suphy.pages.dev/api/media?name=hz-cat.png' \
-  -H "Authorization: Bearer ${SUPHY_AGENT_TOKEN}" \
+  -H "Authorization: Bearer ${SUPHY_TOKEN}" \
   -H 'Content-Type: image/png' \
   --data-binary @hz-cat.png
 ```

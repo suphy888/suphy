@@ -1,26 +1,22 @@
-import { readFileSync } from "node:fs";
-import { pbkdf2Sync } from "node:crypto";
-import { statements } from "../lib/account-schema.mjs";
-import { siteDataStatements } from "../lib/site-data-schema.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { age, fixture } from "./database.mjs";
 import { dayAt } from "../lib/learning.mjs";
+import { ensureSchema } from "../lib/schema.mjs";
 import { onRequest as account } from "../functions/api/account.js";
 import { onRequest as settings } from "../functions/api/settings.js";
 import { onRequest as tokens } from "../functions/api/tokens.js";
-import { onRequest as copy } from "../functions/api/tokens/copy.js";
 import { onRequest as projects } from "../functions/api/projects.js";
 import { onRequest as maintenance } from "../functions/api/index.js";
 
-function setup(maxMigration) {
+export function setup(maxMigration) {
   const env = fixture(maxMigration);
-  function client(token) {
-    const headers = { "X-Suphy": "1", "Content-Type": "application/json", Origin: "https://example.org" };
+  function client(token, extraHeaders = {}) {
+    const headers = { "X-Suphy": "1", "Content-Type": "application/json", Origin: "https://example.org", ...extraHeaders };
     if (token) headers.Authorization = "Bearer " + token;
     async function call(handler, body, status = 200, extra, { path = "/api/account?profile", method = body ? "POST" : "GET" } = {}) {
       const request = new Request("https://example.org" + path, {
-        method, headers: { ...headers, ...extra }, body: JSON.stringify(body)
+        method, headers: { ...headers, ...extra }, body: body === undefined ? undefined : JSON.stringify(body)
       });
       const response = await handler({ request, env });
       const result = await response.json();
@@ -34,71 +30,285 @@ function setup(maxMigration) {
     }
     return call;
   }
-  return { env, client, key: client(env.SUPHY_API_TOKEN), student: client(), admin: client() };
+  return { env, client, bootstrap: client(env.SUPHY_API_TOKEN) };
 }
-const credentials = { name: "管理员01", password: crypto.randomUUID() };
-const child = { name: "学习01", password: crypto.randomUUID() };
 
-test("The site key assigns account permissions and key management requires a separate grant", async () => {
-  const { key, student, admin, client, env } = setup();
-  await student(settings, { action: "createAdmin", ...credentials }, 401);
-  await student(account, { action: "register", ...child, role: "admin", permissions: ["manage", "manage_keys"] });
-  assert.equal((await student(account)).user.role, "student");
-  assert.deepEqual((await student(account)).user.permissions, []);
-  await student(settings, { action: "createAdmin", ...credentials }, 403);
-  await student(tokens, undefined, 403);
-  await student(account, { action: "login", ...child, adminOnly: true }, 403);
-  const { id: adminId } = await key(settings, { action: "createAdmin", ...credentials }, 201);
-  await admin(account, { action: "login", ...credentials, password: child.password }, 401);
-  await admin(account, { action: "login", ...credentials });
-  assert.equal((await admin(account)).user.role, "admin");
-  assert.deepEqual((await admin(account)).user.permissions, ["manage"]);
-  await admin(settings, undefined, 401, { Origin: "https://elsewhere.example" });
-  await admin(account, { action: "logout" }, 403, { "X-Suphy": "" });
-  await admin(settings, { action: "theme", accent: "#112233", primary: null });
-  assert.equal((await student(account)).rules.accent, "#112233");
-  await admin(tokens, undefined, 403);
-  assert.equal((await admin(maintenance)).tokenManagement, undefined);
-  await admin(settings, { action: "createAdmin", name: "otherAdmin", password: credentials.password }, 403);
-  await admin(settings, { action: "accountPermissions", id: adminId, permissions: ["manage", "manage_keys"] }, 403);
-  await key(settings, { action: "accountPermissions", id: adminId, permissions: ["manage_keys"] }, 400);
-  await key(settings, { action: "accountPermissions", id: adminId, permissions: ["manage", "manage_keys"] });
-  assert.equal((await admin(maintenance)).tokenManagement.path, "/api/tokens");
-  await admin(settings, { action: "accountPermissions", id: adminId, permissions: [] }, 403);
-  const { id } = await admin(tokens, { name: "test", permissions: { tree: "read" } }, 201);
-  const { token } = await key(copy, { id });
-  assert.equal((await admin(copy, { id })).token, token);
-  await client(token)(settings, undefined, 403);
-  await admin(settings, undefined, 403, { Authorization: "Bearer " + token });
-  await admin(settings, { action: "rules", registration: false, checkin: 5, completion: 2, per_correct: 3, streak_bonus: 10 }, 400);
-  await admin(settings, { action: "rules", registration: false, checkin: 5, completion: 2, per_correct: 3, streak_bonus: 10, daily_rounds: 10 });
-  await client()(account, { action: "register", ...child, name: "another" }, 403);
-  await admin(settings, { action: "createAccount", ...child, name: "another" }, 201);
-  assert.equal((await student(account, { action: "checkin" })).delta, 5);
-  await key(settings, { action: "accountPermissions", id: adminId, permissions: ["manage"] });
-  await admin(copy, { id }, 403);
-  await admin(tokens, { id }, 403, undefined, { method: "DELETE" });
-  await key(settings, { action: "accountPermissions", id: adminId, permissions: [] });
-  await admin(settings, undefined, 403);
-  await admin(account, { action: "logout" });
-  await admin(settings, undefined, 401);
-  assert.equal(env.db.prepare("SELECT count(*) n FROM member_sessions").get().n, 1);
-  await key(settings);
+export const parent = { name: "家长01", password: "learn-pass-1", managePassword: "manage-password-1" };
+export const kid = { name: "学习01", password: "learn-pass-2", managePassword: "manage-password-2" };
+const S = { path: "/api/settings" };
+const T = { path: "/api/tokens" };
+
+// Creates the first administrator with the bootstrap token and signs a browser in with the management password.
+export async function firstAdmin({ bootstrap, client }, permissions = ["admin", "site"]) {
+  const { id } = await bootstrap(settings, { action: "createAccount", ...parent, permissions }, 201, undefined, S);
+  const admin = client();
+  await admin(account, { action: "login", name: parent.name, password: parent.managePassword, adminOnly: true });
+  return { admin, adminId: id };
+}
+
+async function register(client, credentials = kid) {
+  const browser = client();
+  await browser(account, { action: "register", ...credentials });
+  return browser;
+}
+
+test("The bootstrap token can only create accounts", async () => {
+  const context = setup();
+  const { bootstrap, client } = context;
+  await client()(settings, { action: "createAccount", ...parent, permissions: ["admin"] }, 401, undefined, S);
+  await bootstrap(settings, { action: "createAccount", ...parent, permissions: ["owner"] }, 400, undefined, S);
+  await bootstrap(settings, { action: "createAccount", ...parent, managePassword: parent.password }, 400, undefined, S);
+  await bootstrap(settings, { action: "createAccount", ...parent, managePassword: "short-pass" }, 400, undefined, S);
+  const { id } = await bootstrap(settings, { action: "createAccount", ...parent, permissions: ["site", "admin"] }, 201, undefined, S);
+  await bootstrap(settings, { action: "createAccount", ...parent }, 409, undefined, S);
+  assert.deepEqual(await bootstrap(settings, undefined, 200, undefined, S), { bootstrap: true, permissions: [] });
+  for (const action of ["setPermissions", "resetPassword", "revokeToken", "theme", "rules", "createProject"]) {
+    await bootstrap(settings, { action, id, permissions: [], which: "learn", password: "new-learn-1" }, 403, undefined, S);
+  }
+  await bootstrap(account, undefined, 200).then(data => assert.equal(data.user, null));
+  await bootstrap(account, { action: "checkin" }, 403);
+  await bootstrap(tokens, undefined, 403, undefined, T);
+  assert.equal((await bootstrap(maintenance, undefined, 200, undefined, { path: "/api" })).bootstrap, true);
+  const [entry] = context.env.db.prepare("SELECT actor,subject,detail FROM audit_log WHERE action='account.create'").all();
+  assert.equal(entry.actor, null);
+  assert.equal(entry.subject, id);
+  assert.deepEqual(JSON.parse(entry.detail), { permissions: ["admin", "site"], bootstrap: true });
+});
+
+test("The learning password learns and the management password also manages", async () => {
+  const context = setup();
+  const { client } = context;
+  const { admin } = await firstAdmin(context);
+  const learner = await register(client);
+  let data = await learner(account);
+  assert.equal(data.user.mode, "learn");
+  assert.deepEqual(data.user.permissions, []);
+  await learner(account, { action: "checkin" });
+  await learner(account, { action: "adjust", requestId: crypto.randomUUID(), label: "阅读", amount: 5 }, 403);
+  await learner(account, { action: "rules", per_correct: 3, completion: 0, checkin: 0, streak_bonus: 0 }, 403);
+  await learner(account, undefined, 403, undefined, { path: "/api/account?history" });
+  await learner(tokens, undefined, 403, undefined, T);
+
+  const manager = client();
+  await manager(account, { action: "login", name: kid.name, password: kid.managePassword });
+  data = await manager(account);
+  assert.equal(data.user.mode, "manage");
+  assert.equal(data.user.balance, 2);
+  await manager(account, { action: "rules", per_correct: 3, completion: 4, checkin: 7, streak_bonus: 6 });
+  assert.equal((await learner(account)).rules.checkin, 7);
+  assert.equal((await learner(account)).customRules, true);
+  await manager(account, { action: "adjust", requestId: crypto.randomUUID(), label: "阅读", amount: -3 }, 409);
+  const adjust = { action: "adjust", requestId: crypto.randomUUID(), label: "阅读", amount: 10 };
+  await manager(account, adjust);
+  await manager(account, adjust, 409);
+  // A management login without permissions cannot open the site configuration.
+  await manager(settings, undefined, 403, undefined, S);
+  await client()(account, { action: "login", name: kid.name, password: kid.managePassword, adminOnly: true }, 403);
+  await client()(account, { action: "login", name: parent.name, password: parent.password, adminOnly: true }, 403);
+  await client()(account, { action: "login", name: kid.name, password: "wrong-password" }, 401);
+
+  // Redemption by the learner, fulfillment by the account's manager.
+  await admin(settings, { action: "reward", label: "图书", amount: 8 }, 201, undefined, S);
+  const [reward] = (await learner(account)).rewards;
+  await learner(account, { action: "redeem", id: reward.id, requestId: crypto.randomUUID() });
+  const pending = (await admin(settings, undefined, 200, undefined, S)).pending;
+  assert.equal(pending.length, 1);
+  await learner(account, { action: "fulfill", id: pending[0].id }, 403);
+  await manager(account, { action: "fulfill", id: pending[0].id });
+  await manager(account, { action: "fulfill", id: pending[0].id }, 409);
+  data = await learner(account);
+  assert.equal(data.user.balance, 2 + 10 - 8);
+  assert.equal(data.history[0].fulfilled, 1);
+  await manager(account, { action: "rules", inherit: true });
+  assert.equal((await learner(account)).rules.checkin, 2);
+  // Sessions last 30 days for learning and 12 hours for management.
+  const lifetimes = context.env.db.prepare("SELECT mode, expires - unixepoch() AS left FROM member_sessions s JOIN members m ON m.id=s.member WHERE m.name=?").all(kid.name);
+  assert.ok(lifetimes.find(row => row.mode === "learn").left > 29 * 86400);
+  assert.ok(lifetimes.find(row => row.mode === "manage").left <= 12 * 3600);
+});
+
+test("Administrators create accounts, set permissions and reset passwords, and cannot lock themselves out", async () => {
+  const context = setup();
+  const { client, env } = context;
+  const { admin, adminId } = await firstAdmin(context);
+  const { id } = await admin(settings, { action: "createAccount", ...kid, permissions: ["site"] }, 201, undefined, S);
+  const site = client();
+  await site(account, { action: "login", name: kid.name, password: kid.managePassword, adminOnly: true });
+  const siteView = await site(settings, undefined, 200, undefined, S);
+  assert.deepEqual(siteView.permissions, ["site"]);
+  assert.equal(siteView.members, undefined);
+  assert.ok(siteView.projects.length);
+  await site(settings, { action: "theme", accent: "#112233", primary: null }, 200, undefined, S);
+  await site(settings, { action: "createAccount", ...kid, name: "other" }, 403, undefined, S);
+  await site(settings, undefined, 403, undefined, { path: "/api/settings?audit" });
+  await site(account, { action: "actAs", id: adminId, mode: "learn" }, 403);
+
+  const adminView = await admin(settings, undefined, 200, undefined, S);
+  assert.deepEqual(adminView.members.map(member => member.name).sort(), [kid.name, parent.name].sort());
+  await admin(settings, { action: "setPermissions", id: adminId, permissions: ["site"] }, 409, undefined, S);
+  await admin(settings, { action: "setPermissions", id, permissions: ["admin", "bogus"] }, 400, undefined, S);
+  await admin(settings, { action: "setPermissions", id, permissions: ["admin"] }, 200, undefined, S);
+  // Permissions apply to the next request; site lost its site permission.
+  await site(settings, { action: "theme", accent: "#445566", primary: null }, 403, undefined, S);
+  await site(settings, { action: "setPermissions", id: adminId, permissions: [] }, 200, undefined, S);
+  await admin(settings, undefined, 403, undefined, S);
+  await site(settings, { action: "setPermissions", id, permissions: [] }, 409, undefined, S);
+  await site(settings, { action: "setPermissions", id: adminId, permissions: ["admin", "site"] }, 200, undefined, S);
+
+  // Resetting a password signs that account out everywhere and keeps the passwords distinct.
+  await admin(settings, { action: "resetPassword", id, which: "learn", password: kid.managePassword }, 400, undefined, S);
+  await admin(settings, { action: "resetPassword", id, which: "manage", password: "short" }, 400, undefined, S);
+  await admin(settings, { action: "resetPassword", id, which: "manage", password: "manage-password-9" }, 200, undefined, S);
+  await site(settings, undefined, 401, undefined, S);
+  await client()(account, { action: "login", name: kid.name, password: "manage-password-9", adminOnly: true });
+  const actions = env.db.prepare("SELECT action FROM audit_log ORDER BY id").all().map(row => row.action);
+  assert.deepEqual(actions, ["account.create", "account.create", "site.theme", "account.permissions",
+    "account.permissions", "account.permissions", "password.reset"]);
+  const audit = await admin(settings, undefined, 200, undefined, { path: "/api/settings?audit" });
+  assert.equal(audit.entries[0].action, "password.reset");
+  assert.equal(audit.entries[0].subject, id);
+  assert.equal(audit.entries[0].subject_name, kid.name);
+});
+
+test("Acting as another account is limited, recorded by ID and audited", async () => {
+  const context = setup();
+  const { client, env } = context;
+  const { admin, adminId } = await firstAdmin(context);
+  const learner = await register(client);
+  const kidId = (await learner(account)).user.id;
+  await admin(account, { action: "actAs", id: adminId, mode: "learn" }, 400);
+  await admin(account, { action: "actAs", id: crypto.randomUUID(), mode: "learn" }, 404);
+  await admin(account, { action: "actAs", id: kidId, mode: "learn" });
+  let data = await admin(account);
+  assert.equal(data.user.id, kidId);
+  assert.equal(data.user.mode, "learn");
+  assert.deepEqual(data.user.acting.mode, "learn");
+  assert.equal(data.user.actor.id, adminId);
+  assert.deepEqual(data.user.permissions, []);
+  await admin(settings, undefined, 403, undefined, S);
+  await admin(tokens, undefined, 403, undefined, T);
+  await admin(account, { action: "changePassword", which: "learn", current: parent.managePassword, password: "learn-pass-9" }, 403);
+  await admin(account, { action: "adjust", requestId: crypto.randomUUID(), label: "代调", amount: 5 }, 403);
+  await admin(account, { action: "checkin" });
+  const round = await admin(account, { action: "start", subject: "add", mode: 10 });
+  age(env);
+  await admin(account, { action: "finish", id: round.id, answers: round.questions.map(([a, b]) => a + b) });
+
+  await admin(account, { action: "actAs", id: kidId, mode: "manage" });
+  await admin(account, { action: "adjust", requestId: crypto.randomUUID(), label: "代调", amount: 5 });
+  const history = await admin(account, undefined, 200, undefined, { path: "/api/account?history" });
+  assert.ok(history.entries.every(entry => entry.actor === adminId && entry.actor_name === parent.name));
+  // Renaming does not change what was recorded: only IDs are stored.
+  env.db.prepare("UPDATE members SET name='改名家长' WHERE id=?").run(adminId);
+  assert.equal((await admin(account, undefined, 200, undefined, { path: "/api/account?history" })).entries[0].actor_name, "改名家长");
+  await admin(account, { action: "stopActing" });
+  data = await admin(account);
+  assert.equal(data.user.id, adminId);
+  assert.equal(data.user.acting, null);
+  await admin(settings, undefined, 200, undefined, S);
+  const kidData = await learner(account);
+  assert.equal(kidData.user.balance, 2 + 12 + 5);
+  const log = env.db.prepare("SELECT actor,subject,action FROM audit_log WHERE subject=? AND action<>'account.register' ORDER BY id").all(kidId);
+  assert.deepEqual(log.map(row => row.action), ["act.start", "act.checkin", "act.finish", "act.start", "points.adjust", "act.stop"]);
+  assert.ok(log.every(row => row.actor === adminId));
+
+  // Acting ends when it expires or the actor loses the administrator permission.
+  await admin(account, { action: "actAs", id: kidId, mode: "learn" });
+  env.db.exec("UPDATE member_sessions SET acting_until = 0");
+  assert.equal((await admin(account)).user.id, adminId);
+});
+
+test("Tokens manage for their account, can be copied, never learn and narrow to current permissions", async () => {
+  const context = setup();
+  const { client, env } = context;
+  const { admin, adminId } = await firstAdmin(context);
+  const learner = await register(client);
+  const kidId = (await learner(account)).user.id;
+  await admin(tokens, { name: "agent", scopes: [] }, 400, undefined, T);
+  await admin(tokens, { name: "agent", scopes: ["learn"] }, 400, undefined, T);
+  const { token, entry } = await admin(tokens, { name: "agent", scopes: ["manage", "admin", "site"] }, 201, undefined, T);
+  assert.match(token, /^suphy_[a-f0-9]{64}$/);
+  assert.equal((await admin(tokens, { copy: entry.id }, 200, undefined, T)).token, token);
+  assert.equal((await admin(tokens, undefined, 200, undefined, T)).tokens[0].name, "agent");
+  assert.ok(!JSON.stringify(env.db.prepare("SELECT * FROM api_tokens").all()).includes(token));
+
+  // A learner's management login can create a manage-only token, but not one with permissions.
+  const kidManager = client();
+  await kidManager(account, { action: "login", name: kid.name, password: kid.managePassword });
+  await kidManager(tokens, { name: "kid agent", scopes: ["manage", "admin"] }, 400, undefined, T);
+  const kidToken = (await kidManager(tokens, { name: "kid agent", scopes: ["manage"] }, 201, undefined, T)).token;
+  await kidManager(tokens, { copy: entry.id }, 404, undefined, T);
+  const kidAgent = client(kidToken);
+  await kidAgent(account, { action: "checkin" }, 403);
+  await kidAgent(account, { action: "start", subject: "add", mode: 10 }, 403);
+  await kidAgent(account, { action: "adjust", requestId: crypto.randomUUID(), label: "Agent 调整", amount: 4 });
+  await kidAgent(settings, undefined, 403, undefined, S);
+  await kidAgent(tokens, undefined, 403, undefined, T);
+  await kidAgent(account, { action: "login", name: kid.name, password: kid.password }, 400);
+  const [event] = (await learner(account)).history;
+  assert.equal(event.actor, null);
+  assert.equal(event.token_name, "kid agent");
+
+  const agent = client(token);
+  const described = await agent(maintenance, undefined, 200, undefined, { path: "/api" });
+  assert.deepEqual(described.permissions, ["admin", "site"]);
+  assert.equal(described.account.id, adminId);
+  await agent(settings, { action: "createAccount", ...kid, name: "学习02" }, 201, undefined, S);
+  await agent(account, { action: "actAs", id: kidId, mode: "manage" }, 400);
+  const acting = client(token, { "X-Suphy-Act-As": kidId });
+  await acting(account, { action: "adjust", requestId: crypto.randomUUID(), label: "Agent 代调", amount: 1 });
+  await acting(account, { action: "checkin" }, 403);
+  await acting(settings, undefined, 403, undefined, S);
+  const [adjusted] = (await learner(account)).history;
+  assert.equal(adjusted.actor, adminId);
+  assert.equal(adjusted.token, entry.id);
+  await client(kidToken, { "X-Suphy-Act-As": adminId })(account, undefined, 403);
+  const created = env.db.prepare("SELECT actor,token FROM audit_log WHERE action='account.create' AND token IS NOT NULL").get();
+  assert.deepEqual({ ...created }, { actor: adminId, token: entry.id });
+
+  // Removing the account's site permission removes it from the token too.
+  await admin(settings, { action: "setPermissions", id: adminId, permissions: ["admin"] }, 200, undefined, S);
+  await agent(settings, { action: "theme", accent: "#112233", primary: null }, 403, undefined, S);
+  // Revoked tokens stop working and can no longer be copied; administrators can revoke any token.
+  await admin(settings, { action: "revokeToken", id: (await kidManager(tokens, undefined, 200, undefined, T)).tokens[0].id }, 200, undefined, S);
+  await kidAgent(account, undefined, 401);
+  await admin(tokens, { id: entry.id }, 200, undefined, { ...T, method: "DELETE" });
+  await admin(tokens, { copy: entry.id }, 404, undefined, T);
+  await agent(account, undefined, 401);
+  await client("suphy_" + "0".repeat(64))(account, undefined, 401);
+});
+
+test("Passwords change per mode and sign the account out elsewhere", async () => {
+  const { client } = setup();
+  const learner = await register(client);
+  const other = client();
+  await other(account, { action: "login", name: kid.name, password: kid.password });
+  await learner(account, { action: "changePassword", which: "manage", current: kid.password, password: "manage-password-3" }, 403);
+  await learner(account, { action: "changePassword", which: "learn", current: "wrong", password: "learn-pass-3" }, 403);
+  await learner(account, { action: "changePassword", which: "learn", current: kid.password, password: kid.managePassword }, 400);
+  await learner(account, { action: "changePassword", which: "learn", current: kid.password, password: "learn-pass-3" });
+  assert.equal((await other(account)).user, null);
+  assert.equal((await learner(account)).user.mode, "learn");
+  const manager = client();
+  await manager(account, { action: "login", name: kid.name, password: kid.managePassword });
+  await manager(account, { action: "changePassword", which: "manage", current: kid.managePassword, password: "manage-password-4" });
+  await manager(account, { action: "changePassword", which: "learn", current: "manage-password-4", password: "learn-pass-4" });
+  assert.equal((await manager(account)).user.mode, "manage");
+  await client()(account, { action: "login", name: kid.name, password: "learn-pass-4" });
 });
 
 test("One check-in per day, server scoring, isolated attempts, streak bonus once, idempotent retries", async () => {
-  const { env, client, student } = setup();
-  await student(account, { action: "register", ...child });
+  const { env, client } = setup();
+  const student = await register(client);
   await student(account, { action: "checkin" });
   await student(account, { action: "checkin" }, 409);
-  const other = client();
-  await other(account, { action: "register", ...child, name: "学习02" });
-  env.db.prepare("UPDATE members SET last_day=?,streak=2 WHERE name=?").run(dayAt(-1), child.name);
+  const other = await register(client, { ...kid, name: "学习02" });
+  env.db.prepare("UPDATE members SET last_day=?,streak=2 WHERE name=?").run(dayAt(-1), kid.name);
   for (const subject of ["add", "multiply"]) {
     const { id, questions } = await student(account, { action: "start", subject, mode: 20, range: "classic", easy: true });
     assert.equal(questions.length, 10);
     age(env);
-    const answers = questions.map(([a,b], i) => i === 0 ? null : subject === "add" ? a+b : a*b);
+    const answers = questions.map(([a, b], i) => i === 0 ? null : subject === "add" ? a + b : a * b);
     const finish = { action: "finish", id, answers, score: 100000 };
     await other(account, finish, 409);
     const { delta } = await student(account, finish);
@@ -112,44 +322,10 @@ test("One check-in per day, server scoring, isolated attempts, streak bonus once
   assert.equal((await other(account)).user.balance, 0);
 });
 
-test("Adjustments, redemption, retirement and fulfillment keep balances non-negative", async () => {
-  const { key, student } = setup();
-  await student(account, { action: "register", ...child });
-  const { user } = await student(account);
-  const adjust = { action: "adjust", id: user.id, requestId: crypto.randomUUID(), label: "阅读", amount: 15 };
-  await key(settings, adjust);
-  await key(settings, adjust, 409);
-  await key(settings, { ...adjust, amount: -16, requestId: crypto.randomUUID() }, 409);
-  await key(settings, { ...adjust, amount: -2, requestId: crypto.randomUUID() });
-  await key(settings, { action: "reward", label: "图书", amount: 8 }, 201);
-  const [{ id }] = (await student(account)).rewards;
-  await student(account, { action: "redeem", id, requestId: crypto.randomUUID(), cost: 0 });
-  await student(account, { action: "redeem", id, requestId: crypto.randomUUID() }, 409);
-  await key(settings, { action: "retire", id });
-  const [pending] = (await key(settings)).pending;
-  await key(settings, { action: "fulfill", id: pending.id });
-  const data = await student(account);
-  assert.equal(data.user.balance, 5);
-  assert.equal(data.rewards.length, 0);
-  assert.equal(data.history[0].fulfilled, 1);
-});
-
-test("Expiry invalidates an administrator session and leaves key access available", async () => {
-  const { key, admin, env } = setup();
-  await key(settings, { action: "createAdmin", ...credentials }, 201);
-  await admin(account, { action: "login", ...credentials, adminOnly: true });
-  await admin(settings);
-  env.db.exec("UPDATE member_sessions SET expires = 0");
-  await admin(settings, undefined, 401);
-  await admin(tokens, undefined, 401);
-  await key(tokens);
-  assert.equal((await admin(account)).user, null);
-});
-
 test("Guests cannot earn points, invalid rounds do not pay and stale practice expires", async () => {
-  const { student, env } = setup();
-  await student(account, { action: "checkin" }, 401);
-  await student(account, { action: "register", ...child });
+  const { client, env } = setup();
+  await client()(account, { action: "checkin" }, 401);
+  const student = await register(client);
   await student(account, { action: "start", subject: "add", mode: 50 }, 400);
   const { id } = await student(account, { action: "start", subject: "multiply", range: "all" });
   await student(account, { action: "finish", id, score: 10 }, 409);
@@ -158,107 +334,53 @@ test("Guests cannot earn points, invalid rounds do not pay and stale practice ex
   assert.equal((await student(account)).user.balance, 0);
 });
 
-test("An existing token-only deployment initializes accounts once without altering keys or passwords", async () => {
-  const sql = readFileSync(new URL("../migrations/0003_accounts.sql", import.meta.url), "utf8");
-  const normalize = source => source.replace(/^--.*$/gm, "").replace(/\s+/g, " ").trim();
-  assert.equal(normalize(statements.join(";\n") + ";"), normalize(sql));
-  const { env, key, admin, student } = setup(2);
-  const { id } = await key(tokens, { name: "existing", permissions: { library: "read" } }, 201);
-  const oldKey = (await key(copy, { id })).token;
-  await Promise.all([key(settings), student(account)]);
-  await key(settings, { action: "createAdmin", ...credentials, password: "short" }, 400);
-  await key(settings, { action: "createAdmin", ...credentials, permissions: ["manage", "manage_keys"] }, 201);
-  await key(settings, { action: "createAdmin", ...credentials, password: crypto.randomUUID() }, 409);
-  await key(settings, { action: "theme", accent: "#778899", primary: null });
-  env.db.exec(sql);
-  await admin(account, { action: "login", ...credentials, adminOnly: true });
-  assert.equal((await admin(settings)).rules.accent, "#778899");
-  assert.equal((await admin(copy, { id })).token, oldKey);
-  assert.equal((await admin(account, { action: "checkin" })).delta, 2);
-  assert.equal((await admin(account)).user.balance, 2);
+test("Registration needs both passwords, honours the switch and is rate limited per address", async () => {
+  const context = setup();
+  const { client } = context;
+  const { admin } = await firstAdmin(context);
+  const guest = client();
+  await guest(account, { action: "register", name: "学习03", password: "learn-pass-3" }, 400);
+  await guest(account, { action: "register", ...kid });
+  await guest(account, { action: "register", ...kid }, 409);
+  for (let i = 0; i < 10; i++) await guest(account, { action: "login", name: kid.name, password: "wrong-pass" }, 401);
+  await guest(account, { action: "login", name: kid.name, password: kid.password }, 429);
+  await admin(settings, { action: "rules", registration: false, per_correct: 1, completion: 2, checkin: 2, streak_bonus: 3, daily_rounds: 10 }, 200, undefined, S);
+  const closed = await client()(account, { action: "register", ...kid, name: "学习04" }, 403);
+  assert.match(closed.message, /注册已关闭/);
 });
 
-test("The v4 migration keeps existing accounts, balances and admin access", async () => {
-  const sql = readFileSync(new URL("../migrations/0004_site_data.sql", import.meta.url), "utf8");
-  const normalize = source => source.replace(/^--.*$/gm, "").replace(/\s+/g, " ").trim();
-  assert.equal(normalize(siteDataStatements.join(";\n") + ";"), normalize(sql));
-  const { env, admin, key, student } = setup(3);
-  const member = crypto.randomUUID();
-  const salt = "legacy-salt";
-  const hash = pbkdf2Sync(credentials.password, salt, 100000, 32, "sha256").toString("hex");
-  env.db.prepare("INSERT INTO members (id,name,role,salt,password_hash) VALUES (?,?,'admin',?,?)")
-    .run(member, credentials.name, salt, hash);
-  env.db.prepare("INSERT INTO point_events(member,event_key,kind,day,label,delta) VALUES (?,'old','adjust',?,'原有流水',8)")
-    .run(member, dayAt());
-  await Promise.all([key(settings), student(projects)]);
-  await admin(account, { action: "login", ...credentials, adminOnly: true });
-  const { user, history } = await admin(account);
-  assert.equal(user.id, member);
-  assert.deepEqual(user.permissions, ["manage", "manage_keys"]);
-  assert.equal(user.balance, 8);
-  assert.equal(history[0].label, "原有流水");
-  await admin(tokens);
-  await key(settings, { action: "accountPermissions", id: member, permissions: ["manage"] });
-  await key(settings, { action: "deleteProject", id: "cube" });
-  await admin(tokens, undefined, 403);
-  assert.ok(!(await student(projects)).projects.some(project => project.id === "cube"));
-});
-
-test("Project data is public, edits require administration, and the tree rejects cycles", async () => {
-  const { key, student } = setup();
-  const defaults = (await student(projects)).projects;
+test("Project data is public, edits require the site permission, and the tree rejects cycles", async () => {
+  const context = setup();
+  const { client } = context;
+  const { admin: site } = await firstAdmin(context, ["site"]);
+  const guest = client();
+  const defaults = (await guest(projects)).projects;
   assert.equal(defaults.find(project => project.id === "addition").parent_id, "math");
   const project = { action: "createProject", id: "reading", icon: "project", name_zh: "阅读", name_en: "Reading" };
-  await student(projects, project, 405);
-  await student(settings, project, 401);
-  await key(settings, { ...project, icon: "custom-icon" }, 400);
-  await key(settings, { ...project, parent_id: "missing" }, 409);
-  await key(settings, project, 201);
-  await key(settings, project, 409);
-  await key(settings, { ...project, id: "story", parent_id: project.id }, 201);
-  await key(settings, { ...project, action: "updateProject", parent_id: "story" }, 409);
-  await key(settings, { ...project, action: "updateProject", parent_id: "reading" }, 409);
-  await key(settings, { action: "deleteProject", id: "reading" }, 409);
-  await key(settings, { ...project, action: "updateProject", description: "绘本与故事", parent_id: "mandarin" });
-  const changed = (await student(projects)).projects.find(row => row.id === "reading");
-  assert.equal(changed.parent_id, "mandarin");
-  assert.equal(changed.description, "绘本与故事");
-  await key(settings, { action: "deleteProject", id: "story" });
-  await key(settings, { action: "deleteProject", id: "reading" });
-  assert.deepEqual((await student(projects)).projects, defaults);
+  await guest(projects, project, 405);
+  await guest(settings, project, 401, undefined, S);
+  await site(settings, { ...project, icon: "custom-icon" }, 400, undefined, S);
+  await site(settings, { ...project, parent_id: "missing" }, 409, undefined, S);
+  await site(settings, project, 201, undefined, S);
+  await site(settings, project, 409, undefined, S);
+  await site(settings, { ...project, id: "story", parent_id: project.id }, 201, undefined, S);
+  await site(settings, { ...project, action: "updateProject", parent_id: "story" }, 409, undefined, S);
+  await site(settings, { action: "deleteProject", id: "reading" }, 409, undefined, S);
+  await site(settings, { ...project, action: "updateProject", description: "绘本与故事", parent_id: "mandarin" }, 200, undefined, S);
+  assert.equal((await guest(projects)).projects.find(row => row.id === "reading").parent_id, "mandarin");
+  await site(settings, { action: "deleteProject", id: "story" }, 200, undefined, S);
+  await site(settings, { action: "deleteProject", id: "reading" }, 200, undefined, S);
+  assert.deepEqual((await guest(projects)).projects, defaults);
 });
 
-test("Account rules drive settlement and the admin ledger pages through one account", async () => {
-  const { env, key, student, client } = setup();
-  const other = client();
-  await student(account, { action: "register", ...child });
-  await other(account, { action: "register", ...child, name: "学习02" });
-  const { id } = (await student(account)).user;
-  const otherId = (await other(account)).user.id;
-  const overrides = { per_correct: 3, completion: 4, checkin: 0, streak_bonus: 6 };
-  await key(settings, { action: "memberRules", id, ...overrides });
-  await key(settings, { action: "memberRules", id: crypto.randomUUID(), ...overrides }, 404);
-  assert.equal((await student(account)).rules.streak_bonus, 6);
-  assert.equal((await student(account, { action: "checkin" })).delta, 0);
-  assert.equal((await other(account, { action: "checkin" })).delta, 2);
-  env.db.prepare("UPDATE members SET last_day=?,streak=1 WHERE id=?").run(dayAt(-1), id);
-  for (const [subject, expected] of [["add", 40], ["multiply", 34]]) {
-    const round = await student(account, { action: "start", subject, mode: 20, range: "classic" });
-    age(env);
-    const answers = round.questions.map(([a, b]) => subject === "add" ? a + b : a * b);
-    assert.equal((await student(account, { action: "finish", id: round.id, answers })).delta, expected);
-  }
-  await key(settings, { action: "memberRules", id, inherit: true });
-  assert.equal((await student(account)).rules.per_correct, 1);
-  const extra = env.db.prepare("INSERT INTO point_events(member,event_key,kind,day,label,delta) VALUES (?,?,'adjust',?,?,1)");
-  for (let i = 0; i < 50; i++) extra.run(id, "import-" + i, dayAt(), "导入");
-  extra.run(otherId, "other-import", dayAt(), "其他账号流水");
-  const path = "/api/settings?member=" + id;
-  await student(settings, undefined, 403, undefined, { path });
-  const first = await key(settings, undefined, 200, undefined, { path });
-  const last = await key(settings, undefined, 200, undefined, { path: path + "&before=" + first.next });
-  assert.equal(first.account.balance, 124);
-  assert.equal(first.entries.length, 50);
-  assert.equal(last.next, null);
-  assert.deepEqual(last.entries.map(entry => entry.delta), [34, 40, 0]);
+test("Migration 7 clears earlier accounts and tokens and keeps settings and projects", async () => {
+  const { env } = setup(6);
+  env.db.exec(`INSERT INTO members(id,name,salt,password_hash) VALUES ('${crypto.randomUUID()}','old','s','h')`);
+  env.db.exec("UPDATE site_settings SET accent='#778899' WHERE id=1");
+  env.db.exec("DELETE FROM projects WHERE id='cube'");
+  await ensureSchema(env.SUPHY_DB);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM members").get().n, 0);
+  assert.equal(env.db.prepare("SELECT accent FROM site_settings").get().accent, "#778899");
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM projects WHERE id='cube'").get().n, 0);
+  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('api_agent_tokens','member_permissions')").get().n, 0);
 });
