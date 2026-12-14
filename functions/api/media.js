@@ -1,6 +1,6 @@
 import { failure, json } from "../../lib/maintenance-api.mjs";
 import { actorOf, authorize } from "../../lib/principal.mjs";
-import { SITE } from "../../lib/sessions.mjs";
+import { ADMIN } from "../../lib/sessions.mjs";
 import { MEDIA_NAME_PATTERN } from "../../lib/hanzi-data.mjs";
 import { loadCatalog } from "../../lib/hanzi-store.mjs";
 import { MEDIA_PATH } from "../../lib/media.mjs";
@@ -81,7 +81,7 @@ export async function onRequest({ request, env }) {
   const { principal, response } = await authorize(request, env);
   if (response) return response;
   if (!principal) return failure(401, "unauthorized", "A valid bearer token is required.", {}, { "WWW-Authenticate": "Bearer" });
-  if (!principal.permissions.includes(SITE)) return failure(403, "site_required", "The site permission is required.");
+  if (!principal.permissions.includes(ADMIN)) return failure(403, "admin_required", "The global administration permission is required.");
   // People signed in to the site can replace images; tokens can only add new ones.
   const person = principal.kind === "session";
   if (!env.SUPHY_MEDIA) {

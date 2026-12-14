@@ -18,8 +18,10 @@
   }
   window.addEventListener("storage", event => {
     if (event.key !== "suphy.login-changed") return;
-    if (link) refresh().catch(() => {});
-    else location.reload();
+    if (link) {
+      refresh().catch(() => {});
+      window.dispatchEvent(new Event("suphy:session"));
+    } else location.reload();
   });
   const link = document.querySelector("[data-account]");
   const profile = !!document.getElementById("member-center");

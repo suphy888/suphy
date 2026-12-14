@@ -240,14 +240,20 @@ document.addEventListener("click", function (event) {
   if (page) show(page.dataset.page);
 });
 
+// A signed-in account receives only the projects visible to it.
+function loadPortalProjects() {
+  return fetch("/api/projects", { headers: { "X-Suphy": "1" }, cache: "no-store", signal: AbortSignal.timeout?.(10000) }).then(function (response) {
+    if (response.ok) return response.json();
+  }).then(function (data) {
+    if (Array.isArray(data?.projects)) renderPortalProjects(data.projects);
+  }).catch(function () { /* Keep the projects shown when the service is unavailable. */ });
+}
 import("/assets/projects.mjs").then(function (module) {
   renderPortalProjects(module.defaultProjects);
-  return fetch("/api/projects", { credentials: "omit", signal: AbortSignal.timeout?.(10000) });
-}).then(function (response) {
-  if (response.ok) return response.json();
-}).then(function (data) {
-  if (Array.isArray(data?.projects)) renderPortalProjects(data.projects);
-}).catch(function () { /* Keep the bundled projects when the service is unavailable. */ });
+  return loadPortalProjects();
+});
+window.addEventListener("suphy:session", loadPortalProjects);
+window.addEventListener("pageshow", function (event) { if (event.persisted) loadPortalProjects(); });
 
 // Section scripts load after this one; open the home view once they have all run.
 document.addEventListener("DOMContentLoaded", function () { show("home"); });
