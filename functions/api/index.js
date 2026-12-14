@@ -1,6 +1,6 @@
 import { failure, json } from "../../lib/maintenance-api.mjs";
 import { authorize } from "../../lib/principal.mjs";
-import { ADMIN, SITE } from "../../lib/sessions.mjs";
+import { ADMIN } from "../../lib/sessions.mjs";
 
 // Describes who the credentials belong to and which resources they can use.
 export async function onRequest({ request, env }) {
@@ -12,15 +12,15 @@ export async function onRequest({ request, env }) {
     return json({ service: "suphy-maintenance", bootstrap: true, resources: [{ id: "accounts", path: "/api/settings", actions: ["createAccount"] }] });
   }
   const { permissions } = principal;
-  const site = permissions.includes(SITE);
+  const admin = permissions.includes(ADMIN);
   return json({
     service: "suphy-maintenance",
     account: principal.actor, token: principal.token, permissions, mode: principal.mode,
     resources: [
-      ...(principal.mode === "manage" ? [{ id: "account", path: "/api/account", actions: ["rules", "adjust", "fulfill"] }] : []),
-      ...(permissions.length ? [{ id: "settings", path: "/api/settings", permissions }] : []),
-      ...(permissions.includes(ADMIN) ? [{ id: "act-as", header: "X-Suphy-Act-As" }] : []),
-      ...(site ? [
+      ...(principal.mode === "manage"
+        ? [{ id: "account", path: "/api/account", actions: ["rules", "adjust", "fulfill", "reward", "retire", "projects"] }] : []),
+      ...(admin ? [{ id: "settings", path: "/api/settings", permissions }, { id: "act-as", header: "X-Suphy-Act-As" }] : []),
+      ...(admin ? [
         { id: "hanzi", path: "/api/hanzi", methods: ["GET", "PATCH"] },
         { id: "media", path: "/api/media", methods: ["POST", "DELETE"] }
       ] : [])

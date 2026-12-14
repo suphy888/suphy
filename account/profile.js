@@ -1,12 +1,12 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const ruleFields = ["per_correct", "completion", "checkin", "streak_bonus"];
+const ruleFields = ["per_correct", "completion", "checkin", "streak_bonus", "daily_rounds"];
 const scopeNames = {
-  manage: "管理本账号（积分规则、加减积分、确认发放）",
-  admin: "管理员（创建账号、分配权限、代为管理）",
-  site: "站点配置（外观、项目、积分默认规则、奖励、字库）"
+  manage: "账号管理（本账号的积分规则、加减积分、奖励、栏目）",
+  admin: "全局管理（账号、权限、账号栏目、外观、项目、字库等）"
 };
-const permissionNames = { admin: "管理员", site: "站点配置" };
+const permissionNames = { admin: "全局管理" };
+let projectChoice = null;
 let register = false;
 let current = null;
 let historyNext = null;
@@ -36,7 +36,7 @@ async function tokenApi(method, body) {
     body: body && JSON.stringify(body)
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "token 服务暂时不可用。");
+  if (!response.ok) throw new Error(data.message || "令牌服务暂时不可用。");
   return data;
 }
 
@@ -44,7 +44,7 @@ function historyRow(event) {
   const managing = current?.user.mode === "manage";
   const state = event.kind === "redeem" ? (event.fulfilled ? "已发放" : "待发放") : "";
   const by = event.actor_name || event.token_name
-    ? "由 " + [event.actor_name, event.token_name && "token「" + event.token_name + "」"].filter(Boolean).join(" / ") + " 操作" : "";
+    ? "由 " + [event.actor_name, event.token_name && "令牌「" + event.token_name + "」"].filter(Boolean).join(" / ") + " 操作" : "";
   const amount = node("b", (event.delta > 0 ? "+" : "") + event.delta);
   if (managing && event.kind === "redeem" && !event.fulfilled) {
     const wrap = node("div", "", "token-actions");
@@ -83,7 +83,7 @@ async function renderTokens() {
   try {
     const { tokens } = await tokenApi("GET");
     list.replaceChildren();
-    if (!tokens.length) list.textContent = "还没有 token。";
+    if (!tokens.length) list.textContent = "还没有令牌。";
     for (const token of tokens) {
       const item = node("li");
       const heading = node("div", "", "token-heading");
@@ -125,7 +125,7 @@ async function copyToken(button, entry, item) {
     const { token } = await tokenApi("POST", { copy: entry.id });
     try {
       await navigator.clipboard.writeText(token);
-      notice("已复制「" + entry.name + "」的 token。");
+      notice("已复制令牌「" + entry.name + "」。");
     } catch {
       // Clipboard access can be refused; show the token so it can be copied by hand.
       let field = item.querySelector("input.token-value");
@@ -137,7 +137,7 @@ async function copyToken(button, entry, item) {
       }
       field.value = token;
       field.select();
-      notice("浏览器未允许直接复制，已选中 token，请手动复制。");
+      notice("浏览器未允许直接复制，已选中令牌，请手动复制。");
     }
   } catch (error) {
     notice(error.message, true);
@@ -158,7 +158,7 @@ function render(data) {
   $("rewards").replaceChildren();
   if (!user) return;
   $("greeting").textContent = user.name + (user.permissions.length ? " · " + user.permissions.map(p => permissionNames[p]).join("、") : "");
-  $("mode").textContent = (managing ? "管理模式：可以设置本账号积分规则、加减积分和确认发放。" : "学习模式") +
+  $("mode").textContent = (managing ? "账号管理模式：可以设置本账号的积分规则、奖励和栏目，加减积分、确认发放。" : "学习模式") +
     (user.acting ? " · 由 " + user.actor.name + " 代入" : "");
   $("balance").textContent = user.balance;
   $("streak").textContent = "连续学习 " + data.streak + " 天";
@@ -186,6 +186,17 @@ function render(data) {
     for (const field of ruleFields) $("rules-form").elements[field].value = rules[field];
     $("rules-note").textContent = data.customRules ? "当前使用本账号专属规则。" : "当前使用全站默认规则，保存后改用专属规则。";
     $("inherit-rules").disabled = !data.customRules;
+    const list = $("manage-rewards");
+    list.replaceChildren();
+    if (!data.rewards.length) list.textContent = "还没有奖励。";
+    for (const reward of data.rewards) {
+      const button = node("button", "下架", "secondary");
+      button.onclick = () => {
+        if (confirm("下架「" + reward.title + "」？")) submit(button, { action: "retire", id: reward.id }, "已下架奖励。");
+      };
+      list.append(row(reward.title, reward.cost + " 积分", button));
+    }
+    projectChoice = window.projectChecklist($("account-projects"), data.projects, data.selfHidden, data.adminHidden);
   }
   document.querySelector(".own-only").hidden = !own;
   $("which-field").hidden = !managing;
@@ -210,7 +221,7 @@ async function submit(button, body, message) {
   button.disabled = true;
   try {
     await learning.api(body);
-    for (const id of ["auth", "password-form", "adjust-form"]) $(id).reset();
+    for (const id of ["auth", "password-form", "adjust-form", "reward-form"]) $(id).reset();
     await load(message);
     return true;
   } catch (error) {
@@ -261,6 +272,15 @@ $("rules-form").onsubmit = event => {
   submit(event.submitter, { action: "rules", ...values }, "已保存本账号积分规则。");
 };
 $("inherit-rules").onclick = event => submit(event.currentTarget, { action: "rules", inherit: true }, "已恢复默认积分规则。");
+$("reward-form").onsubmit = event => {
+  event.preventDefault();
+  const { label, amount } = Object.fromEntries(new FormData(event.target));
+  submit(event.submitter, { action: "reward", label, amount: Number(amount) }, "已上架奖励。");
+};
+$("projects-form").onsubmit = event => {
+  event.preventDefault();
+  if (projectChoice) submit(event.submitter, { action: "projects", hidden: projectChoice.hidden() }, "已保存栏目。");
+};
 $("adjust-form").onsubmit = event => {
   event.preventDefault();
   const { amount, label } = Object.fromEntries(new FormData(event.target));
@@ -292,7 +312,7 @@ $("token-form").onsubmit = async event => {
     await tokenApi("POST", { name: form.elements.name.value, scopes });
     form.reset();
     renderScopes(current.user.permissions);
-    notice("已创建 token，可在列表中复制。");
+    notice("已创建令牌，可在列表中复制。");
     renderTokens();
   } catch (error) {
     notice(error.message, true);

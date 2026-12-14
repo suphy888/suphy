@@ -5,6 +5,8 @@ import {
   ACTING_LIFETIME, checkPassword, createAccount, LEARN, MANAGE, now, sameSite, sessionHash, setPassword, setSession, signIn
 } from "../../lib/sessions.mjs";
 import { checkIn, dayAt, finishPractice, history, profile, rules, startPractice, validId } from "../../lib/learning.mjs";
+import { ADMIN_LAYER, hiddenLayers, PRACTICE_PROJECTS, projectVisible, SELF_LAYER, setHidden } from "../../lib/visibility.mjs";
+import { selectProjects } from "../../lib/projects.mjs";
 
 const number = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const ruleNames = ["per_correct", "completion", "checkin", "streak_bonus"];
@@ -19,7 +21,7 @@ async function userView(db, principal) {
   };
 }
 
-// Management of the account in use: its point rules, manual adjustments and reward fulfillment.
+// Management of the account in use: its point rules, manual adjustments, rewards and visible projects.
 async function manage(db, principal, body) {
   const { action, id, amount } = body;
   const member = principal.account.id;
@@ -32,13 +34,38 @@ async function manage(db, principal, body) {
       return json({});
     }
     const values = ruleNames.map(name => body[name]);
-    if (!values.every(value => number(value, 0, 1000))) return failure(400, "rules", "每项积分须为 0–1000 的整数。");
+    if (!values.every(value => number(value, 0, 1000)) || !number(body.daily_rounds, 1, 100)) {
+      return failure(400, "rules", "每项积分须为 0–1000 的整数，每天计分轮数为 1–100。");
+    }
     await db.batch([
-      db.prepare(`INSERT INTO member_point_rules(member,per_correct,completion,checkin,streak_bonus) VALUES (?,?,?,?,?)
+      db.prepare(`INSERT INTO member_point_rules(member,per_correct,completion,checkin,streak_bonus,daily_rounds) VALUES (?,?,?,?,?,?)
         ON CONFLICT(member) DO UPDATE SET per_correct=excluded.per_correct,completion=excluded.completion,
-        checkin=excluded.checkin,streak_bonus=excluded.streak_bonus`).bind(member, ...values),
-      audit(db, principal, "rules.set", member, Object.fromEntries(ruleNames.map((name, i) => [name, values[i]])))
+        checkin=excluded.checkin,streak_bonus=excluded.streak_bonus,daily_rounds=excluded.daily_rounds`).bind(member, ...values, body.daily_rounds),
+      audit(db, principal, "rules.set", member, { ...Object.fromEntries(ruleNames.map((name, i) => [name, values[i]])), daily_rounds: body.daily_rounds })
     ]);
+    return json({});
+  }
+  if (action === "reward") {
+    const label = title(body.label);
+    if (!label || label.length > 60 || !number(amount, 1, 100000)) return failure(400, "reward", "请填写奖励名称（最多 60 字）和 1–100000 的积分。");
+    const reward = crypto.randomUUID();
+    await db.batch([
+      db.prepare("INSERT INTO rewards(id,title,cost,member) VALUES (?,?,?,?)").bind(reward, label, amount, member),
+      audit(db, principal, "reward.create", member, { reward, title: label, cost: amount })
+    ]);
+    return json({ id: reward }, 201);
+  }
+  if (action === "retire" && validId(id)) {
+    const [retired] = await db.batch([
+      db.prepare("UPDATE rewards SET active=0 WHERE id=? AND member=? AND active=1 RETURNING id").bind(id, member),
+      db.prepare(`INSERT INTO audit_log(actor,token,subject,action,detail) SELECT ?,?,?,'reward.retire',? WHERE changes() > 0`)
+        .bind(principal.actor.id, principal.token?.id ?? null, member, JSON.stringify({ reward: id }))
+    ]);
+    return retired.results.length ? json({}) : failure(404, "reward_missing", "奖励不存在或已下架。");
+  }
+  if (action === "projects") {
+    if (!await setHidden(db, member, SELF_LAYER, body.hidden)) return failure(400, "projects", "请选择有效栏目。");
+    await audit(db, principal, "projects.self", member, { hidden: body.hidden }).run();
     return json({});
   }
   if (action === "adjust") {
@@ -82,7 +109,7 @@ async function actAs(request, db, principal, body) {
     }
     return json({});
   }
-  if (!principal.canAct) return failure(403, "admin_required", "需要使用管理密码登录且拥有管理员权限。");
+  if (!principal.canAct) return failure(403, "admin_required", "需要使用管理密码登录且拥有全局管理权限。");
   if (!validId(body.id) || ![LEARN, MANAGE].includes(body.mode) || body.id === principal.actor.id) {
     return failure(400, "act_as", "请选择其他账号和代入方式。");
   }
@@ -117,6 +144,12 @@ export async function onRequest({ request, env }) {
       }
       const user = usable ? await userView(db, principal) : null;
       const details = user && params.has("profile") ? await profile(db, user) : {};
+      if (user && params.has("profile") && principal.mode === MANAGE) {
+        const layers = await hiddenLayers(db, user.id);
+        Object.assign(details, {
+          projects: (await selectProjects(db).all()).results, adminHidden: layers[ADMIN_LAYER], selfHidden: layers[SELF_LAYER]
+        });
+      }
       return json({ user, rules: await rules(db, user?.id ?? null), ...details });
     }
     if (request.method !== "POST") return failure(405, "method", "请使用 GET 或 POST。");
@@ -129,7 +162,7 @@ export async function onRequest({ request, env }) {
       const result = await signIn(db, request, body);
       if (!result.id) return failure(result.status, "account", result.message);
       if (body.adminOnly && (result.mode !== MANAGE || !result.permissions.length)) {
-        return failure(403, "admin_required", "请使用管理密码登录拥有管理员或站点配置权限的账号。");
+        return failure(403, "admin_required", "请使用管理密码登录拥有全局管理权限的账号。");
       }
       return json({ mode: result.mode }, 200, { "Set-Cookie": await setSession(request, db, result.id, result.mode) });
     }
@@ -141,10 +174,10 @@ export async function onRequest({ request, env }) {
     }
     if (!principal) return failure(401, "login", "请先登录。");
     if (action === "actAs" || action === "stopActing") {
-      if (principal.kind !== "session") return failure(400, "act_as", "token 请使用 X-Suphy-Act-As 请求头代为管理其他账号。");
+      if (principal.kind !== "session") return failure(400, "act_as", "令牌请使用 X-Suphy-Act-As 请求头代为管理其他账号。");
       return await actAs(request, db, principal, body);
     }
-    if (!usable) return failure(403, "account_scope", "此 token 没有管理本账号的权限。");
+    if (!usable) return failure(403, "account_scope", "此令牌没有管理本账号的权限。");
     if (action === "changePassword") {
       if (principal.kind !== "session" || principal.acting) return failure(403, "password", "请登录本人账号后修改密码。");
       const which = body.which === MANAGE ? MANAGE : LEARN;
@@ -157,8 +190,9 @@ export async function onRequest({ request, env }) {
       return json({}, 200, { "Set-Cookie": await setSession(request, db, principal.actor.id, principal.mode) });
     }
     const member = principal.account.id;
-    if (principal.kind === "token" && !["rules", "adjust", "fulfill"].includes(action)) {
-      return failure(403, "token_learning", "token 只能代替账号做管理，不能用于学习。");
+    const managing = ["rules", "adjust", "fulfill", "reward", "retire", "projects"];
+    if (principal.kind === "token" && !managing.includes(action)) {
+      return failure(403, "token_learning", "令牌只能代替账号做管理，不能用于学习。");
     }
     const who = pointActor(principal);
     let result = null;
@@ -166,6 +200,8 @@ export async function onRequest({ request, env }) {
       const event = await checkIn(db, member, who);
       result = event ? json(event) : failure(409, "duplicate", "今天已经签到。");
     } else if (action === "start") {
+      const project = PRACTICE_PROJECTS[body.subject];
+      if (project && !await projectVisible(db, member, project)) return failure(403, "project_hidden", "这个栏目对当前账号不可见。");
       const round = await startPractice(db, member, body);
       result = round ? json(round) : failure(400, "invalid", "请求无效。");
     } else if (action === "finish") {
@@ -174,11 +210,11 @@ export async function onRequest({ request, env }) {
     } else if (action === "redeem" && validId(body.id) && validId(body.requestId)) {
       const event = await db.prepare(`INSERT INTO point_events(member,event_key,kind,day,label,delta,actor,token)
         SELECT members.id,?,'redeem',?,title,-cost,?,? FROM rewards,members
-        WHERE rewards.id=? AND active=1 AND members.id=? AND balance>=cost
+        WHERE rewards.id=? AND active=1 AND rewards.member=members.id AND members.id=? AND balance>=cost
         ON CONFLICT(member,event_key) DO NOTHING RETURNING delta`)
         .bind("redeem:" + body.requestId, dayAt(), ...who, body.id, member).first();
       result = event ? json(event) : failure(409, "unavailable", "积分不足、重复提交或奖励已下架。");
-    } else if (["rules", "adjust", "fulfill"].includes(action)) {
+    } else if (managing.includes(action)) {
       if (principal.mode !== MANAGE) return failure(403, "manage_required", "需要使用管理密码登录。");
       return await manage(db, principal, body) || failure(400, "invalid", "请求无效。");
     }

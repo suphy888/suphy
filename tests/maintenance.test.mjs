@@ -41,10 +41,10 @@ function setup(maxMigration) {
   return { env, client, bootstrap: client(env.SUPHY_API_TOKEN) };
 }
 
-// A browser signed in with the management password of an account with the site permission.
+// A browser signed in with the management password of a global administrator.
 async function siteAdmin({ bootstrap, client }) {
   const credentials = { name: "家长01", password: "learn-pass-1", managePassword: "manage-password-1" };
-  await bootstrap(settings, { path: "/api/settings", body: { action: "createAccount", ...credentials, permissions: ["admin", "site"] }, status: 201 });
+  await bootstrap(settings, { path: "/api/settings", body: { action: "createAccount", ...credentials, permissions: ["admin"] }, status: 201 });
   const key = client();
   await key(account, { body: { action: "login", name: credentials.name, password: credentials.managePassword } });
   return key;
@@ -110,13 +110,13 @@ test("The catalog is seeded from the bundle, served publicly and edited in D1 wi
   const adminId = env.db.prepare("SELECT id FROM members").get().id;
   assert.equal(env.db.prepare("SELECT actor FROM hanzi_catalog").get().actor, "member:" + adminId);
 
-  // Tokens need the site scope, and are recorded by account and token ID.
+  // Tokens need the global administration scope, and are recorded by account and token ID.
   const manager = await agent(key, client, ["manage"]);
   await manager(hanzi, { path: "/api/hanzi", status: 403 });
-  const writer = await agent(key, client, ["site"]);
+  const writer = await agent(key, client, ["admin"]);
   const move = { type: "tree.setParent", character: "龘", parent: bundled.tree.root };
   await writer(hanzi, { path: "/api/hanzi", method: "PATCH", body: { revision: saved.revision, operations: [move] } });
-  const tokenId = env.db.prepare("SELECT id FROM api_tokens WHERE scopes='[\"site\"]'").get().id;
+  const tokenId = env.db.prepare("SELECT id FROM api_tokens WHERE scopes='[\"admin\"]'").get().id;
   assert.equal(env.db.prepare("SELECT actor FROM hanzi_catalog").get().actor, "member:" + adminId + "/token:" + tokenId);
 });
 
@@ -145,7 +145,7 @@ test("Media uploads are validated, agents cannot overwrite, and unused uploads c
   const context = setup();
   const { env, client } = context;
   const key = await siteAdmin(context);
-  const writer = await agent(key, client, ["site"]);
+  const writer = await agent(key, client, ["admin"]);
   const reader = await agent(key, client, ["manage"]);
   const upload = (call, name, options = {}) => call(media, {
     path: "/api/media?name=" + name, body: PNG, extra: { "Content-Type": "image/png" }, ...options
@@ -194,10 +194,12 @@ test("Media is served same-origin with ranges, or redirected while the bucket is
 test("Scored rounds need a minimum time and stop at the daily limit", async () => {
   const context = setup();
   const { env, client } = context;
-  const key = await siteAdmin(context);
   const student = client();
   await student(account, { body: { action: "register", name: "学习01", password: "password-1", managePassword: "manage-password-2" } });
-  await key(settings, { path: "/api/settings", body: { action: "rules", registration: true, per_correct: 1, completion: 2, checkin: 2, streak_bonus: 3, daily_rounds: 2 } });
+  // The account's manager sets its rounds per day.
+  const manager = client();
+  await manager(account, { body: { action: "login", name: "学习01", password: "manage-password-2" } });
+  await manager(account, { body: { action: "rules", per_correct: 1, completion: 2, checkin: 2, streak_bonus: 3, daily_rounds: 2 } });
   const round = async () => {
     const { id, questions } = await student(account, { body: { action: "start", subject: "add", mode: 10 } });
     return { action: "finish", id, answers: questions.map(([a, b]) => a + b) };

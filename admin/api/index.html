@@ -13,6 +13,7 @@
   <script src="/assets/hanzi-library.js" defer></script>
   <script src="/assets/hanzi-library-editor.js" defer></script>
   <script src="/assets/account.js" defer></script>
+  <script src="/assets/project-visibility.js" defer></script>
   <script type="module" src="./admin.js"></script>
   <title>系统配置 · Super Sophie</title>
 </head>
@@ -26,29 +27,26 @@
   <main class="wrap">
     <header class="page-title">
       <h1>系统配置</h1>
-      <p>站点配置：全局外观、项目、默认积分规则、奖励与字库。管理员：账号、权限、代入其他账号、token 与审计日志。</p>
+      <p>全局管理：账号与权限、账号栏目、代入其他账号、全局外观、项目、字库、令牌与审计日志。积分规则、加减积分和奖励属于账号管理，用各账号的管理密码登录个人中心设置。</p>
     </header>
 
     <section id="login-panel" class="panel login-panel" aria-labelledby="login-title">
       <h2 id="login-title">管理登录</h2>
-      <p class="token-meta">请使用账号的<strong>管理密码</strong>登录。账号需要拥有「管理员」或「站点配置」权限。</p>
+      <p class="token-meta">请使用账号的<strong>管理密码</strong>登录。账号需要拥有「全局管理」权限。</p>
       <form id="admin-login" method="post">
         <label>账号<input name="name" autocomplete="username" required maxlength="24"></label>
         <label>管理密码<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
         <button type="submit">登录并进入管理</button>
       </form>
       <details id="backup">
-      <summary>使用管理 token 创建初始管理账号</summary>
-      <p class="token-meta">管理 token 是部署时配置的 SUPHY_API_TOKEN，只能用来创建账号。创建后请用新账号的管理密码登录。</p>
+      <summary>使用管理令牌创建初始管理账号</summary>
+      <p class="token-meta">管理令牌是部署时配置的 SUPHY_API_TOKEN，只能用来创建账号。创建后请用新账号的管理密码登录。</p>
       <form id="bootstrap-form" autocomplete="off">
-        <label>管理 token<input type="password" name="token" required maxlength="1024" spellcheck="false" autocomplete="off"></label>
+        <label>管理令牌<input type="password" name="token" required maxlength="1024" spellcheck="false" autocomplete="off"></label>
         <label>账号名称<input name="name" minlength="2" maxlength="24" required autocomplete="off"></label>
         <label>学习密码<input name="password" type="password" minlength="8" maxlength="128" required autocomplete="new-password"></label>
         <label>管理密码<input name="managePassword" type="password" minlength="12" maxlength="128" required autocomplete="new-password"></label>
-        <fieldset class="scopes"><legend>权限</legend>
-          <label class="check"><input type="checkbox" name="permissions" value="admin" checked> 管理员</label>
-          <label class="check"><input type="checkbox" name="permissions" value="site" checked> 站点配置</label>
-        </fieldset>
+        <label class="check"><input type="checkbox" name="permissions" value="admin" checked> 全局管理</label>
         <button type="submit">创建账号</button>
       </form>
       </details>
@@ -57,13 +55,11 @@
 
     <div id="dashboard" hidden>
         <nav class="settings-nav" aria-label="配置栏目 Settings sections">
-          <button aria-controls="theme-settings" data-permission="site">全局外观 <span class="en">Appearance</span></button>
-          <button aria-controls="project-settings" data-permission="site">项目 <span class="en">Projects</span></button>
-          <button aria-controls="points-settings" data-permission="site">积分规则 <span class="en">Points</span></button>
-          <button aria-controls="reward-settings" data-permission="site">奖励 <span class="en">Rewards</span></button>
-          <button aria-controls="view-hanzi-library" data-permission="site">字库管理 <span class="en">Characters</span></button>
           <button aria-controls="member-settings" data-permission="admin">账号 <span class="en">Accounts</span></button>
-          <button aria-controls="token-settings" data-permission="admin">Token <span class="en">Tokens</span></button>
+          <button aria-controls="theme-settings" data-permission="admin">全局外观 <span class="en">Appearance</span></button>
+          <button aria-controls="project-settings" data-permission="admin">项目 <span class="en">Projects</span></button>
+          <button aria-controls="view-hanzi-library" data-permission="admin">字库管理 <span class="en">Characters</span></button>
+          <button aria-controls="token-settings" data-permission="admin">令牌 <span class="en">Tokens</span></button>
           <button aria-controls="audit-settings" data-permission="admin">审计日志 <span class="en">Audit</span></button>
         </nav>
         <p class="status" id="settings-status" role="status"></p>
@@ -94,7 +90,7 @@
           <div class="admin-stack">
             <section class="panel" aria-labelledby="member-list-heading">
               <h2 id="member-list-heading">账号表</h2>
-              <p class="token-meta">「以 TA 身份学习」和「代为管理」会切换到该账号，最长 2 小时，期间不能使用管理员权限，所有写操作计入审计日志。</p>
+              <p class="token-meta">「以 TA 身份学习」和「代为管理」会切换到该账号，最长 2 小时，期间不能使用全局管理，所有写操作计入审计日志。</p>
               <ul class="token-list" id="member-list"></ul>
             </section>
             <section class="panel">
@@ -110,10 +106,13 @@
                 <label>账号名称<input name="name" autocomplete="off" minlength="2" maxlength="24" required></label>
                 <label>学习密码<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
                 <label>管理密码<input name="managePassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
-                <fieldset class="scopes"><legend>权限</legend>
-                  <label class="check"><input type="checkbox" name="permissions" value="admin"> 管理员：创建账号、分配权限、代入其他账号</label>
-                  <label class="check"><input type="checkbox" name="permissions" value="site"> 站点配置：外观、项目、积分规则、奖励、字库</label>
-                </fieldset>
+                <label class="check"><input type="checkbox" name="permissions" value="admin"> 全局管理</label>
+                <div class="level-note">权限分两级：
+                  <ul>
+                    <li><strong>账号管理</strong>：每个账号用自己的管理密码登录就有，不需要勾选。可设置本账号的积分规则和每天计分轮数、加减积分、奖励与发放、在全局允许的范围内选择可见栏目、创建本账号的令牌。</li>
+                    <li><strong>全局管理</strong>：额外开关。可创建账号和分配权限、重置密码、设置每个账号可见的栏目、代入其他账号学习或代为管理、注册开关、全局外观、项目、字库、撤销任何令牌、查看审计日志。</li>
+                  </ul>
+                </div>
                 <p class="token-meta">学习密码至少 8 位，管理密码至少 12 位，两者不能相同。</p>
                 <button type="submit">创建账号</button>
               </form>
@@ -122,12 +121,25 @@
               <h2>账号权限</h2>
               <form id="permission-form">
                 <label>账号<select name="id" required></select></label>
-                <fieldset class="scopes"><legend>权限</legend>
-                  <label class="check"><input type="checkbox" name="permissions" value="admin"> 管理员</label>
-                  <label class="check"><input type="checkbox" name="permissions" value="site"> 站点配置</label>
-                </fieldset>
-                <p class="token-meta">权限只在使用管理密码登录时生效，并同步限制该账号的 token。不能撤掉自己的管理员权限，也要至少保留一个管理员。</p>
+                <label class="check"><input type="checkbox" name="permissions" value="admin"> 全局管理</label>
+                <p class="token-meta">全局管理只在使用管理密码登录时生效，并同步限制该账号的令牌。不能撤掉自己的全局管理，也要至少保留一个全局管理账号。</p>
                 <button type="submit">保存权限</button>
+              </form>
+            </section>
+            <section class="panel">
+              <h2>账号栏目</h2>
+              <form id="account-projects-form">
+                <label>账号<select name="id" required></select></label>
+                <p class="token-meta">勾选表示可见，默认全部可见。取消勾选的栏目及其子栏目对该账号隐藏；账号管理员只能在这里允许的范围内再隐藏。</p>
+                <div id="account-projects"></div>
+                <button type="submit">保存账号栏目</button>
+              </form>
+            </section>
+            <section class="panel">
+              <h2>注册开关</h2>
+              <form id="registration-form">
+                <label class="check"><input type="checkbox" name="registration"> 允许公开注册账号</label>
+                <button type="submit">保存</button>
               </form>
             </section>
             <section class="panel" aria-labelledby="reset-password-heading">
@@ -145,33 +157,7 @@
             </section>
           </div>
         </section>
-        <section id="points-settings" class="dashboard" hidden>
-          <section class="panel">
-            <h2>默认积分规则</h2>
-            <form id="rules-form">
-              <label class="check"><input type="checkbox" name="registration"> 开放账号注册</label>
-              <label>每答对一题<input name="per_correct" type="number" min="0" max="1000" required></label>
-              <label>每完成一轮测验<input name="completion" type="number" min="0" max="1000" required></label>
-              <label>每日签到<input name="checkin" type="number" min="0" max="1000" required></label>
-              <label>连续学习奖励<input name="streak_bonus" type="number" min="0" max="1000" required></label>
-              <label>每天计分测验轮数<input name="daily_rounds" type="number" min="1" max="100" required></label>
-              <p class="token-meta">账号没有专属规则时使用默认值。账号专属规则和加减积分，由该账号的管理密码登录后设置，管理员也可以「代为管理」。</p>
-              <button type="submit">保存默认规则</button>
-            </form>
-          </section>
-        </section>
-        <section id="reward-settings" class="dashboard" hidden>
-          <div class="panel">
-            <h2>设置奖励</h2>
-            <form id="reward-form">
-              <label>奖励名称<input name="label" maxlength="60" required placeholder="如，周末去动物园"></label>
-              <label>所需积分<input type="number" name="amount" min="1" max="100000" required></label>
-              <button>上架奖励</button>
-            </form>
-            <ul id="reward-list" class="token-list"></ul>
-          </div>
-        </section>
-        <form class="settings-panel" id="theme-settings">
+                <form class="settings-panel" id="theme-settings">
           <h2>全局外观 <span class="en">Appearance</span></h2>
           <p>调整时可预览效果。保存后，所有用户下次打开页面时生效。</p>
           <label>强调色 <span>导航、链接与选中状态</span><input type="color" name="accent" value="#0f766e"></label>
@@ -242,16 +228,28 @@
           </dialog>
         </section>
       <section id="token-settings" class="dashboard" hidden>
-          <section class="panel wide-panel">
-            <div class="list-heading"><h2>所有账号的 token</h2><button class="secondary" id="reload-tokens" type="button">刷新</button></div>
-            <p class="token-meta">每个账号在个人中心用管理密码登录后创建和复制自己的 token。管理员可在此撤销任何 token。</p>
+          <section class="panel">
+            <h2>创建本账号令牌</h2>
+            <p class="token-meta">令牌给 Agent 使用，代替本账号做管理，不能用于学习，可随时复制。操作记录会注明是哪个令牌。</p>
+            <form id="own-token-form">
+              <label>名称<input name="name" maxlength="80" required placeholder="如，内容维护 Agent"></label>
+              <fieldset class="scopes"><legend>权限</legend>
+                <label class="check"><input type="checkbox" name="scopes" value="manage" checked> 账号管理：本账号的积分规则、加减积分、奖励、栏目</label>
+                <label class="check"><input type="checkbox" name="scopes" value="admin"> 全局管理：账号、栏目、外观、项目、字库等</label>
+              </fieldset>
+              <button type="submit">创建令牌</button>
+            </form>
+          </section>
+          <section class="panel">
+            <div class="list-heading"><h2>所有账号的令牌</h2><button class="secondary" id="reload-tokens" type="button">刷新</button></div>
+            <p class="token-meta">本账号的令牌可以复制。全局管理可以撤销任何令牌。</p>
             <ul id="all-tokens" class="token-list"></ul>
           </section>
         </section>
         <section id="audit-settings" class="dashboard" hidden>
           <section class="panel wide-panel">
             <h2>审计日志</h2>
-            <p class="token-meta">记录创建账号、权限变更、重置密码、代入、token 与站点配置的改动。按账号和 token 的 ID 保存，显示当前名称。</p>
+            <p class="token-meta">记录创建账号、权限与栏目变更、重置密码、代入、积分与奖励、令牌和全局配置的改动。按账号和令牌的 ID 保存，显示当前名称。</p>
             <ul id="audit-list" class="token-list"></ul>
             <button id="audit-more" class="secondary" type="button" hidden>加载更早记录</button>
           </section>

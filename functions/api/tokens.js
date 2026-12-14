@@ -12,7 +12,7 @@ const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 export async function onRequest({ request, env }) {
   const methods = ["GET", "POST", "DELETE"];
   if (!methods.includes(request.method)) return failure(405, "method", "请使用 GET、POST 或 DELETE。", {}, { Allow: methods.join(", ") });
-  if (request.headers.has("Authorization") || !sameSite(request)) return failure(403, "session_required", "请在网页上使用管理密码登录后管理 token。");
+  if (request.headers.has("Authorization") || !sameSite(request)) return failure(403, "session_required", "请在网页上使用管理密码登录后管理令牌。");
   const db = env.SUPHY_DB;
   if (!db) return failure(503, "unavailable", "尚未配置数据库。");
   try {
@@ -21,23 +21,23 @@ export async function onRequest({ request, env }) {
     if (response) return response;
     if (!principal) return failure(401, "login", "请先登录。");
     if (principal.sessionMode !== MANAGE || principal.acting) {
-      return failure(403, "manage_required", "请使用本人账号的管理密码登录后管理 token。");
+      return failure(403, "manage_required", "请使用本人账号的管理密码登录后管理令牌。");
     }
     const member = principal.actor.id;
     if (request.method === "GET") return json({ tokens: await listTokens(db, member) });
     const body = await readJsonBody(request, 4096);
     if (request.method === "DELETE") {
-      if (!UUID.test(body?.id ?? "")) return failure(400, "token_id", "请选择要撤销的 token。");
+      if (!UUID.test(body?.id ?? "")) return failure(400, "token_id", "请选择要撤销的令牌。");
       const revoked = await revokeToken(db, body.id, member);
-      if (!revoked) return failure(404, "token_missing", "token 不存在。");
+      if (!revoked) return failure(404, "token_missing", "令牌不存在。");
       await audit(db, principal, "token.revoke", member, { token: body.id }).run();
       return json({ id: body.id });
     }
-    if (!env.SUPHY_AGENT_TOKEN_ENCRYPTION_KEY) return failure(503, "token_key", "尚未配置 token 加密密钥 SUPHY_AGENT_TOKEN_ENCRYPTION_KEY。");
+    if (!env.SUPHY_AGENT_TOKEN_ENCRYPTION_KEY) return failure(503, "token_key", "尚未配置令牌加密密钥 SUPHY_AGENT_TOKEN_ENCRYPTION_KEY。");
     const key = await importTokenKey(env.SUPHY_AGENT_TOKEN_ENCRYPTION_KEY);
     if (body?.copy !== undefined) {
       const token = UUID.test(body.copy) ? await copyToken(db, key, body.copy, member) : null;
-      return token ? json({ token }) : failure(404, "token_missing", "token 不存在或已撤销。");
+      return token ? json({ token }) : failure(404, "token_missing", "令牌不存在或已撤销。");
     }
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const scopes = normalizeScopes(body?.scopes, principal.permissions);
@@ -49,6 +49,6 @@ export async function onRequest({ request, env }) {
     return json({ token, entry }, 201);
   } catch (error) {
     console.error("Token storage", error.name);
-    return failure(503, "unavailable", "token 服务暂不可用。");
+    return failure(503, "unavailable", "令牌服务暂不可用。");
   }
 }

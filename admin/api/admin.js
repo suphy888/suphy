@@ -5,16 +5,16 @@ const loginPanel = byId("login-panel");
 const dashboard = byId("dashboard");
 const signOut = byId("sign-out");
 const theme = window.siteTheme;
-const ruleFields = ["per_correct", "completion", "checkin", "streak_bonus", "daily_rounds"];
-const permissionNames = { admin: "管理员", site: "站点配置" };
-const scopeNames = { manage: "管理本账号", admin: "管理员", site: "站点配置" };
+const permissionNames = { admin: "全局管理" };
+const scopeNames = { manage: "账号管理", admin: "全局管理" };
 const auditNames = {
   "account.create": "创建账号", "account.register": "公开注册", "account.permissions": "修改权限",
   "password.reset": "重置密码", "password.change": "修改密码", "act.start": "开始代入", "act.stop": "结束代入",
   "act.checkin": "代入签到", "act.finish": "代入完成测验", "act.redeem": "代入兑换奖励",
   "points.adjust": "调整积分", "rules.set": "设置账号积分规则", "rules.inherit": "恢复默认积分规则",
-  "reward.fulfill": "确认发放奖励", "token.create": "创建 token", "token.revoke": "撤销 token",
-  "site.theme": "修改全局外观", "site.rules": "修改默认积分规则", "site.reward": "上架奖励", "site.retire": "下架奖励",
+  "reward.fulfill": "确认发放奖励", "token.create": "创建令牌", "token.revoke": "撤销令牌",
+  "site.theme": "修改全局外观", "site.registration": "修改注册开关", "reward.create": "上架奖励", "reward.retire": "下架奖励",
+  "projects.admin": "设置账号栏目（全局）", "projects.self": "设置账号栏目（账号）",
   "site.createProject": "添加项目", "site.updateProject": "修改项目", "site.deleteProject": "删除项目"
 };
 
@@ -77,8 +77,8 @@ function resetSession() {
   editor.querySelector("form").reset();
   dashboard.hidden = signOut.hidden = true;
   loginPanel.hidden = false;
-  for (const id of ["admin-login", "rules-form", "reward-form", "new-account", "permission-form", "reset-password-form"]) byId(id).reset();
-  for (const id of ["reward-list", "member-list", "pending-list", "all-tokens", "audit-list"]) byId(id).replaceChildren();
+  for (const id of ["admin-login", "new-account", "permission-form", "reset-password-form", "own-token-form", "account-projects-form"]) byId(id).reset();
+  for (const id of ["member-list", "pending-list", "all-tokens", "audit-list", "account-projects"]) byId(id).replaceChildren();
   projects.reset();
   status("settings-status", "");
 }
@@ -112,7 +112,7 @@ async function resumeAdmin(attempt) {
     return;
   }
   if (user?.mode === "manage" && user.permissions.length) await openDashboard(user);
-  else if (user) status("login-status", user.mode === "learn" ? "当前为学习模式。请退出后用管理密码登录。" : "该账号没有管理员或站点配置权限。", true);
+  else if (user) status("login-status", user.mode === "learn" ? "当前为学习模式。请退出后用管理密码登录。" : "该账号没有全局管理权限。账号管理（积分规则、奖励、栏目等）请到个人中心。", true);
 }
 
 byId("admin-login").onsubmit = async event => {
@@ -166,21 +166,6 @@ window.addEventListener("pageshow", () => {
   resumeAdmin(++loginAttempt).catch(() => status("login-status", "账号服务暂时不可用，请稍后重试。", true));
 });
 
-function renderRewards(entries) {
-  const list = byId("reward-list");
-  list.replaceChildren();
-  if (!entries.length) list.textContent = "暂无可兑换奖励。";
-  for (const entry of entries) {
-    const item = node("li", "", "list-heading");
-    const button = node("button", "下架", "secondary");
-    button.onclick = () => {
-      if (confirm("下架「" + entry.title + "」？")) saveSettings(button, { action: "retire", id: entry.id }, "已下架奖励。");
-    };
-    item.append(node("span", entry.title + " · " + entry.cost + " 分"), button);
-    list.append(item);
-  }
-}
-
 function actButtons(member) {
   const actions = node("div", "", "token-actions");
   if (member.id === session.user.id) {
@@ -227,11 +212,37 @@ function renderAccounts(data) {
     item.append(node("span", entry.day + " · " + entry.name + " · " + entry.label + " · " + entry.cost + " 分"), actButtons(members.get(entry.member)));
     pending.append(item);
   }
-  for (const form of [byId("permission-form"), byId("reset-password-form")]) {
+  session.projects = data.projects;
+  byId("registration-form").elements.registration.checked = !!data.rules.registration;
+  for (const form of [byId("permission-form"), byId("reset-password-form"), byId("account-projects-form")]) {
     setOptions(form.elements.id, Array.from(members.values(), member => new Option(member.name, member.id)));
   }
   fillPermissions();
+  fillAccountProjects();
 }
+
+let accountProjects = null;
+function fillAccountProjects() {
+  const form = byId("account-projects-form");
+  const member = session?.members?.get(form.elements.id.value);
+  form.querySelector("[type=submit]").disabled = !member;
+  if (!member) {
+    byId("account-projects").replaceChildren();
+    accountProjects = null;
+    return;
+  }
+  accountProjects = window.projectChecklist(byId("account-projects"), session.projects, member.hiddenProjects);
+}
+byId("account-projects-form").elements.id.onchange = fillAccountProjects;
+byId("account-projects-form").onsubmit = event => {
+  event.preventDefault();
+  if (!accountProjects) return;
+  saveSettings(event.submitter, { action: "projects", id: event.target.elements.id.value, hidden: accountProjects.hidden() }, "已保存账号栏目。");
+};
+byId("registration-form").onsubmit = event => {
+  event.preventDefault();
+  saveSettings(event.submitter, { action: "registration", registration: event.target.elements.registration.checked }, "已保存注册开关。");
+};
 
 function fillPermissions() {
   const form = byId("permission-form");
@@ -264,7 +275,7 @@ resetForm.onsubmit = async event => {
 function renderTokens(tokens) {
   const list = byId("all-tokens");
   list.replaceChildren();
-  if (!tokens.length) list.textContent = "还没有 token。";
+  if (!tokens.length) list.textContent = "还没有令牌。";
   for (const token of tokens) {
     const item = node("li");
     const heading = node("div", "", "token-heading");
@@ -272,11 +283,18 @@ function renderTokens(tokens) {
     heading.append(node("strong", owner + " / " + token.name, "token-name"));
     if (token.revoked) heading.append(node("span", "已撤销", "token-meta"));
     else {
+      const actions = node("div", "", "token-actions");
+      if (token.member === session.user.id) {
+        const copy = node("button", "复制", "secondary");
+        copy.onclick = () => copyToken(copy, token, item);
+        actions.append(copy);
+      }
       const revoke = node("button", "撤销", "danger");
       revoke.onclick = () => {
-        if (confirm("撤销「" + owner + " / " + token.name + "」？")) saveSettings(revoke, { action: "revokeToken", id: token.id }, "已撤销 token。");
+        if (confirm("撤销「" + owner + " / " + token.name + "」？")) saveSettings(revoke, { action: "revokeToken", id: token.id }, "已撤销令牌。");
       };
-      heading.append(revoke);
+      actions.append(revoke);
+      heading.append(actions);
     }
     const scopes = node("div", "", "permissions");
     for (const scope of token.scopes) scopes.append(node("span", scopeNames[scope], "permission"));
@@ -285,6 +303,52 @@ function renderTokens(tokens) {
   }
 }
 byId("reload-tokens").onclick = () => loadSettings(session);
+
+async function copyToken(button, entry, item) {
+  button.disabled = true;
+  try {
+    const { token } = await api("POST", { copy: entry.id }, "/api/tokens");
+    try {
+      await navigator.clipboard.writeText(token);
+      status("settings-status", "已复制「" + entry.name + "」。");
+    } catch {
+      // Clipboard access can be refused; show the token so it can be copied by hand.
+      let field = item.querySelector("input.token-value");
+      if (!field) {
+        field = document.createElement("input");
+        field.className = "token-value";
+        field.readOnly = true;
+        item.append(field);
+      }
+      field.value = token;
+      field.select();
+      status("settings-status", "浏览器未允许直接复制，已选中令牌，请手动复制。");
+    }
+  } catch (error) {
+    status("settings-status", error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+byId("own-token-form").onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target;
+  const active = session;
+  const scopes = Array.from(form.querySelectorAll("[name=scopes]:checked"), input => input.value);
+  if (!scopes.length) return status("settings-status", "请至少选择一项权限。", true);
+  event.submitter.disabled = true;
+  try {
+    await api("POST", { name: form.elements.name.value, scopes }, "/api/tokens");
+    form.reset();
+    status("settings-status", "已创建令牌，可在列表中复制。");
+    await loadSettings(active);
+  } catch (error) {
+    showError(active, error);
+  } finally {
+    event.submitter.disabled = false;
+  }
+};
 
 function renderAudit({ entries, next }, append = false) {
   const list = byId("audit-list");
@@ -315,7 +379,7 @@ byId("audit-more").onclick = async event => {
   }
 };
 
-async function loadSettings(active, initial = false, refreshRules = false) {
+async function loadSettings(active, initial = false) {
   if (!active || active !== session) return;
   const attempt = (active.load || 0) + 1;
   active.load = attempt;
@@ -323,16 +387,8 @@ async function loadSettings(active, initial = false, refreshRules = false) {
     const data = await api("GET");
     if (active !== session || attempt !== active.load) return;
     if (initial) theme?.set(data.rules);
-    if (data.permissions.includes("site")) {
-      projects.render(data);
-      renderRewards(data.rewards);
-      if (initial || refreshRules) {
-        const fields = byId("rules-form").elements;
-        fields.registration.checked = !!data.rules.registration;
-        for (const key of ruleFields) fields[key].value = data.rules[key];
-      }
-    }
     if (data.permissions.includes("admin")) {
+      projects.render(data);
       renderAccounts(data);
       renderTokens(data.tokens);
       renderAudit(data.audit);
@@ -357,17 +413,12 @@ async function saveSettings(button, body, message) {
   }
   if (active !== session) return false;
   if (body.action === "theme") theme.set(body);
-  if (body.action === "reward") button.form.reset();
   status("settings-status", message);
-  await loadSettings(active, false, body.action === "rules");
+  await loadSettings(active);
   return true;
 }
 
-for (const [id, action, message] of [
-  ["theme-settings", "theme", "已保存全站配色。"],
-  ["rules-form", "rules", "已保存默认积分规则与注册设置。"],
-  ["reward-form", "reward", "已上架奖励。"]
-]) {
+for (const [id, action, message] of [["theme-settings", "theme", "已保存全站配色。"]]) {
   const form = byId(id);
   if (action === "theme" && !theme) {
     for (const field of form.elements) field.disabled = true;
@@ -378,11 +429,6 @@ for (const [id, action, message] of [
     if (action === "theme" && !theme) return;
     const body = { action, ...Object.fromEntries(new FormData(form)) };
     if (action === "theme") Object.assign(body, theme.get());
-    if (action === "rules") {
-      body.registration = form.elements.registration.checked;
-      for (const key of ruleFields) body[key] = Number(body[key]);
-    }
-    if (action === "reward") body.amount = Number(body.amount);
     saveSettings(event.submitter, body, message);
   };
 }
