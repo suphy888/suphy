@@ -1,6 +1,6 @@
 # 汉字共享资料维护 API
 
-Cloudflare Pages Functions 提供 `/api/hanzi`。维护请求以一次 GitHub 提交更新[共享数据](../assets/hanzi-data.js)，字库、字卡和默认演化树随 Pages 部署更新。浏览器里的个人编辑继续保存在本机。
+Cloudflare Pages Functions 提供 `/api/hanzi`。共享字库保存在 D1 的 `hanzi_catalog` 表中，维护请求写入后立即生效，字库、字卡和默认演化树通过公开的 `/api/hanzi-data` 读取，不需要重新部署。每次写入都把被替换的版本连同操作人存入 `hanzi_catalog_history`（保留最近 200 版），可用于核对和回滚。浏览器里的个人编辑继续保存在本机。
 
 本资源使用 [Suphy 站点 API 的通用配置](maintenance-api.md)。Agent 请求携带 `Authorization: Bearer <Agent 令牌>`，操作权限在[令牌配置页](maintenance-api.md#管理-agent-令牌)中设置。
 
@@ -57,11 +57,11 @@ curl --fail-with-body -X PATCH 'https://suphy.pages.dev/api/hanzi' \
 
 一批操作全部通过校验后才会写入。根节点保留，回环、缺失引用和无效字段会返回 `422`，`operationIndex` 指向从 0 开始的出错位置。版本过期或写入期间发生冲突时返回 `409`，重新读取并核对改动后再提交。
 
-成功响应中的 `commit` 是 GitHub 提交，可据此查看 Pages 部署。内容无变化时返回 `committed: false`，现有版本号继续有效。
+成功响应返回新的 `revision`、`committed: true`，以及 `characters`：本批涉及的每个字写入后的记录（已移除的为 `null`）。内容无变化时返回 `committed: false`，现有版本号继续有效。
 
 ## 上传示意图
 
-有字库读写权限的令牌可把图片存入媒体桶，再用 `character.upsert` 的 `pic` 字段挂到字上。`POST /api/media?name=<文件名>` 直接接收图片字节，`Content-Type` 须与扩展名一致（`.png`、`.webp`、`.jpg`），大小 2 MB 以内，文件名只用小写字母、数字与连字符。同名文件已存在时返回 `409`，加 `overwrite=1` 才替换。
+有字库读写权限的令牌可把图片存入媒体桶，再用 `character.upsert` 的 `pic` 字段挂到字上。`POST /api/media?name=<文件名>` 直接接收图片字节，`Content-Type` 须与扩展名一致（`.png`、`.webp`、`.jpg`），大小 2 MB 以内，文件名只用小写字母、数字与连字符。同名文件已存在时返回 `409`。只有管理员可以加 `overwrite=1` 替换已有文件，Agent 令牌只能上传新文件名。
 
 ```sh
 curl --fail-with-body -X POST 'https://suphy.pages.dev/api/media?name=hz-cat.png' \
@@ -70,4 +70,6 @@ curl --fail-with-body -X POST 'https://suphy.pages.dev/api/media?name=hz-cat.png
   --data-binary @hz-cat.png
 ```
 
-成功返回 `{ "key": "hz-cat.png", "url": "...", "size": 12345, "contentType": "image/png" }`。随后在 PATCH 里给目标字设置 `"pic": ["hz-cat.png", 1]` 即可，次数大于 1 时字卡重复显示该图。
+成功返回 `{ "key": "hz-cat.png", "url": "/media/hz-cat.png", "size": 12345, "contentType": "image/png" }`。随后在 PATCH 里给目标字设置 `"pic": ["hz-cat.png", 1]` 即可，次数大于 1 时字卡重复显示该图。
+
+若后续 PATCH 失败，可用 `DELETE /api/media?name=<文件名>` 删除刚上传的图片。只允许删除 `hz-` 开头且字库中没有引用的图片，仍被引用时返回 `409`。

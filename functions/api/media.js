@@ -1,8 +1,10 @@
-import { authorizeMaintenance, failure, json } from "../../lib/maintenance-api.mjs";
+import { actorOf, authorizeMaintenance, failure, json } from "../../lib/maintenance-api.mjs";
 import { MEDIA_NAME_PATTERN } from "../../lib/hanzi-data.mjs";
+import { loadCatalog } from "../../lib/hanzi-store.mjs";
+import { MEDIA_PATH } from "../../lib/media.mjs";
+import { ensureSchema } from "../../lib/schema.mjs";
 
 const MAX_BYTES = 2 * 1024 * 1024;
-const DEFAULT_MEDIA_BASE = "https://pub-a886d783a3d846509b925a6f46147540.r2.dev/";
 const CONTENT_TYPES = {
   png: "image/png",
   webp: "image/webp",
@@ -23,8 +25,57 @@ function matchesMagic(bytes, extension) {
     && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
 }
 
+// Reads at most `limit` bytes; returns null when the body is larger.
+async function readLimited(request, limit) {
+  const declared = Number(request.headers.get("Content-Length"));
+  if (declared > limit) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks = [];
+  let size = 0;
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    size += chunk.value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(chunk.value);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
+// Drops the edge copy served by /media/, so a replaced or deleted image is not served stale.
+async function forget(request, name) {
+  if (typeof caches === "undefined") return;
+  await caches.default.delete(new Request(new URL(MEDIA_PATH + name, request.url))).catch(() => {});
+}
+
+async function remove(request, env, name) {
+  // Only unreferenced character illustrations can be deleted, e.g. after a failed publish.
+  if (!name.startsWith("hz-")) return failure(403, "media_protected", "Only hz- illustrations can be deleted.");
+  if (!env.SUPHY_DB) return failure(503, "not_configured", "The catalog database is not configured.");
+  try {
+    await ensureSchema(env.SUPHY_DB);
+    const { dataset } = await loadCatalog(env.SUPHY_DB, env, request);
+    if (dataset.entries.some(([, info]) => info.pic?.[0] === name)) {
+      return failure(409, "media_in_use", "The catalog still uses this image.");
+    }
+    await env.SUPHY_MEDIA.delete(name);
+    await forget(request, name);
+  } catch {
+    return failure(503, "media_unavailable", "Could not delete the image.");
+  }
+  return json({ key: name, deleted: true });
+}
+
 export async function onRequest({ request, env }) {
-  const { principal, response } = await authorizeMaintenance(request, env, ["POST"]);
+  const { principal, response } = await authorizeMaintenance(request, env, ["POST", "DELETE"]);
   if (response) return response;
   if (!principal.admin && principal.permissions.library !== "write") {
     return failure(403, "library_write_required", "A token with library write permission is required.");
@@ -39,6 +90,12 @@ export async function onRequest({ request, env }) {
     return failure(400, "invalid_media_name",
       "Send ?name=<lowercase-name>.png, .webp or .jpg with letters, digits and hyphens.");
   }
+  if (request.method === "DELETE") return remove(request, env, name);
+
+  const overwrite = url.searchParams.get("overwrite") === "1";
+  if (overwrite && !principal.admin) {
+    return failure(403, "overwrite_forbidden", "Agent tokens can only upload new filenames.");
+  }
   const extension = name.split(".").pop();
   const contentType = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== CONTENT_TYPES[extension]) {
@@ -46,8 +103,8 @@ export async function onRequest({ request, env }) {
       "Send the image bytes with Content-Type " + CONTENT_TYPES[extension] + ".");
   }
 
-  const body = new Uint8Array(await request.arrayBuffer());
-  if (!body.length || body.length > MAX_BYTES) {
+  const body = await readLimited(request, MAX_BYTES);
+  if (!body?.length) {
     return failure(413, "media_too_large", "Send an image of 1 byte to 2 MB.");
   }
   if (!matchesMagic(body, extension)) {
@@ -55,17 +112,18 @@ export async function onRequest({ request, env }) {
   }
 
   try {
-    if (url.searchParams.get("overwrite") !== "1" && await env.SUPHY_MEDIA.head(name)) {
+    if (!overwrite && await env.SUPHY_MEDIA.head(name)) {
       return failure(409, "media_exists",
-        "That filename already exists. Add overwrite=1 to replace it.");
+        "That filename already exists." + (principal.admin ? " Add overwrite=1 to replace it." : ""));
     }
     await env.SUPHY_MEDIA.put(name, body, {
-      httpMetadata: { contentType, cacheControl: "public, max-age=86400" }
+      httpMetadata: { contentType, cacheControl: "public, max-age=86400" },
+      customMetadata: { actor: actorOf(principal) }
     });
+    if (overwrite) await forget(request, name);
   } catch {
     return failure(503, "media_unavailable", "Could not store the image.");
   }
 
-  const base = env.SUPHY_MEDIA_BASE || DEFAULT_MEDIA_BASE;
-  return json({ key: name, url: base + name, size: body.length, contentType }, 201);
+  return json({ key: name, url: MEDIA_PATH + name, size: body.length, contentType }, 201);
 }

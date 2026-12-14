@@ -51,7 +51,7 @@
     el.textContent = "正在结算积分…";
     try {
       const result = await api({ action: "finish", id: round.id, answers });
-      if (marker === el.dataset.round) el.textContent = "本轮获得 " + result.delta + " 积分";
+      if (marker === el.dataset.round) el.textContent = result.scored === false ? result.message : "本轮获得 " + result.delta + " 积分";
       refresh().catch(() => {});
     } catch {
       if (marker !== el.dataset.round) return;

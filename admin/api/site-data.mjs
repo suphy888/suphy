@@ -165,6 +165,12 @@ export function initSiteData({ save, getHistory, openPoints }) {
       passwordLength();
     }
   };
+  const resetForm = byId("reset-password-form");
+  resetForm.onsubmit = async event => {
+    event.preventDefault();
+    const { id, password } = Object.fromEntries(new FormData(resetForm));
+    if (await save(event.submitter, { action: "resetPassword", id, password }, "已重置密码。")) resetForm.reset();
+  };
   permissionForm.elements.id.onchange = fillPermissionForm;
   permissionForm.onsubmit = event => {
     event.preventDefault();
@@ -256,7 +262,7 @@ export function initSiteData({ save, getHistory, openPoints }) {
     members = new Map(data.members.map(member => [member.id, member]));
     memberRules = new Map(data.memberRules.map(rule => [rule.member, rule]));
     defaults = data.rules;
-    for (const form of [permissionForm, rulesForm, historyForm, byId("adjust-form")]) {
+    for (const form of [permissionForm, resetForm, rulesForm, historyForm, byId("adjust-form")]) {
       const label = member => member.name + (form.id === "adjust-form" ? " · " + member.balance + " 分" : "");
       setOptions(form.elements.id, "请选择账号", Array.from(members.values(), member => new Option(label(member), member.id)));
     }
@@ -272,7 +278,7 @@ export function initSiteData({ save, getHistory, openPoints }) {
   function reset() {
     ++historyRequest;
     historyNext = null;
-    for (const form of [accountForm, permissionForm, rulesForm, historyForm]) form.reset();
+    for (const form of [accountForm, permissionForm, resetForm, rulesForm, historyForm]) form.reset();
     render({ projects: [], members: [], memberRules: [], rules: {} }, false);
     projectEditor();
     byId("point-history").replaceChildren();

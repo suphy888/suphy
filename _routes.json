@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api", "/api/account", "/api/settings", "/api/projects", "/api/hanzi", "/api/media", "/api/tokens", "/api/tokens/copy"],
+  "include": ["/api", "/api/*", "/media/*"],
   "exclude": []
 }

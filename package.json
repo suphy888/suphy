@@ -1,0 +1,10 @@
+{
+  "name": "suphy",
+  "private": true,
+  "description": "Super Sophie learning portal on Cloudflare Pages",
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

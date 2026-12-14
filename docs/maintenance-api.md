@@ -4,29 +4,20 @@
 
 ## 首次上线配置
 
-以下步骤需要在有权限的 GitHub 和 Cloudflare 帐号中完成。
+以下步骤需要在有权限的 Cloudflare 帐号中完成。维护接口不再需要 GitHub 令牌。
 
-1. 在 GitHub 创建细粒度访问令牌。资源所有者选 `suphy888`，仅授权 `suphy` 仓库，仓库权限 **Contents** 设为 **Read and write**。
-2. 在 Cloudflare 创建名为 `suphy` 的 D1 数据库。在数据库的 SQL 控制台按顺序执行尚未应用的迁移 [0001 建表](../migrations/0001_agent_api_tokens.sql)、[0002 加密 Key 字段](../migrations/0002_recoverable_agent_keys.sql)、[0003 账号和积分](../migrations/0003_accounts.sql) 和 [0004 项目和权限](../migrations/0004_site_data.sql)。已有 0001 和 0002 的站点可直接部署，由服务在首次访问项目、账号或系统配置时自动应用 0003 和 0004。
-3. 到 Cloudflare Pages 的 `suphy` 项目，选择 **Settings → Bindings → Production**，将该 D1 数据库绑定为 `SUPHY_DB`。如需 Agent 上传示意图，再在同一处添加 R2 桶绑定 `SUPHY_MEDIA`，指向存放站点媒体的桶（图片经其公开域名提供）。
-4. 在同一项目的 **Settings → Variables and Secrets → Production** 添加以下三个加密 Secret。
+1. 在 Cloudflare 创建名为 `suphy` 的 D1 数据库。不用手工执行 SQL：服务在首次请求时按 [lib/schema.mjs](../lib/schema.mjs) 依次应用缺少的迁移，并记录在 `schema_migrations` 表中。已经手工执行过 0001–0004 的数据库会被自动识别。`migrations/` 中的 SQL 文件与运行时迁移逐条一致（测试会核对），仅供查阅或本地调试。
+2. 到 Cloudflare Pages 的 `suphy` 项目，选择 **Settings → Bindings → Production**，将该 D1 数据库绑定为 `SUPHY_DB`，并添加 R2 桶绑定 `SUPHY_MEDIA`，指向存放站点媒体的桶（即公开地址为 `pub-a886d783a3d846509b925a6f46147540.r2.dev` 的 `multiplication-master-audio`，口诀录音、汉字录音与配图、宝可梦图片都在其中）。页面通过同域的 `/media/<文件名>` 读取图片和录音。未绑定时，`/media/` 会跳转到 `SUPHY_MEDIA_BASE`（默认是桶原来的 r2.dev 公开地址）。确认绑定生效后，可在 [_headers](../_headers) 中删掉 r2.dev，并在 R2 中关闭 r2.dev 公开访问。
+3. 在同一项目的 **Settings → Variables and Secrets → Production** 添加以下两个加密 Secret。
 
 | 名称 | 值 |
 | --- | --- |
 | `SUPHY_API_TOKEN` | 站点总管理员令牌。可在自己的终端运行 `openssl rand -hex 32` 生成。 |
-| `SUPHY_GITHUB_TOKEN` | 第 1 步创建的 GitHub 访问令牌。 |
 | `SUPHY_AGENT_TOKEN_ENCRYPTION_KEY` | API Key 加密密钥。可运行 `openssl rand -base64 32` 生成。请将这一值备份到密码管理器，以便持续复制已创建的 Key。 |
 
-请把密钥直接填到 Secret 设置中。可选变量 `SUPHY_GITHUB_REPOSITORY` 和 `SUPHY_GITHUB_BRANCH` 默认分别是 `suphy888/suphy` 和 `main`。配置在下一次部署后生效。若要测试预览环境，请为它配置独立数据库、分支和凭据。
+请把密钥直接填到 Secret 设置中。配置在下一次部署后生效。若要测试预览环境，请为它配置独立的数据库、桶和凭据。
 
-也可以用 Wrangler 对同一个远程 D1 数据库执行迁移。把 `YOUR_DATABASE` 替换为数据库名称。
-
-```sh
-wrangler d1 execute YOUR_DATABASE --remote --file migrations/0001_agent_api_tokens.sql
-wrangler d1 execute YOUR_DATABASE --remote --file migrations/0002_recoverable_agent_keys.sql
-wrangler d1 execute YOUR_DATABASE --remote --file migrations/0003_accounts.sql
-wrangler d1 execute YOUR_DATABASE --remote --file migrations/0004_site_data.sql
-```
+从旧版本升级时，可以在 GitHub 撤销原来的 `SUPHY_GITHUB_TOKEN`，并在 Pages 中删除这个 Secret 以及 `SUPHY_GITHUB_REPOSITORY`、`SUPHY_GITHUB_BRANCH` 变量。首次读取字库时，服务把仓库里的 [assets/hanzi-data.js](../assets/hanzi-data.js) 导入 D1。此后线上字库以 D1 为准，这个文件只在 D1 为空或不可用时作为初始和备用数据。
 
 ## 管理 Agent 令牌
 
@@ -45,4 +36,4 @@ curl --fail-with-body 'https://suphy.pages.dev/api' \
   -H "Authorization: Bearer ${SUPHY_AGENT_TOKEN}"
 ```
 
-目录会列出当前令牌的权限和可用的 HTTP 方法。通过 GitHub 写入的资源会返回提交编号，供查询 Cloudflare Pages 部署结果。
+目录会列出当前令牌的权限和可用的 HTTP 方法。写入立即生效，不需要等待部署。

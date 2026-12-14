@@ -14,7 +14,7 @@ export async function onRequest({ request, env }) {
         methods: permissions.library === "write" || permissions.tree === "write" ? ["GET", "PATCH"] : ["GET"]
       },
       ...(permissions.library === "write"
-        ? [{ id: "media", path: "/api/media", permissions: { library: "write" }, methods: ["POST"] }]
+        ? [{ id: "media", path: "/api/media", permissions: { library: "write" }, methods: ["POST", "DELETE"] }]
         : [])
     ]
   });

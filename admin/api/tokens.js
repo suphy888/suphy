@@ -420,7 +420,7 @@ async function loadSettings(active, refreshRules = false) {
     if (initial || refreshRules) {
       const fields = byId("rules-form").elements;
       fields.registration.checked = !!data.rules.registration;
-      for (const key of ["per_correct","completion","checkin","streak_bonus"]) fields[key].value = data.rules[key];
+      for (const key of ["per_correct","completion","checkin","streak_bonus","daily_rounds"]) fields[key].value = data.rules[key];
     }
     renderRewards(byId("reward-list"), data.rewards, false);
     renderRewards(byId("pending-list"), data.pending, true);
@@ -476,7 +476,7 @@ for (const [id, action, message] of [
     if (action === "theme") Object.assign(body, theme.get());
     if (action === "rules") {
       body.registration = form.elements.registration.checked;
-      for (const key of ["per_correct","completion","checkin","streak_bonus"]) body[key] = Number(body[key]);
+      for (const key of ["per_correct","completion","checkin","streak_bonus","daily_rounds"]) body[key] = Number(body[key]);
     }
     if (action === "reward" || action === "adjust") body.amount = Number(body.amount);
     if (action === "adjust") {
@@ -492,7 +492,7 @@ async function publishCharacter(character, info, original) {
   const { revision, dataset } = await api(active, "GET", undefined, "/api/hanzi");
   const remote = new Map(dataset.entries).get(character);
   if (JSON.stringify(remote) !== JSON.stringify(original)) {
-    throw new Error("线上字库已有更新，请先保存本地草稿，待部署完成后刷新并核对。");
+    throw new Error("线上字库已有更新，请先保存本地草稿，刷新页面后核对。");
   }
   const fields = {
     py: info.py, en: info.en, st: info.st, example: info.example || null,
@@ -503,6 +503,7 @@ async function publishCharacter(character, info, original) {
     delete fields.explain;
   }
   if (info.image === "") fields.pic = null;
+  let uploaded = null;
   if (info.image && active === session) {
     const [type, data] = info.image.split(",");
     const ext = type.includes("webp") ? "webp" : "png";
@@ -510,8 +511,16 @@ async function publishCharacter(character, info, original) {
     const file = new Blob([bytes], { type: "image/" + ext });
     const name = "hz-" + crypto.randomUUID() + "." + ext;
     await api(active, "POST", file, "/api/media?name=" + name);
+    uploaded = name;
     fields.pic = [name, 1];
   }
-  if (active !== session) throw new Error("请重新登录。");
-  await api(active, "PATCH", { revision, operations: [{ type: "character.upsert", character, fields }] }, "/api/hanzi");
+  try {
+    if (active !== session) throw new Error("请重新登录。");
+    const result = await api(active, "PATCH", { revision, operations: [{ type: "character.upsert", character, fields }] }, "/api/hanzi");
+    return result.committed ? result.characters[character] : remote;
+  } catch (error) {
+    // Remove the image uploaded for this attempt; the server keeps any image still in use.
+    if (uploaded) await api(active, "DELETE", undefined, "/api/media?name=" + uploaded).catch(() => {});
+    throw error;
+  }
 }

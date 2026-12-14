@@ -31,7 +31,7 @@ function render({ user, rules, streak, checked, rewards, history }) {
   $("checkin").disabled = checked;
   $("checkin").textContent = checked ? "今日已签到" : "每日签到 +" + rules.checkin;
   $("rules").textContent = "每答对一题 +" + rules.per_correct + " 分，完成一轮 +" + rules.completion +
-    " 分。连续学习从第 2 天起，每天首次完成额外 +" + rules.streak_bonus + " 分。";
+    " 分。连续学习从第 2 天起，每天首次完成额外 +" + rules.streak_bonus + " 分。每天前 " + rules.daily_rounds + " 轮测验计分。";
   if (!rewards.length) $("rewards").textContent = "家长添加奖励后，这里就能兑换了。";
   for (const reward of rewards) {
     const button = document.createElement("button");
@@ -65,6 +65,7 @@ async function submit(button, body, message) {
   try {
     await learning.api(body);
     $("auth").reset();
+    $("password-form").reset();
     await load(message);
   } catch (error) {
     notice(error.message, true);
@@ -87,6 +88,10 @@ $("auth").onsubmit = event => {
 $("logout").onclick = async () => {
   if (register) $("switch").click();
   await submit($("logout"), { action: "logout" }, "已退出登录。");
+};
+$("password-form").onsubmit = event => {
+  event.preventDefault();
+  submit(event.submitter, { action: "changePassword", ...Object.fromEntries(new FormData(event.target)) }, "密码已修改。");
 };
 $("checkin").onclick = () => submit($("checkin"), { action: "checkin" }, "签到成功！");
 window.addEventListener("pageshow", () => load());

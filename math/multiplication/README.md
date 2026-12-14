@@ -29,7 +29,7 @@
 ## 音频 Audio
 
 - R2 桶：`multiplication-master-audio`
-- 公开地址：`https://pub-a886d783a3d846509b925a6f46147540.r2.dev/`
+- 页面地址：同域 `/media/<文件名>`，由 Pages Function 通过 R2 绑定 `SUPHY_MEDIA` 读取（未绑定时跳转到桶的 r2.dev 公开地址 `https://pub-a886d783a3d846509b925a6f46147540.r2.dev/`）。
 - 文件名规则：`{kind}-{a}-{b}.mp3`，kind 为 `chant`（中文短口诀）/ `full`（中文整句）/ `en`（英文短版）。
 - 1–9：243 个文件（chant/full/en 各 81），嗓音 `avocado_v2:MAI_03`。注意：这个嗓音 ID 在 MiniMax 查无此人，所以 1–9 的原录音不是 MiniMax 做的，具体出自哪家 TTS 未知。
 - 10–19：560 个文件（只有 chant + en，不录 full——因为 10–19 的 chant 与 full 文本完全相同，录两份是重复），嗓音 MiniMax `female-shaonv`（年轻女声），模型 `speech-02-hd`。覆盖 280 个新组合（1–19 中至少一个因子 >9）。
@@ -40,7 +40,7 @@
 - 英文读法是短版口诀式，例如 "Three fours are twelve"（1 倍单数用 is，其余复数用 are）。
 - 10–19 中文口诀用整句，例如“十二乘十三等于一百五十六”。
 - 10–19 听起来会是另一个声音（与 1–9 的 avocado 不同），用户已知并接受。
-- 注意：r2.dev 是开发用域名、有限流，生产建议以后绑自定义域名。
+- r2.dev 是开发用域名、有限流。绑定 `SUPHY_MEDIA` 后页面不再直接访问它，之后可在 R2 中关闭 r2.dev 公开访问。
 
 ## 界面细节 Features
 

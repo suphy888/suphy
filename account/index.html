@@ -36,6 +36,7 @@
         <button type="submit">登录</button>
       </form>
       <button id="switch" class="secondary">注册学习账号</button>
+      <p class="hint">忘记密码？请家长在「系统配置 → 账号」中重置。</p>
     </section>
     <div id="profile" hidden>
       <section class="panel summary">
@@ -56,6 +57,15 @@
           <h2>学习与积分明细</h2>
           <p class="hint">最近 50 条记录 · 北京时间</p>
           <ul id="history" class="token-list"></ul>
+        </section>
+        <section class="panel">
+          <h2>修改密码 · Password</h2>
+          <p class="hint">修改后，其他设备上的登录会退出。</p>
+          <form id="password-form" method="post">
+            <label>当前密码<input name="current" type="password" autocomplete="current-password" required maxlength="128"></label>
+            <label>新密码<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
+            <button type="submit">修改密码</button>
+          </form>
         </section>
       </div>
     </div>

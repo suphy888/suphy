@@ -121,6 +121,22 @@
     return saved;
   }
 
+  // Makes a published record the baseline and drops the local draft it replaces.
+  function adopt(ch, info) {
+    if (!info) return;
+    var isNew = !baseEntries.has(ch);
+    baseEntries.set(ch, info);
+    if (isNew) {
+      var additional = catalog.groups.find(function (group) { return group.id === "additional"; });
+      if (additional && !additional.chars.includes(ch)) additional.chars += ch;
+    }
+    try { window.localStorage.removeItem(PREFIX + ch); } catch (error) { /* Storage unavailable. */ }
+    stored.delete(ch);
+    temporary.delete(ch);
+    rebuild();
+    window.dispatchEvent(new Event(CHANGE));
+  }
+
   window.addEventListener("storage", function (event) {
     if (event.key !== null && !event.key.startsWith(PREFIX)) return;
     readStorage();
@@ -338,14 +354,15 @@
         return;
       }
       var published = event.submitter?.value === "publish";
+      var record;
       if (published) {
-        if (!window.confirm("将「" + ch + "」的内容和所选图片发布给所有用户？此操作将提交到 GitHub，并触发网站部署。")) return;
+        if (!window.confirm("将「" + ch + "」的内容和所选图片发布给所有用户？发布后立即生效。")) return;
         publishing = true;
         const controls = Array.from(fields).filter(field => !field.disabled);
         controls.forEach(field => { field.disabled = true; });
         error.textContent = "正在发布…";
         try {
-          await publish(ch, info, baseEntries.get(ch));
+          record = await publish(ch, info, baseEntries.get(ch));
           if (!dialog.open) return;
         } catch (failure) {
           error.textContent = failure.message;
@@ -361,10 +378,15 @@
         search.value = "";
         page = Math.floor(catalog.charactersInGroup({ id: CUSTOM }).length / PAGE_SIZE);
       }
+      if (published) {
+        adopt(ch, record);
+        dialog.close();
+        status.textContent = "已发布「" + ch + "」，全站已生效。 · Published";
+        return;
+      }
       var saved = save(ch, { info: info, archived: Boolean(editing && archived.has(ch)) });
       dialog.close();
-      if (published) status.textContent = "已提交「" + ch + "」，部署完成后全站生效。";
-      else statusMessage("已保存到本机「" + ch + "」 · Saved", saved);
+      statusMessage("已保存到本机「" + ch + "」 · Saved", saved);
     });
     window.addEventListener(CHANGE, render);
     render();
