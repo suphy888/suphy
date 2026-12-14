@@ -29,19 +29,20 @@
     <p id="notice" role="status" class="status">正在加载…</p>
     <section id="welcome" class="panel login-panel" hidden>
       <h2 id="auth-title">账号登录 · Sign in</h2>
-      <p class="hint">登录后，完成加法或乘法测验就能获得积分。</p>
+      <p class="hint" id="auth-hint">输入学习密码进入学习模式；输入管理密码进入管理模式，可以设置积分规则和加减积分。</p>
       <form id="auth" method="post">
         <label>账号<input name="name" autocomplete="username" required minlength="2" maxlength="24" placeholder="2–24 位，建议使用昵称"></label>
-        <label>密码<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="至少 8 位"></label>
+        <label><span id="password-label">密码</span><input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="学习密码或管理密码"></label>
+        <label id="manage-field" hidden>管理密码<input name="managePassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="至少 12 位，由家长保管" disabled></label>
         <button type="submit">登录</button>
       </form>
-      <button id="switch" class="secondary">注册学习账号</button>
-      <p class="hint">忘记密码？请家长在「系统配置 → 账号」中重置。</p>
+      <button id="switch" class="secondary">注册账号</button>
+      <p class="hint">忘记密码？请管理员在「系统配置 → 账号」中重置。</p>
     </section>
     <div id="profile" hidden>
       <section class="panel summary">
         <div class="list-heading">
-          <div><h2 id="greeting"></h2><p id="streak"></p></div>
+          <div><h2 id="greeting"></h2><p id="mode"></p><p id="streak"></p></div>
           <button id="checkin"></button>
         </div>
         <p><strong id="balance"></strong> 可用积分</p>
@@ -55,17 +56,58 @@
         </section>
         <section class="panel">
           <h2>学习与积分明细</h2>
-          <p class="hint">最近 50 条记录 · 北京时间</p>
+          <p class="hint">北京时间。代操作的记录会注明操作人或 token。</p>
           <ul id="history" class="token-list"></ul>
+          <button id="history-more" class="secondary" hidden>加载更早记录</button>
+        </section>
+      </div>
+      <div class="dashboard manage-only" hidden>
+        <section class="panel">
+          <h2>本账号积分规则</h2>
+          <p class="hint" id="rules-note"></p>
+          <form id="rules-form">
+            <label>每答对一题<input name="per_correct" type="number" min="0" max="1000" required></label>
+            <label>每完成一轮测验<input name="completion" type="number" min="0" max="1000" required></label>
+            <label>每日签到<input name="checkin" type="number" min="0" max="1000" required></label>
+            <label>连续学习奖励<input name="streak_bonus" type="number" min="0" max="1000" required></label>
+            <div class="token-actions">
+              <button type="submit">保存专属规则</button>
+              <button type="button" id="inherit-rules" class="secondary">恢复默认规则</button>
+            </div>
+          </form>
         </section>
         <section class="panel">
+          <h2>积分调整</h2>
+          <form id="adjust-form">
+            <label>调整积分<input type="number" name="amount" min="-100000" max="100000" placeholder="正数增加，负数扣除" required></label>
+            <label>原因<input name="label" maxlength="80" placeholder="如，完成课外阅读" required></label>
+            <button type="submit">确认调整</button>
+          </form>
+        </section>
+      </div>
+      <div class="dashboard own-only">
+        <section class="panel">
           <h2>修改密码 · Password</h2>
-          <p class="hint">修改后，其他设备上的登录会退出。</p>
+          <p class="hint">修改后，其他设备上的登录会退出。学习密码和管理密码不能相同。</p>
           <form id="password-form" method="post">
-            <label>当前密码<input name="current" type="password" autocomplete="current-password" required maxlength="128"></label>
+            <label id="which-field" hidden>修改哪个密码<select name="which">
+              <option value="learn">学习密码</option>
+              <option value="manage">管理密码</option>
+            </select></label>
+            <label><span id="current-label">当前密码</span><input name="current" type="password" autocomplete="current-password" required maxlength="128"></label>
             <label>新密码<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
             <button type="submit">修改密码</button>
           </form>
+        </section>
+        <section class="panel token-only" hidden>
+          <h2>API token</h2>
+          <p class="hint">给 Agent 使用，代替本账号做管理，不能用于学习。token 可随时复制，操作记录会注明是哪个 token。</p>
+          <form id="token-form">
+            <label>名称<input name="name" maxlength="80" required placeholder="如，内容维护 Agent"></label>
+            <fieldset id="token-scopes" class="scopes"><legend>权限</legend></fieldset>
+            <button type="submit">创建 token</button>
+          </form>
+          <ul id="tokens" class="token-list"></ul>
         </section>
       </div>
     </div>

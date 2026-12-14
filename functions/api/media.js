@@ -1,4 +1,6 @@
-import { actorOf, authorizeMaintenance, failure, json } from "../../lib/maintenance-api.mjs";
+import { failure, json } from "../../lib/maintenance-api.mjs";
+import { actorOf, authorize } from "../../lib/principal.mjs";
+import { SITE } from "../../lib/sessions.mjs";
 import { MEDIA_NAME_PATTERN } from "../../lib/hanzi-data.mjs";
 import { loadCatalog } from "../../lib/hanzi-store.mjs";
 import { MEDIA_PATH } from "../../lib/media.mjs";
@@ -75,11 +77,13 @@ async function remove(request, env, name) {
 }
 
 export async function onRequest({ request, env }) {
-  const { principal, response } = await authorizeMaintenance(request, env, ["POST", "DELETE"]);
+  if (!["POST", "DELETE"].includes(request.method)) return failure(405, "method_not_allowed", "Use POST or DELETE.", {}, { Allow: "POST, DELETE" });
+  const { principal, response } = await authorize(request, env);
   if (response) return response;
-  if (!principal.admin && principal.permissions.library !== "write") {
-    return failure(403, "library_write_required", "A token with library write permission is required.");
-  }
+  if (!principal) return failure(401, "unauthorized", "A valid bearer token is required.", {}, { "WWW-Authenticate": "Bearer" });
+  if (!principal.permissions.includes(SITE)) return failure(403, "site_required", "The site permission is required.");
+  // People signed in to the site can replace images; tokens can only add new ones.
+  const person = principal.kind === "session";
   if (!env.SUPHY_MEDIA) {
     return failure(503, "media_unavailable", "The media bucket is not configured.");
   }
@@ -93,7 +97,7 @@ export async function onRequest({ request, env }) {
   if (request.method === "DELETE") return remove(request, env, name);
 
   const overwrite = url.searchParams.get("overwrite") === "1";
-  if (overwrite && !principal.admin) {
+  if (overwrite && !person) {
     return failure(403, "overwrite_forbidden", "Agent tokens can only upload new filenames.");
   }
   const extension = name.split(".").pop();
@@ -114,7 +118,7 @@ export async function onRequest({ request, env }) {
   try {
     if (!overwrite && await env.SUPHY_MEDIA.head(name)) {
       return failure(409, "media_exists",
-        "That filename already exists." + (principal.admin ? " Add overwrite=1 to replace it." : ""));
+        "That filename already exists." + (person ? " Add overwrite=1 to replace it." : ""));
     }
     await env.SUPHY_MEDIA.put(name, body, {
       httpMetadata: { contentType, cacheControl: "public, max-age=86400" },

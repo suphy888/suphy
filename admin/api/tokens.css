@@ -201,3 +201,10 @@ input[type=checkbox] { width: auto; accent-color: var(--teal); }
   .settings-nav { display: grid; grid-template-columns: repeat(3, 1fr); }
   .settings-nav button { justify-self: stretch; }
 }
+.wide-panel { grid-column: 1 / -1; }
+.scopes { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .75rem; margin: 0 0 .35rem; display: grid; gap: .3rem; }
+.scopes legend { font-weight: 700; padding-inline: .25rem; }
+.check { font-weight: 400; display: flex; gap: .4rem; align-items: baseline; }
+.check input { width: auto; margin: 0; }
+.token-value { font-family: monospace; margin-top: .4rem; }
+.audit-detail { font-family: monospace; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }

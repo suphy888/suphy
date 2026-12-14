@@ -9,7 +9,7 @@
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || "账号服务暂时不可用。");
-    if (["register", "login", "logout"].includes(body?.action)) notifySessionChange();
+    if (["register", "login", "logout", "actAs", "stopActing"].includes(body?.action)) notifySessionChange();
     return data;
   }
 
@@ -23,11 +23,37 @@
   });
   const link = document.querySelector("[data-account]");
   const profile = !!document.getElementById("member-center");
+  // While an administrator acts as another account, every page says so and offers a way out.
+  function actingBanner(user) {
+    let banner = document.getElementById("acting-banner");
+    if (!user?.acting) {
+      banner?.remove();
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "acting-banner";
+      banner.className = "acting-banner";
+      banner.setAttribute("role", "status");
+      banner.append(document.createElement("span"), document.createElement("button"));
+      banner.querySelector("button").textContent = "退出代入";
+      banner.querySelector("button").onclick = async () => {
+        await api({ action: "stopActing" }).catch(() => {});
+        notifySessionChange();
+        location.reload();
+      };
+      document.body.prepend(banner);
+    }
+    banner.querySelector("span").textContent = user.actor.name + " 正在以「" + user.name + "」的身份" +
+      (user.acting.mode === "manage" ? "代为管理" : "学习") + "，积分记录会注明代操作。";
+  }
+
   async function refresh() {
     const data = await api(null, profile);
     window.siteTheme?.set(data.rules);
+    actingBanner(data.user);
     if (link) {
-      const label = data.user ? data.user.name + " · " + data.user.balance + " 分" : "登录 / 注册";
+      const label = data.user ? (data.user.acting ? "代入 " : "") + data.user.name + " · " + data.user.balance + " 分" : "登录 / 注册";
       link.querySelector("span").textContent = label;
       link.title = link.ariaLabel = label + " · 个人中心";
     }
