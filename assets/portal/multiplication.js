@@ -21,6 +21,11 @@
     starFill: '<svg class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg>'
   };
 
+  /* Canvas text uses the site font chosen in 「全局外观」 (assets/theme.css). */
+  function uiFont(){
+    return getComputedStyle(document.documentElement).getPropertyValue("--font-ui").trim() || "sans-serif";
+  }
+
   /* ---------- number words ---------- */
   var CN_DIGIT = ["零","一","二","三","四","五","六","七","八","九"];
   var EN_SMALL = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
@@ -238,7 +243,7 @@
     g.fillStyle = dark ? "#173d3c" : "#d9f2f1"; g.fill();
     g.lineWidth = 6; g.strokeStyle = dark ? "#2ec4c3" : "#0e9594"; g.stroke();
     g.fillStyle = dark ? "#eef7f4" : "#0a7372";
-    g.font = "700 60px Fredoka, sans-serif";
+    g.font = "700 60px " + uiFont();
     g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText(String(n), 64, 68);
     var tex = new THREE.CanvasTexture(c);
@@ -367,7 +372,7 @@
       g.beginPath(); g.moveTo(offX, offY + i * cellH); g.lineTo(offX + innerW, offY + i * cellH); g.stroke();
     }
     g.fillStyle = dark ? "#87a29b" : "#7d968f";
-    g.font = "700 " + Math.round(Math.min(cellW, cellH) * 0.42) + "px Fredoka, sans-serif";
+    g.font = "700 " + Math.round(Math.min(cellW, cellH) * 0.42) + "px " + uiFont();
     g.textAlign = "center"; g.textBaseline = "middle";
     for(ri = 0; ri < nR; ri++) for(ci = 0; ci < nC; ci++){
       g.fillText(String(rowsArr[ri] * colsArr[ci]), offX + (ci + 0.5) * cellW, offY + (ri + 0.5) * cellH);

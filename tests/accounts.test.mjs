@@ -150,6 +150,12 @@ test("Global administrators manage accounts, permissions, registration and visib
   assert.deepEqual(adminView.members.map(member => member.name).sort(), [kid.name, parent.name].sort());
   assert.ok(adminView.projects.length);
   await admin(settings, { action: "theme", accent: "#112233", primary: null }, 200, undefined, S);
+  const fonts = { font_cjk: "noto-serif-sc", font_latin: null, font_card: "inherit" };
+  await admin(settings, { action: "fonts", ...fonts, font_latin: "comic-sans" }, 400, undefined, S);
+  await admin(settings, { action: "fonts", font_cjk: "lxgw-wenkai" }, 400, undefined, S);
+  await admin(settings, { action: "fonts", ...fonts }, 200, undefined, S);
+  const { rules } = await admin(settings, undefined, 200, undefined, S);
+  assert.deepEqual([rules.accent, rules.font_cjk, rules.font_latin, rules.font_card], ["#112233", ...Object.values(fonts)]);
   await admin(settings, { action: "setPermissions", id: adminId, permissions: [] }, 409, undefined, S);
   await admin(settings, { action: "setPermissions", id, permissions: ["admin", "site"] }, 400, undefined, S);
   await admin(settings, { action: "setPermissions", id, permissions: ["admin"] }, 200, undefined, S);
@@ -167,7 +173,7 @@ test("Global administrators manage accounts, permissions, registration and visib
   await other(settings, undefined, 401, undefined, S);
   await client()(account, { action: "login", name: kid.name, password: "manage-password-9", adminOnly: true });
   const actions = env.db.prepare("SELECT action FROM audit_log ORDER BY id").all().map(row => row.action);
-  assert.deepEqual(actions, ["account.create", "account.create", "site.theme", "account.permissions",
+  assert.deepEqual(actions, ["account.create", "account.create", "site.theme", "site.fonts", "account.permissions",
     "account.permissions", "account.permissions", "password.reset"]);
   const audit = await admin(settings, undefined, 200, undefined, { path: "/api/settings?audit" });
   assert.equal(audit.entries[0].action, "password.reset");
