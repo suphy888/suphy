@@ -121,7 +121,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #font-settings select { grid-area: 1 / 2 / 3; align-self: center; max-width: 16rem; }
 .font-preview { margin: 1rem 0 1.5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .settings-panel .font-preview p { margin: .25rem 0; color: var(--ink); font-size: 1.05rem; }
-.settings-panel .font-preview .font-preview-card { font-family: var(--font-hanzi); font-size: 2rem; line-height: 1.3; }
 #theme-settings input { grid-area: 1 / 2 / 3; width: 4rem; height: 2.75rem; cursor: pointer; }
 .theme-preview { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
 .theme-preview span { background: var(--teal-tint); color: var(--teal-deep); border-radius: 2rem; padding: .65rem 1rem; font-weight: 700; }

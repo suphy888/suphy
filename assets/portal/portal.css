@@ -91,8 +91,9 @@ body {
   line-height: 1.55;
 }
 .en, .num { font-family: var(--font-ui); }
-/* Chinese text on character cards, chains and the tree uses the card font from 「全局外观」. */
-.hz-static, .hz-trad, .hz-notes, .hz-w, .hz-s, .hz-step-ch, .hz-node-ch, .hz-node-trad, .hz-tree-word { font-family: var(--font-hanzi); }
+/* Chinese text in chains and the tree follows the Chinese font from 「全局外观」; the character
+   cards themselves draw Hanzi Writer's own glyphs. */
+.hz-step-ch, .hz-node-ch, .hz-node-trad, .hz-tree-word { font-family: var(--font-hanzi); }
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 a { color: inherit; }
 
@@ -487,60 +488,168 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit;
 }
 .hz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
+/* A card's layout is fixed: hovering, tracing, messages and celebrations never
+   change its size. Messages float over it, details open in a separate panel
+   beside it, and celebrations play on a layer above the page. */
 .hz-card {
+  position: relative;
   background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
   box-shadow: var(--shadow); padding: 1rem .9rem .9rem;
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3rem;
+  transition: border-color .15s ease, box-shadow .15s ease;
 }
+.hz-card.is-showing { border-color: var(--rose); box-shadow: 0 0 0 2px var(--rose-tint), var(--shadow); }
 .hz-stage {
+  position: relative; flex: none;
   width: 162px; height: 162px; max-width: 100%;
   background: var(--surface-2); border-radius: 14px;
-  display: grid; place-items: center;
+  display: grid; place-items: center; cursor: pointer;
 }
-.hz-stage svg { touch-action: none; }
-.hz-static { font-size: 6.2rem; font-weight: 900; line-height: 1; }
-.hz-py { font-family: var(--font-ui); font-size: 1.7rem; font-weight: 800; color: var(--rose); line-height: 1.2; margin-top: .35rem; }
-.hz-mean { font-size: 1.02rem; font-weight: 700; }
-.hz-strokes { color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
-.hz-btns { display: flex; gap: .6rem; flex-wrap: nowrap; justify-content: center; margin-top: .35rem; }
-/* Round icon buttons (Lucide play/pencil/info): strokes, trace, words. One row,
-   text shows on hover (title) and to screen readers (aria-label). */
-.hz-btns .hz-icobtn {
-  width: 2.4rem; height: 2.4rem; min-height: 0; padding: 0; border-radius: 50%;
-  display: inline-grid; place-items: center; font-size: 1.15rem; line-height: 1; flex: none;
-}
-.hz-icobtn .lucide { width: 1.25rem; height: 1.25rem; }
-.hz-msg { margin: .35rem 0 0; min-height: 1.45em; font-weight: 700; font-size: .95rem; color: var(--rose); }
-.hz-card.hz-fb .hz-msg { color: var(--ink-soft); font-weight: 600; font-size: .88rem; }
-.hz-stage { position: relative; cursor: pointer; }
 .hz-stage:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
+.hz-glyph { width: 150px; height: 150px; display: grid; place-items: center; }
+.hz-glyph svg { display: block; touch-action: none; }
+.hz-card:not(.hz-ready):not(.hz-fb) .hz-glyph::before {
+  content: ""; width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid var(--line); border-top-color: var(--rose); animation: hz-spin .9s linear infinite;
+}
+@keyframes hz-spin { to { transform: rotate(360deg); } }
+.hz-static { font-size: 6.2rem; font-weight: 900; line-height: 1; font-family: var(--font-hanzi); }
+/* Pinyin above the character: initial orange, medial yellow, final green. */
+.hz-py {
+  --py-i: #ea580c; --py-m: #ca8a04; --py-f: #16a34a;
+  font-family: var(--font-ui); font-size: 1.7rem; font-weight: 800; line-height: 1.2;
+  height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--ink-soft);
+}
+@media (prefers-color-scheme: dark) { .hz-py { --py-i: #fb923c; --py-m: #facc15; --py-f: #4ade80; } }
+.hz-py-i { color: var(--py-i); }
+.hz-py-m { color: var(--py-m); }
+.hz-py-f { color: var(--py-f); }
+.hz-mean {
+  font-size: 1.02rem; font-weight: 700; line-height: 1.3; height: 2.6em; max-width: 100%;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+/* Strokes and trace share one soft capsule with the stroke count in the middle,
+   split by short hairline dividers. */
+.hz-pill {
+  display: inline-flex; align-items: center; flex: none; margin-top: .25rem; height: 2.5rem; padding: 0 .2rem;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--ink);
+}
+.hz-pill-btn {
+  position: relative; width: 2.6rem; height: 2.1rem; min-height: 0; padding: 0; border: 0; margin: 0; border-radius: 999px;
+  display: grid; place-items: center; background: transparent; color: var(--ink-soft); cursor: pointer; font: inherit;
+  transition: background .12s ease, color .12s ease;
+}
+.hz-pill-btn:hover:enabled, .hz-pill-btn:focus-visible { background: var(--surface); color: var(--ink); }
+.hz-pill-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
+.hz-pill-btn:disabled { opacity: .4; cursor: default; }
+.hz-card.is-tracing .hz-quiz { background: var(--surface); color: var(--rose); }
+.hz-pill-btn .lucide { width: 1.1rem; height: 1.1rem; stroke-width: 1.9; }
+.hz-pill-count {
+  position: relative; min-width: 2.8rem; padding: 0 .5rem; display: inline-flex; align-items: baseline; justify-content: center; gap: .12rem;
+  font-weight: 700; font-size: 1.05rem; color: var(--ink); line-height: 1;
+}
+.hz-pill-count::before, .hz-pill-count::after {
+  content: ""; position: absolute; top: 50%; width: 1px; height: 1.1rem; transform: translateY(-50%); background: var(--line);
+}
+.hz-pill-count::before { left: 0; }
+.hz-pill-count::after { right: 0; }
+.hz-pill-count small { font-size: .7rem; font-weight: 600; color: var(--ink-soft); }
+/* Button descriptions on hover, drawn above the button so nothing shifts. */
+.hz-pill-btn[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 4px);
+  padding: .3rem .55rem; border-radius: 8px; background: var(--ink); color: var(--surface);
+  font-size: .78rem; font-weight: 700; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .12s ease, transform .12s ease; z-index: 5;
+}
+.hz-pill-btn[data-tip]:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+/* Messages float over the lower part of the card, out of its layout. */
+.hz-msg {
+  position: absolute; left: .6rem; right: .6rem; bottom: 3.9rem; z-index: 3; margin: 0;
+  padding: .35rem .6rem; border-radius: 10px; background: var(--rose); color: #fff;
+  font-weight: 700; font-size: .85rem; line-height: 1.35; box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; pointer-events: none;
+}
+.hz-msg.show { opacity: 1; transform: none; }
+.hz-msg.soft { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); font-weight: 600; }
 /* Meaning picture above the character (AI-generated pictograms,
    white background, so the row keeps a white rounded panel in
    both light and dark mode). Tappable to hear the character. */
 .hz-pic {
-  display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-items: center;
-  min-height: 80px; width: 100%; background: #fff; border-radius: 14px; padding: 4px; cursor: pointer;
+  display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-items: center; flex: none;
+  height: 80px; width: 100%; background: #fff; border-radius: 14px; padding: 4px; cursor: pointer;
 }
 .hz-pic img { width: 72px; height: 72px; display: block; }
 .hz-pic.many img { width: 36px; height: 36px; }
 .hz-pic:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .hz-trad {
-  position: absolute; right: 8px; bottom: 6px; z-index: 2;
+  position: absolute; right: 8px; bottom: 6px; z-index: 2; font-family: var(--font-hanzi);
   font-size: 1.25rem; font-weight: 800; color: var(--ink-soft); line-height: 1;
   background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .1rem .4rem;
 }
-.hz-detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; width: 100%; }
-.hz-detail-in { overflow: hidden; min-height: 0; }
-.hz-detail-in > div {
-  margin-top: .55rem; padding: .6rem .7rem; text-align: left;
-  background: var(--surface-2); border-radius: 12px;
-  font-size: .9rem; font-weight: 600; line-height: 1.55; color: var(--ink);
+/* Character details: a separate tabbed panel on a layer above the cards. */
+.hz-pop {
+  position: absolute; z-index: 60; width: min(21rem, calc(100vw - 16px)); max-height: min(30rem, calc(100vh - 16px));
+  display: flex; flex-direction: column; box-sizing: border-box;
+  background: var(--surface); border: 1.5px solid var(--rose); border-radius: 16px;
+  box-shadow: 0 14px 40px rgb(0 0 0 / .22); text-align: left;
 }
-.hz-detail-in .hz-w { margin-top: .35rem; }
-.hz-detail-in .hz-w b { color: var(--rose); }
-.hz-detail-in .hz-s { margin-top: .35rem; }
-.hz-card.open .hz-detail { grid-template-rows: 1fr; }
-@media (hover: hover) { .hz-card:hover .hz-detail { grid-template-rows: 1fr; } }
+.hz-pop[hidden] { display: none; }
+.hz-pop-tab {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex: none;
+  padding: .45rem .5rem .45rem .9rem; background: var(--rose-tint); border-radius: 14px 14px 0 0;
+  font-weight: 800; font-size: .9rem; color: var(--rose);
+}
+.hz-pop-tab .en { font-weight: 700; color: var(--ink-soft); margin-left: .25rem; }
+.hz-pop-x {
+  width: 2rem; height: 2rem; min-height: 0; border: 0; border-radius: 50%; padding: 0;
+  background: transparent; color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer;
+}
+.hz-pop-x:hover, .hz-pop-x:focus-visible { background: var(--surface); }
+.hz-pop-body {
+  overflow-y: auto; padding: .7rem .9rem .9rem; font-size: .92rem; font-weight: 600; line-height: 1.55; color: var(--ink);
+}
+.hz-pop-body > p { margin: .45rem 0 0; }
+.hz-pop-head { display: flex; align-items: center; gap: .8rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
+.hz-pop-ch { font-family: var(--font-hanzi); font-size: 3.2rem; font-weight: 900; line-height: 1; }
+.hz-pop-meta { display: grid; gap: .1rem; }
+.hz-pop-meta .hz-py { font-size: 1.3rem; height: auto; }
+.hz-pop-en { font-weight: 700; }
+.hz-pop-st { color: var(--ink-soft); font-size: .82rem; }
+.hz-pop-body .hz-notes, .hz-pop-body .hz-w, .hz-pop-body .hz-s { font-family: var(--font-hanzi); }
+.hz-pop-body .hz-w b { color: var(--rose); }
+.hz-pop-body .en { color: var(--ink-soft); }
+/* Celebration layer above the whole page; it never touches the card's layout. */
+#hz-fx { position: fixed; inset: 0; pointer-events: none; z-index: 80; overflow: hidden; }
+.hz-party { position: absolute; width: 0; height: 0; }
+.hz-party b {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+  white-space: nowrap; padding: .55rem 1rem; border-radius: 999px;
+  background: var(--rose); color: #fff; font-size: 1.05rem; font-weight: 900; box-shadow: 0 10px 30px rgb(0 0 0 / .25);
+  animation: hz-cheer 2.4s ease forwards;
+}
+.hz-party b .en { font-weight: 800; opacity: .9; margin-left: .2rem; }
+.hz-party i {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 3px;
+  background: var(--py-c, #facc15); animation: hz-burst 1.1s ease-out forwards;
+}
+.hz-party i:nth-child(3n+1) { --py-c: #fb7185; border-radius: 50%; }
+.hz-party i:nth-child(3n+2) { --py-c: #4ade80; }
+@keyframes hz-cheer {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  24% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -80%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(.96); }
+}
+@keyframes hz-burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(.6); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hz-party i { display: none; }
+  .hz-party b { animation-duration: 2.4s; animation-name: hz-fade; }
+  @keyframes hz-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+}
 .hz-trad-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin: .2rem 0 .9rem; }
 .hz-trad-lab { font-weight: 800; font-size: .95rem; }
 .hz-trad-lab .en { font-size: .82rem; color: var(--ink-soft); font-weight: 700; margin-left: .25rem; }

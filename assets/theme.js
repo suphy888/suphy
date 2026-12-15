@@ -4,7 +4,7 @@
   var root = document.documentElement;
   var forms = {};
   var state = {};
-  var groups = { theme: ["accent", "primary"], fonts: ["font_cjk", "font_latin", "font_card"] };
+  var groups = { theme: ["accent", "primary"], fonts: ["font_cjk", "font_latin"] };
   var fields = groups.theme.concat(groups.fonts);
 
   // Self-hosted fonts (assets/fonts/v2/<id>.css, sliced by unicode-range so a page only
@@ -19,14 +19,12 @@
   // text still uses the Chinese font.
   var system = {
     font_cjk: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei"',
-    font_latin: '"Segoe UI", Roboto, "Helvetica Neue", Arial',
-    font_card: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei"'
+    font_latin: '"Segoe UI", Roboto, "Helvetica Neue", Arial'
   };
-  var defaults = { font_cjk: "sarasa-ui-sc", font_latin: "ibm-plex-mono", font_card: "lxgw-wenkai" };
+  var defaults = { font_cjk: "sarasa-ui-sc", font_latin: "ibm-plex-mono" };
   var choices = {
     font_cjk: ["system", "noto-sans-sc", "noto-serif-sc", "sarasa-ui-sc", "lxgw-wenkai", "lxgw-wenkai-tc", "ma-shan-zheng"],
-    font_latin: ["system", "inter", "ibm-plex-mono", "dm-sans", "source-serif-4", "jetbrains-mono"],
-    font_card: ["inherit", "system", "noto-sans-sc", "noto-serif-sc", "sarasa-ui-sc", "lxgw-wenkai", "lxgw-wenkai-tc", "ma-shan-zheng"]
+    font_latin: ["system", "inter", "ibm-plex-mono", "dm-sans", "source-serif-4", "jetbrains-mono"]
   };
   // LXGW WenKai lacks some traditional characters; LXGW WenKai TC fills them in.
   var companions = { "lxgw-wenkai": "lxgw-wenkai-tc" };
@@ -69,7 +67,7 @@
     });
     groups.fonts.forEach(function (name) {
       var id = state[name] || defaults[name];
-      var value = id === "inherit" ? "var(--font-cjk)" : id === "system" ? system[name]
+      var value = id === "system" ? system[name]
         : families[id] + (companions[id] ? ", " + families[companions[id]] : "");
       root.style.setProperty("--" + name.replace("_", "-"), value);
       loadFont(id);
