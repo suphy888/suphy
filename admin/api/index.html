@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./tokens.css">
   <link rel="stylesheet" href="/assets/theme.css">
+  <link rel="stylesheet" href="/assets/shell.css">
   <script src="/assets/theme.js?v=4"></script>
   <script src="/api/hanzi-data" defer></script>
   <script src="/assets/hanzi-library.js" defer></script>
@@ -17,16 +18,15 @@
   <script type="module" src="./admin.js"></script>
   <title>系统配置 · Super Sophie</title>
 </head>
-<body>
-  <header class="topbar">
-    <div class="wrap topbar-content">
-      <a class="brand" href="/">Super Sophie</a>
-      <button id="sign-out" class="secondary" type="button" hidden>退出管理</button>
-    </div>
-  </header>
+<body data-shell="settings">
+  <script src="/assets/portal/icons.js"></script>
+  <script src="/assets/shell.js"></script>
   <main class="wrap">
     <header class="page-title">
-      <h1>系统配置</h1>
+      <div class="list-heading">
+        <h1>系统配置</h1>
+        <button id="sign-out" class="secondary" type="button" hidden>退出管理</button>
+      </div>
       <p>全局管理：账号与权限、账号栏目、代入其他账号、全局外观、项目、字库、令牌与审计日志。积分规则、加减积分和奖励属于账号管理，用各账号的管理密码登录个人中心设置。</p>
     </header>
 
