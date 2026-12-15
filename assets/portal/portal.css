@@ -87,10 +87,12 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: var(--font-ui);
   line-height: 1.55;
 }
-.en, .num { font-family: "Baloo 2", "Noto Sans SC", "PingFang SC", system-ui, sans-serif; }
+.en, .num { font-family: var(--font-ui); }
+/* Chinese text on character cards, chains and the tree uses the card font from 「全局外观」. */
+.hz-static, .hz-trad, .hz-notes, .hz-w, .hz-s, .hz-step-ch, .hz-node-ch, .hz-node-trad, .hz-tree-word { font-family: var(--font-hanzi); }
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 a { color: inherit; }
 
@@ -230,7 +232,7 @@ button.card:hover, a.card:hover { transform: translateY(-2px); border-color: var
 .eq-big {
   text-align: center; font-weight: 800;
   font-size: clamp(2.2rem, 8vw, 3.4rem); line-height: 1.15; margin: .2rem 0 .1rem;
-  font-family: "Baloo 2", "Noto Sans SC", sans-serif;
+  font-family: var(--font-ui);
 }
 .eq-big .ans { color: var(--teal-deep); }
 .eq-words { text-align: center; color: var(--ink-soft); font-weight: 600; margin: 0 0 .4rem; }
@@ -245,7 +247,7 @@ button.card:hover, a.card:hover { transform: translateY(-2px); border-color: var
 .steppers { display: flex; justify-content: center; gap: 1.6rem; flex-wrap: wrap; margin-top: .9rem; }
 .stepper { display: flex; align-items: center; gap: .55rem; }
 .stepper .lab { font-weight: 800; font-size: .95rem; color: var(--ink-soft); }
-.stepper .val { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.5rem; min-width: 2.2rem; text-align: center; }
+.stepper .val { font-family: var(--font-ui); font-weight: 800; font-size: 1.5rem; min-width: 2.2rem; text-align: center; }
 .stepper .val.va { color: var(--coral); }
 .stepper .val.vb { color: var(--teal-deep); }
 .step-btn {
@@ -268,7 +270,7 @@ button.card:hover, a.card:hover { transform: translateY(-2px); border-color: var
 table.atable { border-collapse: separate; border-spacing: 3px; margin: 0 auto; }
 table.atable th, table.atable td {
   width: 44px; height: 44px; text-align: center; border-radius: 9px;
-  font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-weight: 700;
+  font-family: var(--font-ui); font-weight: 700;
 }
 table.atable th { background: var(--surface-2); color: var(--ink-soft); font-size: 1rem; }
 table.atable th.hl { background: var(--teal); color: #fff; }
@@ -300,13 +302,13 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .mode-row button .en { font-size: .78rem; font-weight: 600; color: var(--ink-soft); margin-left: .3rem; }
 .mode-row button.active { background: var(--teal-tint); color: var(--teal-deep); border-color: var(--teal); }
 .quiz-meta { display: flex; gap: 1.2rem; flex-wrap: wrap; font-weight: 700; color: var(--ink-soft); margin-bottom: .4rem; }
-.quiz-meta b { color: var(--ink); font-family: "Baloo 2", sans-serif; font-size: 1.1rem; }
-.quiz-q { text-align: center; font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-weight: 800; font-size: clamp(2.4rem, 9vw, 3.6rem); margin: .6rem 0 1rem; }
+.quiz-meta b { color: var(--ink); font-family: var(--font-ui); font-size: 1.1rem; }
+.quiz-q { text-align: center; font-family: var(--font-ui); font-weight: 800; font-size: clamp(2.4rem, 9vw, 3.6rem); margin: .6rem 0 1rem; }
 .opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; max-width: 480px; margin: 0 auto; }
 @media (min-width: 640px) { .opts { grid-template-columns: repeat(4, 1fr); max-width: 640px; } }
 .opts button {
   min-height: 3.6rem; border-radius: 14px; border: 1.5px solid var(--line);
-  background: var(--surface); font-family: "Baloo 2", sans-serif;
+  background: var(--surface); font-family: var(--font-ui);
   font-size: 1.55rem; font-weight: 800;
 }
 .opts button:hover:not(:disabled) { border-color: var(--teal); }
@@ -333,9 +335,9 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .fchip .fnum-c {
   width: 26px; height: 26px; border-radius: 50%; flex: none;
   background: var(--surface); border: 1.5px solid var(--amber); color: var(--amber);
-  display: grid; place-items: center; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .95rem;
+  display: grid; place-items: center; font-family: var(--font-ui); font-weight: 800; font-size: .95rem;
 }
-.fchip .fk { color: var(--ink-soft); font-weight: 600; font-size: .85rem; font-family: "Baloo 2", "Noto Sans SC", sans-serif; }
+.fchip .fk { color: var(--ink-soft); font-weight: 600; font-size: .85rem; font-family: var(--font-ui); }
 .fchip.on { background: var(--amber-tint); border-color: var(--amber); }
 
 .song-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .7rem; }
@@ -396,10 +398,10 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .kfinger {
   width: 21px; height: 21px; border-radius: 50%;
   background: #fdf0dd; color: #b45309; border: 1.5px solid #d97706;
-  font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .8rem;
+  font-family: var(--font-ui); font-weight: 800; font-size: .8rem;
   display: grid; place-items: center; line-height: 1;
 }
-.kname { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.02rem; color: #3a3630; line-height: 1.1; }
+.kname { font-family: var(--font-ui); font-weight: 800; font-size: 1.02rem; color: #3a3630; line-height: 1.1; }
 .ksol { font-size: .72rem; color: #8a8378; font-weight: 700; line-height: 1.1; }
 
 .hand {
@@ -416,7 +418,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .hand .finger.press .fmove { transform: translateY(7px); }
 .hand .finger[data-f="1"].press .fmove { transform: translateY(5px) translateX(-2px); }
 .hand .fbadge { fill: #ffffff; stroke: var(--amber); stroke-width: 2; }
-.hand .fnum { fill: var(--amber); font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 13px; }
+.hand .fnum { fill: var(--amber); font-family: var(--font-ui); font-weight: 800; font-size: 13px; }
 .hand .finger.aim .fbadge { fill: var(--amber); }
 .hand .finger.aim .fnum { fill: #ffffff; }
 @media (prefers-color-scheme: dark) { .hand .finger.aim .fnum { fill: #3a2c10; } }
@@ -427,7 +429,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   background: var(--amber-tint); color: var(--amber);
   display: grid; place-items: center; font-size: 1.9rem; font-weight: 900;
 }
-.nn-big { font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-weight: 800; font-size: 2.3rem; line-height: 1.1; }
+.nn-big { font-family: var(--font-ui); font-weight: 800; font-size: 2.3rem; line-height: 1.1; }
 .nn-jp {
   display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
   background: var(--amber); color: #fff; font-size: 1.65rem; margin-right: .55rem; vertical-align: middle;
@@ -447,7 +449,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface);
   text-align: center; line-height: 1.15;
 }
-.chip .cj { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.05rem; display: block; }
+.chip .cj { font-family: var(--font-ui); font-weight: 800; font-size: 1.05rem; display: block; }
 .chip .ct { font-size: .78rem; color: var(--ink-soft); font-weight: 700; display: block; }
 .chip.done { background: var(--surface-2); opacity: .8; }
 .chip.done .cj { color: var(--teal-deep); }
@@ -497,7 +499,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 }
 .hz-stage svg { touch-action: none; }
 .hz-static { font-size: 6.2rem; font-weight: 900; line-height: 1; }
-.hz-py { font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-size: 1.7rem; font-weight: 800; color: var(--rose); line-height: 1.2; margin-top: .35rem; }
+.hz-py { font-family: var(--font-ui); font-size: 1.7rem; font-weight: 800; color: var(--rose); line-height: 1.2; margin-top: .35rem; }
 .hz-mean { font-size: 1.02rem; font-weight: 700; }
 .hz-strokes { color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
 .hz-btns { display: flex; gap: .6rem; flex-wrap: nowrap; justify-content: center; margin-top: .35rem; }
@@ -705,7 +707,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .pk-power-row { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .pk-power-lab { font-size: .88rem; font-weight: 800; color: var(--ink-soft); }
 .pk-power-lab .en { font-size: .78rem; font-weight: 700; }
-.pk-power-num { font-family: "Baloo 2", sans-serif; font-size: 1.25rem; font-weight: 800; color: var(--gold); line-height: 1.1; }
+.pk-power-num { font-family: var(--font-ui); font-size: 1.25rem; font-weight: 800; color: var(--gold); line-height: 1.1; }
 .pk-bar { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: .3rem; }
 .pk-bar i { display: block; height: 100%; background: var(--gold); border-radius: 99px; }
 
@@ -721,7 +723,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   display: flex; align-items: center; gap: .45rem; flex-wrap: wrap;
   background: var(--surface-2); border-radius: 12px; padding: .45rem .6rem;
 }
-.mu-arrow { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.25rem; line-height: 1; }
+.mu-arrow { font-family: var(--font-ui); font-weight: 800; font-size: 1.25rem; line-height: 1; }
 .mu-arrow.strong { color: var(--good); }
 .mu-arrow.weak { color: var(--amber); opacity: .65; }
 .mu-arrow.none { color: var(--bad); font-size: 1.05rem; }
@@ -733,9 +735,9 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 /* ---------- logic: fill the loops ---------- */
 .logic-meta { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: .6rem; }
 .logic-meta .qno { font-weight: 800; color: var(--ink-soft); }
-.logic-meta .qno b { color: var(--ink); font-family: "Baloo 2", sans-serif; font-size: 1.15rem; }
+.logic-meta .qno b { color: var(--ink); font-family: var(--font-ui); font-size: 1.15rem; }
 .logic-target { margin-left: auto; font-weight: 800; background: var(--amber-tint); color: var(--ink); border-radius: 999px; padding: .3rem .85rem; }
-.logic-target b { font-family: "Baloo 2", sans-serif; font-size: 1.2rem; color: var(--amber); }
+.logic-target b { font-family: var(--font-ui); font-size: 1.2rem; color: var(--amber); }
 .logic-board { max-width: 480px; margin: .4rem auto 0; }
 .logic-board svg { display: block; width: 100%; height: auto; }
 .lg-loop-pink { fill: none; stroke: var(--loop-pink); stroke-width: 7; opacity: .85; }
@@ -747,14 +749,14 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .lg-slot.given .lg-circ { fill: var(--amber-tint); }
 .lg-slot.filled .lg-circ { fill: var(--teal-tint); stroke: var(--teal); }
 .lg-slot.armed .lg-circ { stroke: var(--gold); stroke-dasharray: 6 4; }
-.lg-num { font-family: "Baloo 2", "Noto Sans SC", sans-serif; font-weight: 800; font-size: 30px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.lg-num { font-family: var(--font-ui); font-weight: 800; font-size: 30px; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .lg-sums { display: flex; gap: .7rem; flex-wrap: wrap; justify-content: center; margin-top: .9rem; }
 .lg-sum {
   display: flex; align-items: center; gap: .5rem;
   border-radius: 999px; padding: .4rem .95rem; font-weight: 800; font-size: 1rem;
   border: 1.5px solid transparent;
 }
-.lg-sum .n { font-family: "Baloo 2", sans-serif; font-size: 1.25rem; }
+.lg-sum .n { font-family: var(--font-ui); font-size: 1.25rem; }
 .lg-sum.pink { background: var(--loop-pink-tint); color: var(--ink); }
 .lg-sum.pink .dotc { background: var(--loop-pink); }
 .lg-sum.blue { background: var(--loop-blue-tint); color: var(--ink); }
@@ -767,7 +769,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .lg-tile {
   width: 62px; height: 62px; border-radius: 16px;
   background: var(--surface); border: 2px solid var(--line);
-  font-family: "Baloo 2", sans-serif; font-size: 1.7rem; font-weight: 800;
+  font-family: var(--font-ui); font-size: 1.7rem; font-weight: 800;
   box-shadow: var(--shadow);
 }
 .lg-tile:hover:not(:disabled) { border-color: var(--gold); }

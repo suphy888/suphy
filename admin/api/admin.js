@@ -13,7 +13,7 @@ const auditNames = {
   "act.checkin": "代入签到", "act.finish": "代入完成测验", "act.redeem": "代入兑换奖励",
   "points.adjust": "调整积分", "rules.set": "设置账号积分规则", "rules.inherit": "恢复默认积分规则",
   "reward.fulfill": "确认发放奖励", "token.create": "创建令牌", "token.revoke": "撤销令牌",
-  "site.theme": "修改全局外观", "site.registration": "修改注册开关", "reward.create": "上架奖励", "reward.retire": "下架奖励",
+  "site.theme": "修改全局外观", "site.fonts": "修改全站字体", "site.registration": "修改注册开关", "reward.create": "上架奖励", "reward.retire": "下架奖励",
   "projects.admin": "设置账号栏目（全局）", "projects.self": "设置账号栏目（账号）",
   "site.createProject": "添加项目", "site.updateProject": "修改项目", "site.deleteProject": "删除项目"
 };
@@ -412,24 +412,22 @@ async function saveSettings(button, body, message) {
     button.disabled = false;
   }
   if (active !== session) return false;
-  if (body.action === "theme") theme.set(body);
+  if (body.action === "theme" || body.action === "fonts") theme.set(body);
   status("settings-status", message);
   await loadSettings(active);
   return true;
 }
 
-for (const [id, action, message] of [["theme-settings", "theme", "已保存全站配色。"]]) {
+for (const [id, action, message] of [["theme-settings", "theme", "已保存全站配色。"], ["font-settings", "fonts", "已保存全站字体。"]]) {
   const form = byId(id);
-  if (action === "theme" && !theme) {
+  if (!theme) {
     for (const field of form.elements) field.disabled = true;
     form.querySelector('[role="status"]').textContent = "外观设置暂不可用，请刷新页面后重试。";
   }
   form.onsubmit = event => {
     event.preventDefault();
-    if (action === "theme" && !theme) return;
-    const body = { action, ...Object.fromEntries(new FormData(form)) };
-    if (action === "theme") Object.assign(body, theme.get());
-    saveSettings(event.submitter, body, message);
+    if (!theme) return;
+    saveSettings(event.submitter, { action, ...theme.get(action) }, message);
   };
 }
 

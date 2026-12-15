@@ -1,3 +1,13 @@
+/* Fonts: assets/theme.js sets the three choices from 「全局外观」 and loads their stylesheets.
+   --font-ui is the site-wide text; --font-hanzi is the Chinese text on character cards. */
+:root {
+  --font-cjk: "Sarasa UI SC";
+  --font-latin: "IBM Plex Mono";
+  --font-card: "LXGW WenKai";
+  --font-fallback: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-ui: var(--font-latin), var(--font-cjk), var(--font-fallback);
+  --font-hanzi: var(--font-card), var(--font-cjk), var(--font-fallback);
+}
 /* The portal (including its multiplication page) uses these aliases. */
 :root[data-accent] {
   --teal: var(--accent);
@@ -25,7 +35,7 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem 1rem;
   width: max-content; max-width: calc(100% - 2rem); box-sizing: border-box; padding: .55rem 1rem;
   border: 1px solid #f59e0b; border-radius: 12px; box-shadow: 0 6px 24px rgb(0 0 0 / .25);
-  background: #fef3c7; color: #78350f; font: 700 .95rem/1.4 system-ui, "Noto Sans SC", sans-serif;
+  background: #fef3c7; color: #78350f; font: 700 .95rem/1.4 var(--font-ui);
 }
 .acting-banner button {
   border: 1px solid #b45309; border-radius: 8px; padding: .25rem .7rem; background: #fff; color: #78350f; font: inherit; cursor: pointer;

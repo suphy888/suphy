@@ -6,14 +6,15 @@ import { ADMIN, createAccount, normalizePermissions, sameSite, setPassword } fro
 import { rules, validId } from "../../lib/learning.mjs";
 import { changeProject, selectProjects } from "../../lib/projects.mjs";
 import { ADMIN_LAYER, setHidden } from "../../lib/visibility.mjs";
+import { validFonts } from "../../lib/fonts.mjs";
 
 const number = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const title = value => typeof value === "string" ? value.trim() : "";
 const projectActions = ["createProject", "updateProject", "deleteProject"];
 // Everything here needs the global permission (全局管理): accounts, their permissions and visible
-// projects, registration, the audit log, the appearance and the project tree. Point rules,
+// projects, registration, the audit log, the appearance (colours and fonts) and the project tree. Point rules,
 // adjustments and rewards belong to each account and are managed through /api/account.
-const siteActions = ["theme", ...projectActions];
+const siteActions = ["theme", "fonts", ...projectActions];
 const adminActions = ["createAccount", "setPermissions", "resetPassword", "revokeToken", "registration", "projects"];
 
 // Audit entries with the current names of the IDs they record, newest first, 50 per page.
@@ -113,6 +114,10 @@ async function configure(db, principal, body) {
   if (projectActions.includes(action)) response = await changeProject(db, body);
   else if (action === "theme" && [body.accent, body.primary].every(c => c === null || (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)))) {
     await db.prepare("UPDATE site_settings SET accent=?,primary_color=? WHERE id=1").bind(body.accent, body.primary).run();
+    response = json({});
+  } else if (action === "fonts" && validFonts(body)) {
+    await db.prepare("UPDATE site_settings SET font_cjk=?,font_latin=?,font_card=? WHERE id=1")
+      .bind(body.font_cjk, body.font_latin, body.font_card).run();
     response = json({});
   }
   if (response?.ok) {

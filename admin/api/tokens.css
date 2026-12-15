@@ -9,7 +9,7 @@
   --accent-text: #fff;
   --accent-tint: #e0f2ef;
   --danger: #be123c;
-  font: 16px/1.5 system-ui, "Noto Sans SC", sans-serif;
+  font: 16px/1.5 var(--font-ui);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -108,15 +108,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   box-shadow: var(--shadow);
 }
 .settings-panel h2 { margin: 0; }
-.settings-panel p, #theme-settings label span { color: var(--ink-soft); font-size: .9rem; }
-#theme-settings label {
+.settings-panel p, :is(#theme-settings, #font-settings) label span { color: var(--ink-soft); font-size: .9rem; }
+.appearance { display: grid; gap: 1.25rem; }
+:is(#theme-settings, #font-settings) label {
   display: grid;
   grid-template-columns: 1fr auto;
   padding: .9rem 0;
   border-top: 1px solid var(--line);
   font-weight: 700;
 }
-#theme-settings label span { grid-row: 2; font-weight: 400; }
+:is(#theme-settings, #font-settings) label span { grid-row: 2; font-weight: 400; }
+#font-settings select { grid-area: 1 / 2 / 3; align-self: center; max-width: 16rem; }
+.font-preview { margin: 1rem 0 1.5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.settings-panel .font-preview p { margin: .25rem 0; color: var(--ink); font-size: 1.05rem; }
+.settings-panel .font-preview .font-preview-card { font-family: var(--font-hanzi); font-size: 2rem; line-height: 1.3; }
 #theme-settings input { grid-area: 1 / 2 / 3; width: 4rem; height: 2.75rem; cursor: pointer; }
 .theme-preview { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
 .theme-preview span { background: var(--teal-tint); color: var(--teal-deep); border-radius: 2rem; padding: .65rem 1rem; font-weight: 700; }
@@ -166,7 +171,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .hz-library-table th, .hz-library-table td { padding: .55rem .75rem; text-align: left; border-bottom: 1px solid var(--line); }
 .hz-library-table thead { background: var(--surface-2); }
 .hz-library-table tbody tr:last-child > * { border-bottom: 0; }
-.hz-library-table tbody th { font-size: 1.25rem; white-space: nowrap; }
+.hz-library-table tbody th { font-family: var(--font-hanzi); font-size: 1.25rem; white-space: nowrap; }
 .hz-library-table td:last-child { white-space: nowrap; }
 .hz-library-table button + button { margin-left: .3rem; }
 .hz-library-pagination { margin-top: .75rem; }

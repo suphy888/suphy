@@ -25,6 +25,7 @@
 - 汉字演化树的父子关系随字库保存，D3（本地 `assets/vendor/d3-hierarchy.min.js`）根据关系排版。层标题旁的加号将整棵树展开到该层。右键或长按点字可以添加子字或将该字从树中移除。移除时将其子字移到上一级，字仍可从字库再次添加。当前编辑按操作保存在浏览器的 `localStorage`（`suphy.hanzi-tree.v2.edit.*`），早期版本的父子记录（`suphy.hanzi-tree.v1.parent.*`）也会载入。
 - 导航栏宽屏时位于左侧，可手动收起或展开。宽度降至 1000px 时默认只显示图标，760px 及以下改为顶部横向导航。「登录 / 注册」进入个人中心。最后一项「配置」进入 /admin/api/，使用全局管理账号的管理密码登录；管理令牌只用于创建初始管理账号。
 - 「配置 → 全局外观」可单独调整全站强调色和主按钮色，支持恢复默认。发布后配色保存在 D1，门户、个人中心和配置页打开时读取，浏览器缓存键为 `suphy.theme.v2`。
+- 同页「字体」选择全站中文字体（默认 Sarasa UI SC 更纱黑体）、英文字体（默认 IBM Plex Mono）和汉字卡片字体（字卡、字形链、演化树及字库表里的汉字，默认 LXGW WenKai 霞鹜文楷），都可选「跟随系统」，卡片字体还可「跟随中文字体」。可选中文字体：Noto Sans SC、Noto Serif SC、Sarasa UI SC、LXGW WenKai、Ma Shan Zheng；英文字体：Inter、IBM Plex Mono、DM Sans、Source Serif 4、JetBrains Mono，均为 SIL OFL 1.1。字体托管在本站 `assets/fonts/v1/`（不再用 Google Fonts），中文字体保留 GB 2312 全部字符、站内用到的字（含繁体）和常用标点，按 unicode-range 分片，页面只下载用到的分片，只加载选中的字体；文件带一年 immutable 缓存。重建方法见 [scripts/build-fonts.py](scripts/build-fonts.py)，许可见 [assets/fonts/v1/LICENSE.md](assets/fonts/v1/LICENSE.md)。
 - 「配置 → 字库管理」支持最长 10,000 字符的多行示例与详解。示意图可上传、移除或恢复内置原图。上传支持 10 MB 以内的 PNG、JPEG 和 WebP，本地缩放至最长边不超过 384 像素后随字保存。浏览器空间不足时会提示变更仅本次有效。
 - 字库页面可按主题、状态、汉字、拼音或英文筛选，可添加、编辑、移除和恢复记录。本地草稿及移除操作保存在当前浏览器（`suphy.hanzi-library.v1.*`），字卡和树图会同步更新。添加和编辑时可另选「发布到全站」，确认后通过维护 API 写入 D1，立即对所有用户生效。上传新图需要 R2 绑定 `SUPHY_MEDIA`。恢复已移除的字时，它会回到原先保存的树位置。
 - 魔方 / 折纸：`items` 为空，占位页显示「内容正在准备中 / Coming soon」，带回到首页按钮；首页另有「更多栏目」虚位。
@@ -32,7 +33,7 @@
 
 ## 学习账号与系统配置
 
-1. 站点使用 `SUPHY_DB`、`SUPHY_MEDIA` 绑定和 `SUPHY_API_TOKEN`、`SUPHY_AGENT_TOKEN_ENCRYPTION_KEY` 两个 Secret。服务在首次请求时自动执行缺少的数据库迁移（[lib/schema.mjs](lib/schema.mjs)），不需要手工执行 SQL。迁移 7 改用新的账号模型（清空了当时的账号、积分和旧 Agent 令牌）；迁移 8 保留账号，把权限合并为「全局管理」，奖励改为每个账号一份。绑定及密钥设置见[维护 API 部署说明](docs/maintenance-api.md)。
+1. 站点使用 `SUPHY_DB`、`SUPHY_MEDIA` 绑定和 `SUPHY_API_TOKEN`、`SUPHY_AGENT_TOKEN_ENCRYPTION_KEY` 两个 Secret。服务在首次请求时自动执行缺少的数据库迁移（[lib/schema.mjs](lib/schema.mjs)），不需要手工执行 SQL。迁移 7 改用新的账号模型（清空了当时的账号、积分和旧 Agent 令牌）；迁移 8 保留账号，把权限合并为「全局管理」，奖励改为每个账号一份；迁移 9 为全站设置加上三项字体。绑定及密钥设置见[维护 API 部署说明](docs/maintenance-api.md)。
 2. 部署后通过 HTTPS 打开 `/admin/api/`，展开「使用管理令牌创建初始管理账号」，用 `SUPHY_API_TOKEN` 创建第一个账号并勾选「全局管理」。管理令牌只能创建账号，不能做其他操作。
 3. 每个账号有学习密码和管理密码。学习密码给孩子日常登录；管理密码由家长保管，登录个人中心后就有**账号管理**：设置本账号的积分规则和每天计分轮数、加减积分、奖励与发放、可见栏目，以及创建和复制给 Agent 用的令牌。
 4. **全局管理**是唯一需要单独打开的权限：在「系统配置」中创建账号和分配权限、重置密码、设置每个账号可见的栏目、注册开关、全局外观、项目和字库，或点「以 TA 身份学习」「代为管理」切换到其他账号（最长 2 小时，页面顶部提示，可随时退出）。「审计日志」记录这些操作。栏目可见性由全局管理和账号管理两层叠加，详见[维护 API 说明](docs/maintenance-api.md#账号与权限)。
@@ -51,6 +52,7 @@
 
 - `index.html`：门户页面骨架；栏目脚本在 `assets/portal/`（`core` 导航与项目树，`addition`、`piano`、`hanzi`、`pokemon`、`logic` 各一份），样式在 `assets/portal/portal.css`。
 - `assets/portal/multiplication.js`、`multiplication.css`、`multiplication/`：乘法页的脚本、样式（限定在 `#view-multiplication` 内）和手指法图片；`math/multiplication/index.html` 只保留跳转。
+- `assets/fonts/v1/`：自托管字体（每款一个 CSS 加分片 woff2），`scripts/build-fonts.py` 生成。
 - `assets/vendor/`：本地化的第三方库（d3-hierarchy、three 0.128.0、hanzi-writer 3.5.0）及许可证。全站 CSP 只允许本站脚本。
 - `functions/`：Pages Functions。`/api/*` 为账号、配置和维护接口，`/media/*` 从 R2 读取媒体。
 - `lib/`：服务端模块；`migrations/`：与运行时迁移一致的 SQL；`tests/`：Node 测试。

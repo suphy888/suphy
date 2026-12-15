@@ -28,3 +28,22 @@ test("Every function route is covered by _routes.json and pages use same-origin 
     assert.doesNotMatch(read(path).replace(/Content-Security-Policy[^>]*>/g, ""), /r2\.dev/, path);
   }
 });
+
+// Fonts are self-hosted: each choice has a stylesheet whose files exist, and the page script
+// offers the same choices as the settings API.
+test("Every font choice is self-hosted and offered by the page script", async () => {
+  const { existsSync } = await import("node:fs");
+  const { FONT_CHOICES } = await import("../lib/fonts.mjs");
+  const theme = read("assets/theme.js");
+  for (const [key, ids] of Object.entries(FONT_CHOICES)) {
+    assert.match(theme, new RegExp(key + ": " + JSON.stringify(ids).replaceAll("[", "\\[").replaceAll("]", "\\]").replaceAll(",", ", ")), key);
+    for (const id of ids.filter(id => id !== "system" && id !== "inherit")) {
+      const css = read("assets/fonts/v1/" + id + ".css");
+      const files = [...css.matchAll(/url\("([^"]+)"\)/g)].map(match => match[1]);
+      assert.ok(files.length, id);
+      for (const file of files) assert.ok(existsSync(new URL("../assets/fonts/v1/" + file, import.meta.url)), file);
+    }
+  }
+  for (const path of pages) assert.doesNotMatch(read(path), /fonts\.(googleapis|gstatic)\.com/, path);
+  assert.doesNotMatch(read("_headers"), /fonts\.(googleapis|gstatic)\.com/);
+});
