@@ -2,8 +2,8 @@
 
 中英双语互动乘法表网站，帮小学生记乘法。Bilingual interactive multiplication table website for primary school students.
 
-- 线上地址 Live site: https://suphy.pages.dev/math/multiplication/
-- 位置：suphy 仓库里的 `math/multiplication/`；改 `index.html`，推到 suphy 的 `main` 分支，Cloudflare Pages（suphy 项目）自动部署。
+- 线上地址 Live site: 门户 https://suphy.pages.dev/ → 数学 → 乘法（`/#multiplication` 直接打开；旧地址 `/math/multiplication/` 跳转到这里）
+- 位置：门户 `index.html` 的 `view-multiplication` 栏目，脚本 `assets/portal/multiplication.js`，样式 `assets/portal/multiplication.css`，手指法图片 `assets/portal/multiplication/`。
 
 ## 这是什么 What it is
 
@@ -22,9 +22,11 @@
 
 ## 技术结构 Tech
 
-- 整个网站就是一个文件：`index.html`。纯静态，无构建步骤、无框架、无打包。
+- 乘法是门户里的一个栏目页，与加法等栏目共用导航、账号与主题。纯静态，无构建步骤、无框架、无打包。
+- 样式全部限定在 `#view-multiplication` 内；与门户同名的类改了 `mul-` 前缀（`mul-panel`、`mul-opts`、`mul-quiz-meta`、`mul-quiz-actions`、`mul-stars`）。颜色沿用门户色板和全局外观的强调色。
+- 3D 筹码塔用的 three.js（`assets/vendor/three-0.128.0.min.js`）在第一次打开筹码塔时才加载；手指法图片在第一次打开乘法页时预载。
 - 音频是预录 MP3，放在 Cloudflare R2（不在本仓库里），页面通过 R2 公开地址引用。
-- 部署：Cloudflare Pages，项目名 `suphy`（与门户同一个项目）。本站在 `math/multiplication/` 下，推到 suphy 的 `main` 自动部署。
+- 部署：Cloudflare Pages，项目名 `suphy`（与门户同一个项目）。推到 suphy 的 `main` 自动部署。
 
 ## 音频 Audio
 
@@ -68,7 +70,7 @@
 ## 部署 Deployment
 
 - Cloudflare Pages 项目：`suphy`（与门户同一个项目）
-- 生产地址：https://suphy.pages.dev/math/multiplication/
+- 生产地址：https://suphy.pages.dev/#multiplication
 - Cloudflare 账户：Suphy888，账户 ID `48815845641a41abfcd9560a8f78c3f7`
 - Git 集成：已接通（仓库 `suphy888/suphy`，生产分支 `main`）；推到 `main` 分支自动部署。构建设置：无构建命令，输出目录为仓库根目录（门户 `index.html` 所在目录）；本站在 `math/multiplication/` 下，文件相对路径不变（手指图用 `assets/` 相对路径，音频走 R2 绝对地址）。
 - 旧项目 `multiplication-master`、旧地址 https://multiplication-master.pages.dev/ 与自定义域名 mm.suphy.win 已于 2026-12-10 停用（Pages 项目与 DNS 记录已删除；旧仓库 `suphy888/multiplication-master` 待归档，需在 GitHub 网页手动操作）。
@@ -77,9 +79,9 @@
 
 ## 如何继续开发 How to continue
 
-- 直接改 `index.html`（单文件，改完即是全部改动）。
+- 页面结构改门户 `index.html` 的 `view-multiplication` 栏目，逻辑改 `assets/portal/multiplication.js`，样式改 `assets/portal/multiplication.css`。
 - 提交并推到 suphy 的 `main`，Cloudflare Pages 自动部署，生产地址约 30–40 秒后更新。
-- 改 Sing Along：视频链接只改 `index.html` 里的 Sing Along 版块；站内播的歌音频在 R2（`nb-01`…`nb-10`），换音频要重新上传 R2，文件名不变可直接覆盖。
+- 改 Sing Along：视频链接只改门户 `index.html` 里乘法栏目的 Sing Along 版块；站内播的歌音频在 R2（`nb-01`…`nb-10`），换音频要重新上传 R2，文件名不变可直接覆盖。
 - 加/换音频：用 MiniMax TTS 生成（新录音用 `female-shaonv` + `speech-02-hd`），按 `{kind}-{a}-{b}.mp3` 命名上传到 R2 桶 `multiplication-master-audio`，再按需改页面播放逻辑。
 - 不要把 R2 的密钥、Cloudflare API 令牌、MiniMax Key 提交进仓库。密钥只走安全渠道。
 

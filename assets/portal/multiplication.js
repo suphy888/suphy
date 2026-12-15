@@ -1,6 +1,8 @@
-/* Multiplication master: tables, chants, 3D chip tower and quizzes. */
+/* Multiplication page in the portal (view-multiplication): tables, chants, 3D chip tower and quizzes.
+   Loaded by index.html after core.js; queries stay inside the view so they never touch other pages. */
 (function(){
   "use strict";
+  var view = document.getElementById("view-multiplication");
 
   /* Lucide icons (inline SVG, no CDN) used by the script below. */
   var LUCIDE = {
@@ -118,7 +120,7 @@
      starting a song stops whatever was playing before. Tapping the same
      song again pauses it (tap once more to resume where it left off);
      starting another song, or a chant, stops it and resets its button. */
-  document.querySelectorAll("[data-song]").forEach(function(btn){
+  view.querySelectorAll("[data-song]").forEach(function(btn){
     btn.addEventListener("click", function(){
       var file = btn.getAttribute("data-song");
       if(songFile === file && cnAudio && !cnAudio.paused && !cnAudio.ended){
@@ -138,10 +140,10 @@
   });
 
   /* ---------- tabs ---------- */
-  var tabBtns = document.querySelectorAll(".tab-btn");
+  var tabBtns = view.querySelectorAll(".tab-btn");
   function showTab(name){
     tabBtns.forEach(function(b){ b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
-    document.querySelectorAll("section.panel").forEach(function(p){ p.classList.toggle("active", p.id === "panel-" + name); });
+    view.querySelectorAll("section.mul-panel").forEach(function(p){ p.classList.toggle("active", p.id === "panel-" + name); });
     window.scrollTo({top: 0, behavior: "smooth"});
     if(name === "towers") ensureTowers();
   }
@@ -183,8 +185,8 @@
      cylinders and the stack height IS the product, so the growth of the
      numbers is visible as towers rising towards the far corner. All chips
      live in one InstancedMesh (2,025 chips at 9x9, 36,100 at 19x19).
-     Three.js loads from a CDN above; if it fails, the panel shows a
-     fallback note instead of breaking the page. */
+     Three.js (same-origin copy) loads the first time the towers tab opens;
+     if it fails, the panel shows a fallback note instead of breaking the page. */
   var REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var towerState = {
     built: false, failed: false,
@@ -246,12 +248,29 @@
     return sp;
   }
 
+  var threeLoading = null;
+  function loadThree(){
+    if(window.THREE) return Promise.resolve();
+    if(!threeLoading) threeLoading = new Promise(function(resolve, reject){
+      var script = document.createElement("script");
+      script.src = "/assets/vendor/three-0.128.0.min.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+    return threeLoading;
+  }
   function ensureTowers(){
     if(towerState.failed) return;
     if(towerState.built){ resizeTower(); return; }
     if(!window.THREE){
-      towerState.failed = true;
-      document.getElementById("towerFallback").classList.remove("hidden");
+      loadThree().then(function(){
+        if(!window.THREE) throw new Error("three.js did not load");
+        ensureTowers();
+      }).catch(function(){
+        towerState.failed = true;
+        document.getElementById("towerFallback").classList.remove("hidden");
+      });
       return;
     }
     try{
@@ -513,7 +532,7 @@
   function towerLoop(now){
     requestAnimationFrame(towerLoop);
     if(!towerState.built) return;
-    if(!document.getElementById("panel-towers").classList.contains("active")) return;
+    if(!view.classList.contains("on") || !document.getElementById("panel-towers").classList.contains("active")) return;
     resizeTower();
     var st = towerState;
     if(st.autoRotate && !st.dragging) st.tTheta += 0.0032;
@@ -749,7 +768,7 @@
   document.getElementById("diffRow").querySelectorAll(".diff-btn").forEach(function(b){
     b.addEventListener("click", function(){
       difficulty = b.dataset.diff;
-      document.querySelectorAll(".diff-btn").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      view.querySelectorAll(".diff-btn").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     });
   });
 
@@ -1019,9 +1038,14 @@
      picture carry the per-finger highlight colours the photo itself
      cannot change. */
   function fingerFrameSrc(n){
-    return "assets/finger-frame-" + (n < 10 ? "0" + n : "" + n) + ".png";
+    return "/assets/portal/multiplication/finger-frame-" + (n < 10 ? "0" + n : "" + n) + ".png";
   }
-  for(var fp = 1; fp <= 10; fp++){ var pre = new Image(); pre.src = fingerFrameSrc(fp); }
+  var framesLoaded = false;
+  function preloadFingerFrames(){
+    if(framesLoaded) return;
+    framesLoaded = true;
+    for(var fp = 1; fp <= 10; fp++){ var pre = new Image(); pre.src = fingerFrameSrc(fp); }
+  }
   /* Fingernail centre of the bent finger in each frame, in % of the
      picture, measured on the nail itself in every frame; the badge is
      sized to the nail (about 4-5% of the picture wide), so its centre
@@ -1183,10 +1207,10 @@
   document.getElementById("fingerNext").addEventListener("click", function(){ stopFingerPlay(); setFingerStep(fingerStep + 1); });
   document.getElementById("fingerReplay").addEventListener("click", function(){ setFingerStep(0); startFingerPlay(); });
   document.getElementById("fingerRange").addEventListener("input", function(){ stopFingerPlay(); setFingerStep(+this.value); });
-  document.querySelectorAll(".finger-speed button").forEach(function(b){
+  view.querySelectorAll(".finger-speed button").forEach(function(b){
     b.addEventListener("click", function(){
       fingerSpeed = +b.dataset.speed;
-      document.querySelectorAll(".finger-speed button").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      view.querySelectorAll(".finger-speed button").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
       if(fingerPlaying) startFingerPlay();
     });
   });
@@ -1205,7 +1229,7 @@
     range = next;
     rowsArr = seq(range.rows[0], range.rows[1]);
     colsArr = seq(range.cols[0], range.cols[1]);
-    document.querySelectorAll(".mode-btn").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.range === id ? "true" : "false"); });
+    view.querySelectorAll(".mode-btn").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.range === id ? "true" : "false"); });
     /* keep the current selection where it exists in the new range;
        otherwise fall back to a cell / chant number inside the range */
     if(rowsArr.indexOf(selA) < 0) selA = rowsArr[Math.min(2, rowsArr.length - 1)];
@@ -1233,4 +1257,16 @@
     b.addEventListener("click", function(){ setRange(r.id); });
     modeSwitch.appendChild(b);
   });
+
+  /* ---------- portal hooks ----------
+     core.js calls these when the view opens and when another view replaces it. */
+  window.initMultiplication = function(){
+    preloadFingerFrames();
+    if(document.getElementById("panel-towers").classList.contains("active")) ensureTowers();
+  };
+  window.stopMultiplication = function(){
+    if(cnAudio){ cnAudio.pause(); cnAudio.onended = null; }
+    resetSongBtn();
+    if(fingerPlaying) stopFingerPlay();
+  };
 })();
