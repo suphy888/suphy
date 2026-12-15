@@ -1,4 +1,4 @@
-/* Both the portal and the standalone multiplication page use these aliases. */
+/* The portal (including its multiplication page) uses these aliases. */
 :root[data-accent] {
   --teal: var(--accent);
   --teal-deep: color-mix(in srgb, var(--accent) 30%, var(--ink));

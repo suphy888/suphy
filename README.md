@@ -4,7 +4,7 @@
 
 标题：`Super Sophie | Explore Beyond, Win Within`（页眉品牌 Super Sophie、口号 Explore Beyond, Win Within）。
 
-- 数学：乘法（站内页 `math/multiplication/`）+ 加法页（互动加法表与小测验）
+- 数学：乘法页（门户内，表格、口诀、小测验、3D 筹码塔）+ 加法页（互动加法表与小测验）
 - 音乐：钢琴页（五首 0 基础练习曲，动态指法示范）；魔方 / 折纸：占位页，内容准备中
 - 中文：汉字页（220 字，主题字卡、笔顺动画、描红和演化树）
 
@@ -14,17 +14,17 @@
 - GitHub 私有仓库：`suphy888/suphy`（分支 `main`）
 - Cloudflare Pages 项目 `suphy`（生产分支 `main`，框架预设“无”、构建命令与输出目录留空）；推 `main` 即 GitHub 自动触发部署，地址不变。
 - 首部署 2026-11-28（部署 `374a2f3d`，全部阶段成功），已在 live 站浏览器实测通过。
-- 静态页面（门户 `index.html` + 乘法站 `math/multiplication/index.html`）和 Pages Functions 账号、配置与维护接口。GitHub Actions 在每次推送和 PR 时运行测试（`.github/workflows/test.yml`）。它不会拦截 Pages 部署，改动宜先走 PR，测试通过后再合并到 `main`。
+- 静态页面（门户 `index.html`，各栏目都在其中）和 Pages Functions 账号、配置与维护接口。GitHub Actions 在每次推送和 PR 时运行测试（`.github/workflows/test.yml`）。它不会拦截 Pages 部署，改动宜先走 PR，测试通过后再合并到 `main`。
 
 ## 结构与内容
 
 - 门户导航、首页卡片和栏目来自 D1 项目树。在「配置 → 项目」编辑图标、中英文名称及说明，或移动项目。已有课程通过固定项目 ID 关联。项目服务不可用时，门户使用内置项目树。
-- 数学（`math`）：乘法卡为站内链接（`type: "link"`，href 为 `/math/multiplication/`，打开乘法达人站内页）；加法为站内页（`type: "page"`，互动加法表 0–10：点格选数、圆点计数、中英双语读法、凑十法提示；三档难度 10/20/100 以内、10 题小测验）。
+- 数学（`math`）：乘法为门户内的栏目页（与加法等栏目一样在系统内打开，旧地址 `/math/multiplication/` 跳转到 `/#multiplication`）；加法为站内页（`type: "page"`，互动加法表 0–10：点格选数、圆点计数、中英双语读法、凑十法提示；三档难度 10/20/100 以内、10 题小测验）。
 - 音乐（`music`）：钢琴为站内页（`type: "page"`，一个八度琴键 C–C、带 1–5 编号的右手，自动示范时手滑到正确位置、对应手指下压；五首 0 基础练习曲全在 C 大调右手五指位置内——玛丽有只小羊羔 26 音、两只老虎 32 音、欢乐颂 30 音、小蜜蜂 24 音、小星星 42 音，带自动示范与跟弹模式；琴键按下时变金黄/琥珀色高亮，黑键同样变色；发音为 Web Audio 现场合成，无外部音频文件）。iOS 静音开关修补（提交 `f7ff5ec`）：Web Audio 默认走铃声通道、静音一开就没声，补丁在首次点按时把页面切到媒体（playback）通道，静音开着也能响。
 - 中文（`mandarin`）：站内字库（保存在 D1，页面经 `/api/hanzi-data` 读取，[assets/hanzi-data.js](assets/hanzi-data.js) 为初始和备用数据）统一提供字卡、字形链和汉字演化树的拼音、英文释义、笔画数、示例、简繁字形及已有媒体。字库收录附件《儿童早期识字启蒙：200 个基础高频汉字表》实际列出的 208 个不同汉字，以及原有的 12 个补充字，共 220 字。「少」「面」分别保留在附件中的两个主题，字库各存一条记录。字卡默认显示原有 18 字，可切换到附件的六个主题和补充字；原配图、词组、例句和录音仍可用。没有录音的字使用设备可用的中文合成语音。HanziWriter 在点「笔顺」或「跟着写」时加载该字的笔顺数据。
 - 汉字演化树的父子关系随字库保存，D3（本地 `assets/vendor/d3-hierarchy.min.js`）根据关系排版。层标题旁的加号将整棵树展开到该层。右键或长按点字可以添加子字或将该字从树中移除。移除时将其子字移到上一级，字仍可从字库再次添加。当前编辑按操作保存在浏览器的 `localStorage`（`suphy.hanzi-tree.v2.edit.*`），早期版本的父子记录（`suphy.hanzi-tree.v1.parent.*`）也会载入。
 - 导航栏宽屏时位于左侧，可手动收起或展开。宽度降至 1000px 时默认只显示图标，760px 及以下改为顶部横向导航。「登录 / 注册」进入个人中心。最后一项「配置」进入 /admin/api/，使用全局管理账号的管理密码登录；管理令牌只用于创建初始管理账号。
-- 「配置 → 全局外观」可单独调整全站强调色和主按钮色，支持恢复默认。发布后配色保存在 D1，门户、个人中心、配置页和乘法页打开时读取，浏览器缓存键为 `suphy.theme.v2`。
+- 「配置 → 全局外观」可单独调整全站强调色和主按钮色，支持恢复默认。发布后配色保存在 D1，门户、个人中心和配置页打开时读取，浏览器缓存键为 `suphy.theme.v2`。
 - 「配置 → 字库管理」支持最长 10,000 字符的多行示例与详解。示意图可上传、移除或恢复内置原图。上传支持 10 MB 以内的 PNG、JPEG 和 WebP，本地缩放至最长边不超过 384 像素后随字保存。浏览器空间不足时会提示变更仅本次有效。
 - 字库页面可按主题、状态、汉字、拼音或英文筛选，可添加、编辑、移除和恢复记录。本地草稿及移除操作保存在当前浏览器（`suphy.hanzi-library.v1.*`），字卡和树图会同步更新。添加和编辑时可另选「发布到全站」，确认后通过维护 API 写入 D1，立即对所有用户生效。上传新图需要 R2 绑定 `SUPHY_MEDIA`。恢复已移除的字时，它会回到原先保存的树位置。
 - 魔方 / 折纸：`items` 为空，占位页显示「内容正在准备中 / Coming soon」，带回到首页按钮；首页另有「更多栏目」虚位。
@@ -50,7 +50,7 @@
 ## 代码结构
 
 - `index.html`：门户页面骨架；栏目脚本在 `assets/portal/`（`core` 导航与项目树，`addition`、`piano`、`hanzi`、`pokemon`、`logic` 各一份），样式在 `assets/portal/portal.css`。
-- `math/multiplication/`：乘法页，脚本和样式在其 `assets/` 下。
+- `assets/portal/multiplication.js`、`multiplication.css`、`multiplication/`：乘法页的脚本、样式（限定在 `#view-multiplication` 内）和手指法图片；`math/multiplication/index.html` 只保留跳转。
 - `assets/vendor/`：本地化的第三方库（d3-hierarchy、three 0.128.0、hanzi-writer 3.5.0）及许可证。全站 CSP 只允许本站脚本。
 - `functions/`：Pages Functions。`/api/*` 为账号、配置和维护接口，`/media/*` 从 R2 读取媒体。
 - `lib/`：服务端模块；`migrations/`：与运行时迁移一致的 SQL；`tests/`：Node 测试。

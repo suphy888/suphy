@@ -8,8 +8,9 @@
     <title>Super Sophie | Explore Beyond, Win Within</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Fredoka:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/assets/portal/portal.css">
+    <link rel="stylesheet" href="/assets/portal/multiplication.css">
     <link rel="stylesheet" href="./assets/theme.css">
     <script src="./assets/theme.js?v=2"></script>
     <script defer src="./assets/account.js"></script>
@@ -128,6 +129,347 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- ======= MULTIPLICATION ======= -->
+      <section class="view" id="view-multiplication">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="project:math">数学 Math</button><span class="sep">›</span>
+          <span class="here">乘法 Multiplication</span>
+        </nav>
+        <div class="page-head">
+          <h1>乘法</h1>
+          <p class="sub en">Multiplication — tap it, say it, play it</p>
+        </div>
+
+        <div class="mode-bar">
+          <span class="mode-label"><svg class="lucide lucide-ruler" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" /> <path d="m14.5 12.5 2-2" /> <path d="m11.5 9.5 2-2" /> <path d="m8.5 6.5 2-2" /> <path d="m17.5 15.5 2-2" /> </svg> 练习范围 <span class="en">Practice Range</span></span>
+          <div class="mode-switch" id="modeSwitch" role="group" aria-label="练习范围 / Practice range"></div>
+        </div>
+
+        <nav class="tabs" aria-label="学习模式 / Modes">
+          <div class="tabs-in" role="tablist">
+            <button class="tab-btn" role="tab" aria-selected="true" data-tab="table">乘法表<small>Times Table</small></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="learn">背口诀<small>Learn the Chants</small></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="quiz">小测验<small>Quiz Time</small></button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="towers">3D 筹码塔<small>Chip Towers</small></button>
+          </div>
+        </nav>
+
+        <!-- ============ TABLE ============ -->
+        <section class="mul-panel active" id="panel-table" role="tabpanel">
+          <div class="sec-head">
+            <h2>互动乘法表 <span class="en">Interactive Times Table</span></h2>
+            <p>点任意一个格子，看看它的口诀和图示。同一行、同一列会亮起来哦！<br>Tap any square to see its chant and picture. Its row and column will light up!</p>
+          </div>
+          <div class="table-tools">
+            <button class="tool-btn" id="hideToggle" aria-pressed="false"><svg class="lucide lucide-eye-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" /> <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /> <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /> <path d="m2 2 20 20" /> </svg> 藏起答案 · Hide Answers</button>
+            <span class="tool-hint">藏起答案后，先自己想一想，再点格子看对不对。Hide the answers, think first, then tap to check!</span>
+          </div>
+          <div class="table-layout">
+            <div class="grid-card">
+              <div class="mtable" id="mtable" role="grid" aria-label="乘法表"></div>
+            </div>
+            <aside class="detail" id="detail" aria-live="polite"></aside>
+          </div>
+        </section>
+
+        <!-- ============ LEARN ============ -->
+        <section class="mul-panel" id="panel-learn" role="tabpanel">
+          <div class="sec-head">
+            <h2>跟着念口诀 <span class="en">Chant Along</span></h2>
+            <p>选一个数字，一句一句念出声。点任意一句，还可以听发音！<br>Pick a number and chant out loud, line by line. Tap a line to hear it!</p>
+          </div>
+          <div class="num-picker" id="numPicker" aria-label="选择数字 / Choose a number"></div>
+          <div class="chant-list" id="chantList"></div>
+
+          <div class="sec-head" style="margin-top:34px">
+            <h2>记忆小窍门 <span class="en">Memory Tricks</span></h2>
+          </div>
+
+          <!-- 9 fingers trick: controllable animated demo -->
+          <div class="finger-demo" id="fingerDemo">
+            <div class="finger-demo-head">
+              <div>
+                <h3><svg class="lucide lucide-hand" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" /> <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" /> <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" /> <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /> </svg> 9 的手指法 · 动画演示 <span class="en">The 9 Fingers Trick — Watch It Move!</span></h3>
+                <p>选一个算式，按播放一步步看：弯下第几根手指，左边就是十位、右边就是个位。<br>Pick a sum and press play: bend one finger down — the fingers on the left give the tens digit, the ones on the right give the ones digit.</p>
+              </div>
+              <div class="finger-eq" id="fingerEq" aria-live="polite">9 × 4 = <span class="ans">?</span></div>
+            </div>
+
+            <div class="finger-picker" role="group" aria-label="选择算式 / Choose a sum">
+              <span class="fp-label">算 9 × <span class="en">Pick 9 ×</span></span>
+              <span id="fingerPicker" style="display:contents"></span>
+            </div>
+
+            <div class="hands-stage">
+              <div class="frame-wrap">
+                <img class="frame-img" id="fingerFrame" src="/assets/portal/multiplication/finger-frame-04.png" loading="lazy" width="900" height="668" alt="手指法双手图：第 4 根手指弯下，表示 9 × 4 · Finger-trick hands: finger 4 bent down, for 9 × 4">
+                <div class="frame-nail" id="frameNail" aria-hidden="true"></div>
+                <div class="frame-zones" id="frameZones" role="group" aria-label="十根手指 / Ten fingers — tap a finger to choose its sum"></div>
+              </div>
+              <div class="frame-nums" id="frameNums" aria-hidden="true"></div>
+              <div class="frame-caption" id="frameCaption"></div>
+              <div class="count-row">
+                <div class="count-box left" id="countLeft">
+                  <div class="cb-num" id="countLeftNum">–</div>
+                  <div class="cb-label"><svg class="lucide lucide-arrow-left" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg> 左边手指 = 十位<br>Left fingers = <b>tens</b></div>
+                </div>
+                <div class="count-mid" id="countMid">弯下的手指不数<br>The bent finger doesn't count</div>
+                <div class="count-box right" id="countRight">
+                  <div class="cb-num" id="countRightNum">–</div>
+                  <div class="cb-label">右边手指 = 个位 <svg class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /> </svg><br>Right fingers = <b>ones</b></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="finger-step" aria-live="polite">
+              <div class="fs-title" id="fingerStepTitle"></div>
+              <p id="fingerStepText"></p>
+            </div>
+
+            <div class="finger-controls">
+              <button type="button" class="finger-ctl" id="fingerPrev"><svg class="lucide lucide-skip-back" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z" /> <path d="M3 20V4" /> </svg> 上一步 <span style="opacity:.75">Back</span></button>
+              <button type="button" class="finger-ctl primary" id="fingerPlay"><svg class="lucide lucide-play" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /> </svg> 播放 Play</button>
+              <button type="button" class="finger-ctl" id="fingerNext">下一步 <svg class="lucide lucide-skip-forward" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M21 4v16" /> <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /> </svg> <span style="opacity:.75">Next</span></button>
+              <button type="button" class="finger-ctl" id="fingerReplay"><svg class="lucide lucide-rotate-ccw" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> </svg> 重来 <span style="opacity:.75">Replay</span></button>
+              <span class="finger-speed" role="group" aria-label="播放速度 / Speed">
+                <button type="button" data-speed="2200" aria-pressed="false">慢 Slow</button>
+                <button type="button" data-speed="1500" aria-pressed="true">普通 Normal</button>
+                <button type="button" data-speed="850" aria-pressed="false">快 Fast</button>
+              </span>
+            </div>
+
+            <div class="finger-progress">
+              <div class="finger-dots" id="fingerDots" role="group" aria-label="步骤 / Steps"></div>
+              <input type="range" id="fingerRange" min="0" max="4" step="1" value="0" aria-label="动画进度 / Animation progress">
+            </div>
+            <p class="finger-hint">也可以直接点任意一根手指选算式，拖动滑杆或点圆点跳到某一步。Tap any finger to pick its sum — drag the slider or tap a dot to jump to a step.</p>
+          </div>
+
+          <!-- Ones-digit circle trick: complement pairs share one picture -->
+          <div class="circle-demo" id="circleDemo">
+            <div class="circle-demo-head">
+              <h3><svg class="lucide lucide-circle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> </svg> 个位数的圆圈图 <span class="en">Ones-Digit Circles</span></h3>
+              <p>把 0 到 9 排在一个圆上（0 在最上面，顺时针排），乘以 k，就按 k×0、k×1、k×2……的个位顺序把点连起来。神奇的是：k 和它的补数 10−k 画出的图一模一样，只是连线的方向相反！所以 1 到 9 只要记住这 5 张图就够了。<br>Put 0–9 around a circle (0 at the top, going clockwise). For ×k, join the dots in the order of the ones digits of k×0, k×1, k×2… The magic: k and its complement 10−k draw exactly the same picture, just traced the other way round — so these 5 pictures cover all of ×1 to ×9!</p>
+            </div>
+            <div class="circle-grid">
+              <figure class="circle-fig">
+                <svg viewBox="0 0 200 200" role="img" aria-label="乘以 1 或 9 的个位圆圈图：正十边形 · Ones-digit circle for ×1 or ×9: a regular decagon">
+                  <circle class="cd-ring" cx="100" cy="100" r="76"/>
+                  <polyline class="cd-path" points="100,24 144.7,38.5 172.3,76.5 172.3,123.5 144.7,161.5 100,176 55.3,161.5 27.7,123.5 27.7,76.5 55.3,38.5 100,24"/>
+                  <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+                  <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+                </svg>
+                <figcaption>
+                  <div class="cf-title">乘以 1 或 9 <span class="en">×1 or ×9</span></div>
+                  <div class="cf-shape">正十边形 <span class="en">Regular decagon</span></div>
+                  <div class="cf-seq">0→1→2→3→4→5→6→7→8→9→0</div>
+                </figcaption>
+              </figure>
+              <figure class="circle-fig">
+                <svg viewBox="0 0 200 200" role="img" aria-label="乘以 2 或 8 的个位圆圈图：正五边形 · Ones-digit circle for ×2 or ×8: a regular pentagon">
+                  <circle class="cd-ring" cx="100" cy="100" r="76"/>
+                  <polyline class="cd-path" points="100,24 172.3,76.5 144.7,161.5 55.3,161.5 27.7,76.5 100,24"/>
+                  <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+                  <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+                </svg>
+                <figcaption>
+                  <div class="cf-title">乘以 2 或 8 <span class="en">×2 or ×8</span></div>
+                  <div class="cf-shape">正五边形 <span class="en">Regular pentagon</span></div>
+                  <div class="cf-seq">0→2→4→6→8→0</div>
+                </figcaption>
+              </figure>
+              <figure class="circle-fig">
+                <svg viewBox="0 0 200 200" role="img" aria-label="乘以 3 或 7 的个位圆圈图：十角星 · Ones-digit circle for ×3 or ×7: a ten-point star">
+                  <circle class="cd-ring" cx="100" cy="100" r="76"/>
+                  <polyline class="cd-path" points="100,24 172.3,123.5 55.3,161.5 55.3,38.5 172.3,76.5 100,176 27.7,76.5 144.7,38.5 144.7,161.5 27.7,123.5 100,24"/>
+                  <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+                  <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+                </svg>
+                <figcaption>
+                  <div class="cf-title">乘以 3 或 7 <span class="en">×3 or ×7</span></div>
+                  <div class="cf-shape">十角星 <span class="en">Ten-point star</span></div>
+                  <div class="cf-seq">0→3→6→9→2→5→8→1→4→7→0</div>
+                </figcaption>
+              </figure>
+              <figure class="circle-fig">
+                <svg viewBox="0 0 200 200" role="img" aria-label="乘以 4 或 6 的个位圆圈图：五角星 · Ones-digit circle for ×4 or ×6: a five-point star">
+                  <circle class="cd-ring" cx="100" cy="100" r="76"/>
+                  <polyline class="cd-path" points="100,24 144.7,161.5 27.7,76.5 172.3,76.5 55.3,161.5 100,24"/>
+                  <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+                  <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+                </svg>
+                <figcaption>
+                  <div class="cf-title">乘以 4 或 6 <span class="en">×4 or ×6</span></div>
+                  <div class="cf-shape">五角星 <span class="en">Five-point star</span></div>
+                  <div class="cf-seq">0→4→8→2→6→0</div>
+                </figcaption>
+              </figure>
+              <figure class="circle-fig">
+                <svg viewBox="0 0 200 200" role="img" aria-label="乘以 5 的个位圆圈图：一条直径 · Ones-digit circle for ×5: a single diameter">
+                  <circle class="cd-ring" cx="100" cy="100" r="76"/>
+                  <polyline class="cd-path" points="100,24 100,176"/>
+                  <circle class="cd-dot" cx="100" cy="24" r="3.5"/><circle class="cd-dot" cx="144.7" cy="38.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="76.5" r="3.5"/><circle class="cd-dot" cx="172.3" cy="123.5" r="3.5"/><circle class="cd-dot" cx="144.7" cy="161.5" r="3.5"/><circle class="cd-dot" cx="100" cy="176" r="3.5"/><circle class="cd-dot" cx="55.3" cy="161.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="123.5" r="3.5"/><circle class="cd-dot" cx="27.7" cy="76.5" r="3.5"/><circle class="cd-dot" cx="55.3" cy="38.5" r="3.5"/>
+                  <text class="cd-num" x="100" y="7">0</text><text class="cd-num" x="154.7" y="24.8">1</text><text class="cd-num" x="188.4" y="71.3">2</text><text class="cd-num" x="188.4" y="128.7">3</text><text class="cd-num" x="154.7" y="175.2">4</text><text class="cd-num" x="100" y="193">5</text><text class="cd-num" x="45.3" y="175.2">6</text><text class="cd-num" x="11.6" y="128.7">7</text><text class="cd-num" x="11.6" y="71.3">8</text><text class="cd-num" x="45.3" y="24.8">9</text>
+                </svg>
+                <figcaption>
+                  <div class="cf-title">乘以 5 <span class="en">×5</span></div>
+                  <div class="cf-shape">直径 <span class="en">Diameter</span></div>
+                  <div class="cf-seq">0→5→0→5→0…</div>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div class="tip-grid">
+            <div class="tip">
+              <h3><svg class="lucide lucide-repeat" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m17 2 4 4-4 4" /> <path d="M3 11v-1a4 4 0 0 1 4-4h14" /> <path d="m7 22-4-4 4-4" /> <path d="M21 13v1a4 4 0 0 1-4 4H3" /> </svg> 交换律 <span class="en">Swap It!</span></h3>
+              <p>3×4 和 4×3 答案一样！记住一半，另一半自然就会了。<span class="en">3×4 and 4×3 give the same answer. Learn one, and you get the other one free!</span></p>
+            </div>
+          </div>
+
+          <div class="sec-head" style="margin-top:34px">
+            <h2>跟着唱 · Sing Along</h2>
+            <p>Numberblocks 乘法表系列（播放列表 Numberblocks Times Tables from 1-10），1 到 10 的表各一首歌，句式和本站英文口诀一样（Three fours are twelve）。第一张是 1 到 10 的歌连起来一口气播完的连播版。每张歌的卡片上都有播放按钮，点一下就能直接在本站听——播放的是只截取了唱歌部分的音频；想看视频，再点 YouTube 链接免费看。</p>
+          </div>
+          <div class="tip-grid">
+            <div class="tip">
+              <h3><svg class="lucide lucide-clapperboard" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m12.296 3.464 3.02 3.956" /> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> <path d="m6.18 5.276 3.1 3.899" /> </svg> 1–10 连播 <span class="en">Times Tables Songs 1–10</span></h3>
+              <p>1 到 10 的乘法歌连起来，一口气播完。<span class="en">All the times tables songs from 1 to 10 in one video.</span><br><a href="https://www.youtube.com/watch?v=JxvX-bytrUU" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a></p>
+            </div>
+            <div class="tip">
+              <h3>1 的表 <span class="en">Fun Times One</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=0wrG2g2RnLQ" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-01-fun-times-one.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>2 的表 <span class="en">Two Times Shoe Shop</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=MYVeEh4ncuE" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-02-two-times-shoe-shop.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>3 的表 <span class="en">Circus of Threes</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=O7ksWrvSn5k" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-03-circus-of-threes.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>4 的表 <span class="en">Four On The Floor</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=L8pXlMXbLBo" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-04-four-on-the-floor.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>5 的表 <span class="en">Sky High Fives</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=jEC-xeM4gio" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-05-sky-high-fives.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>6 的表 <span class="en">Remix the Sixes</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=MT_byjHRC78" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-06-remix-the-sixes.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>7 的表 <span class="en">Sail the Seven Seas</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=mkyI5Aww1GQ" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-07-sail-the-seven-seas.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>8 的表 <span class="en">Super Eights Assemble</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=kC5C1mx7pto" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-08-super-eights.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>9 的表 <span class="en">Nine's Time to Shine</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=qbjaIN2xrx4" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-09-nines-time-to-shine.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+            <div class="tip">
+              <h3>10 的表 <span class="en">Heroes with Zeroes</span></h3>
+              <p>Numberblocks 官方视频。<span class="en">Official Numberblocks video.</span><br><a href="https://www.youtube.com/watch?v=mtcTEOWcPTA" target="_blank" rel="noopener">在 YouTube 上看 · Watch on YouTube ↗</a><br><button type="button" class="speak-btn cn" data-song="nb-10-heroes-with-zeroes.mp3" style="margin-top:8px"><svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg> 播放音频 · Play</button></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ QUIZ ============ -->
+        <section class="mul-panel" id="panel-quiz" role="tabpanel">
+          <div class="sec-head">
+            <h2>乘法小测验 <span class="en">Quiz Time</span></h2>
+            <p>一共 10 道题，看看你能拿几颗星星！每答一题，都会把正确的中文口诀和英文读法念给你听；答错的题会记下来，测验结束后打乱顺序再过一遍，再错的继续留下来练，直到全部答对！<br>10 questions — how many stars can you earn? After every answer you'll hear the correct chant in Chinese and English. Missed questions are shuffled and asked again at the end — and keep coming back until you get them all right!</p>
+          </div>
+
+          <!-- setup -->
+          <div class="quiz-card" id="quizSetup">
+            <p style="margin:0 0 10px;font-weight:900">选难度 · Choose your level</p>
+            <div class="diff-row" id="diffRow">
+              <button class="diff-btn" data-diff="easy" aria-pressed="true"><svg class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg> 简单 Easy<small id="diffNoteEasy">1 – 5 的乘法 · Tables 1–5</small></button>
+              <button class="diff-btn" data-diff="medium" aria-pressed="false"><svg class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg><svg class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg> 中等 Medium<small id="diffNoteMedium">1 – 9 的乘法 · Tables 1–9</small></button>
+              <button class="diff-btn" data-diff="hard" aria-pressed="false"><svg class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg><svg class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg><svg class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg> 挑战 Challenge<small id="diffNoteHard">1 – 9 + 计时 · Tables 1–9, timed!</small></button>
+            </div>
+            <div style="text-align:center;margin-top:20px">
+              <button class="big-btn" id="startQuiz">开始测验 · Start Quiz</button>
+            </div>
+          </div>
+
+          <!-- playing -->
+          <div class="quiz-card hidden" id="quizPlay">
+            <div class="mul-quiz-meta">
+              <span id="qCount">第 1 / 10 题 · Q 1 of 10</span>
+              <span>
+                <span class="score-chip">得分 Score: <span id="qScore">0</span></span>
+                <span class="streak-chip" id="qStreakChip"><svg class="lucide lucide-flame" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /> </svg> 连对 Streak: <span id="qStreak">0</span></span>
+              </span>
+            </div>
+            <div class="progress"><i id="qProgress"></i></div>
+            <div class="timer-track" id="timerTrack"><i id="timerBar"></i></div>
+            <div class="q-zone">
+              <div class="q-eq" id="qEq">3 × 4 = <span class="qm">?</span></div>
+              <div class="q-read" id="qRead"></div>
+            </div>
+            <div class="mul-opts" id="qOpts"></div>
+            <div class="feedback" id="qFeedback" aria-live="polite"></div>
+            <div class="mul-quiz-actions">
+              <button class="big-btn hidden" id="nextBtn">下一题 · Next</button>
+            </div>
+          </div>
+
+          <!-- result -->
+          <div class="quiz-card hidden" id="quizResult">
+            <div class="mul-stars" id="resultStars"></div>
+            <div class="result-score" id="resultScore"></div>
+            <p id="multiply-points" role="status"></p>
+            <p class="result-msg" id="resultMsg"></p>
+            <div class="wrong-list hidden" id="wrongList">
+              <h3 id="wrongListTitle">再练一练这些题 · Practise these again</h3>
+              <ul id="wrongUl"></ul>
+            </div>
+            <div style="text-align:center;margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+              <button class="big-btn" id="againBtn">再来一次 · Play Again</button>
+              <button class="big-btn secondary" id="backTableBtn">回乘法表 · Back to Table</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 3D TOWERS ============ -->
+        <section class="mul-panel" id="panel-towers" role="tabpanel">
+          <div class="sec-head">
+            <h2>3D 筹码塔 <span class="en">Chip Towers</span></h2>
+            <p>乘法表变成了一片筹码塔！每一格都有一摞筹码，筹码的个数就是那一格的答案。越往右下角走，塔就长得越高——拖动画面转一转，从侧面看看数字是怎么长大的！<br>The times table turned into a city of chip towers! Every square holds a stack of chips, and the number of chips is the answer. Towers grow taller towards the bottom-right corner — drag to spin the view and watch the numbers grow!</p>
+          </div>
+          <div class="tower-layout">
+            <div class="tower-card">
+              <div id="towerWrap">
+                <div class="tower-fallback hidden" id="towerFallback">3D 画面没能加载出来，请检查网络后刷新页面试试。<br>The 3D view couldn't load — please check your connection and refresh.</div>
+              </div>
+              <div class="tower-tools">
+                <button class="tool-btn" id="rotToggle" aria-pressed="true"><svg class="lucide lucide-rotate-cw" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> </svg> 自动旋转 · Auto-rotate</button>
+                <button class="tool-btn" id="viewReset"><svg class="lucide lucide-crosshair" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <line x1="22" x2="18" y1="12" y2="12" /> <line x1="6" x2="2" y1="12" y2="12" /> <line x1="12" x2="12" y1="6" y2="2" /> <line x1="12" x2="12" y1="22" y2="18" /> </svg> 重置视角 · Reset View</button>
+                <span class="tool-hint">拖动旋转 · Drag to spin ｜ 滚轮或双指缩放 · Scroll or pinch to zoom ｜ 点一摞筹码看看 · Tap a stack</span>
+              </div>
+              <div class="tower-legend">
+                <span>小 Small · 1</span>
+                <div class="legend-bar" aria-hidden="true"></div>
+                <span>大 Big · <span id="legendMax">81</span></span>
+                <span class="legend-total" id="towerTotal"></span>
+              </div>
+            </div>
+            <aside class="detail" id="towerReadout" aria-live="polite">
+              <p style="text-align:center;font-weight:800;color:var(--ink-2);margin:8px 0">点一摞筹码，这里会显示它的算式和口诀。<br>Tap a stack of chips to see its sum and chant here.</p>
+            </aside>
+          </div>
+        </section>
+
       </section>
 
       <!-- ======= LOGIC ======= -->
@@ -349,5 +691,6 @@
     <script src="/assets/portal/hanzi.js"></script>
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
+    <script src="/assets/portal/multiplication.js"></script>
   </body>
 </html>

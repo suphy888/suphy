@@ -36,15 +36,14 @@ var ICONS = {
   buddies: LUCIDE.users
 };
 
-var projectPages = new Set(["addition", "logic", "piano", "hanzi", "pokemon"]);
-var projectLinks = new Map([["multiplication", "/math/multiplication/"]]);
+var projectPages = new Set(["addition", "multiplication", "logic", "piano", "hanzi", "pokemon"]);
 var projectColors = new Map([["math", "teal"], ["music", "amber"], ["mandarin", "rose"],
   ["buddies", "poke"], ["cube", "coral"], ["origami", "leaf"]]);
 var projectsById = new Map();
 var projectSnapshot = "";
 var currentProject = null;
 var currentView = "home";
-var views = { home: "view-home", category: "view-category", addition: "view-addition", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pokemon: "view-pokemon" };
+var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pokemon: "view-pokemon" };
 
 function projectElement(tag, className, text) {
   var element = document.createElement(tag);
@@ -95,7 +94,9 @@ function show(viewName) {
   updateProjectNavigation();
   if (typeof stopDemo === "function") stopDemo(false);
   if (typeof stopHanzi === "function") stopHanzi();
+  if (typeof stopMultiplication === "function") stopMultiplication();
   if (viewName === "addition" && !quiz.round && !quiz.loading) startQuiz();
+  if (viewName === "multiplication" && typeof initMultiplication === "function") initMultiplication();
   if (viewName === "logic" && typeof initLogic === "function") initLogic();
   if (viewName === "hanzi" && typeof initHanzi === "function") initHanzi();
   if (viewName === "pokemon" && typeof initPokemon === "function") initPokemon();
@@ -114,13 +115,8 @@ function projectDescription(project) {
 }
 
 function projectControl(project, className, openActivity) {
-  var link = openActivity && projectLinks.get(project.id);
-  var control = projectElement(link ? "a" : "button", className);
-  if (link) {
-    control.href = link;
-    control.target = "_blank";
-    control.rel = "noopener";
-  } else if (openActivity && projectPages.has(project.id)) {
+  var control = projectElement("button", className);
+  if (openActivity && projectPages.has(project.id)) {
     control.dataset.page = project.id;
   } else {
     control.dataset.go = "project:" + project.id;
@@ -129,7 +125,7 @@ function projectControl(project, className, openActivity) {
 }
 
 function projectCard(project, color) {
-  var activity = !project.children.length && (projectPages.has(project.id) || projectLinks.has(project.id));
+  var activity = !project.children.length && projectPages.has(project.id);
   var card = projectControl(project, "card", activity);
   var icon = projectElement("span", "ic " + color);
   icon.innerHTML = projectIcon(project);
@@ -155,7 +151,7 @@ function renderProject(project) {
   description.hidden = !project.description && !project.description_en;
   var body = document.getElementById("cat-body");
   body.replaceChildren();
-  if (projectPages.has(project.id) || projectLinks.has(project.id)) {
+  if (projectPages.has(project.id)) {
     var start = projectControl(project, "btn project-start", true);
     start.textContent = "开始学习 Start ›";
     body.append(start);
@@ -253,4 +249,13 @@ window.addEventListener("suphy:session", loadPortalProjects);
 window.addEventListener("pageshow", function (event) { if (event.persisted) loadPortalProjects(); });
 
 // Section scripts load after this one; open the home view once they have all run.
-document.addEventListener("DOMContentLoaded", function () { show("home"); });
+// A page id in the address (e.g. /#multiplication, where the old standalone page now points) opens that page.
+document.addEventListener("DOMContentLoaded", function () {
+  var page = decodeURIComponent(location.hash.slice(1));
+  if (projectPages.has(page)) {
+    history.replaceState(null, "", location.pathname + location.search);
+    show(page);
+  } else {
+    show("home");
+  }
+});

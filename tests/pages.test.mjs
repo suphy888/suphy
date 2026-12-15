@@ -16,7 +16,7 @@ test("Pages load scripts only from this site, with no inline code", () => {
     }
     assert.doesNotMatch(html, /\son[a-z]+\s*=\s*["']/i, path + " has an inline event handler");
   }
-  for (const file of ["assets/portal/hanzi.js", "math/multiplication/assets/app.js"]) {
+  for (const file of ["assets/portal/hanzi.js", "assets/portal/multiplication.js"]) {
     assert.doesNotMatch(read(file), /script\.src\s*=\s*["']https?:/, file + " injects a remote script");
   }
 });
@@ -24,7 +24,7 @@ test("Pages load scripts only from this site, with no inline code", () => {
 test("Every function route is covered by _routes.json and pages use same-origin media", () => {
   const { include } = JSON.parse(read("_routes.json"));
   assert.ok(include.includes("/api/*") && include.includes("/media/*"));
-  for (const path of [...pages, "assets/hanzi-library.js", "assets/portal/pokemon.js", "math/multiplication/assets/app.js"]) {
+  for (const path of [...pages, "assets/hanzi-library.js", "assets/portal/pokemon.js", "assets/portal/multiplication.js"]) {
     assert.doesNotMatch(read(path).replace(/Content-Security-Policy[^>]*>/g, ""), /r2\.dev/, path);
   }
 });
