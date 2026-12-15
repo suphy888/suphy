@@ -83,12 +83,15 @@ var pyBuilt = false;
 var pySelected = null;
 var pyPlayer = new Audio();
 
-/* Element recordings (female-shaonv, same voice as the hanzi cards) live in
-   the shared R2 bucket and are served same-domain under /media/. Initials
-   were recorded from their 呼读 characters (b = 玻 bo), medials and finals
-   from tone-marked pinyin text (ang = āng), tones and whole syllables from
-   their characters. Tapping a cell plays the element's own standard sound;
-   the example character is only the spelled-out result. */
+/* Element recordings live in the shared R2 bucket, served same-domain under
+   /media/. They are human syllable recordings from Audio-CMN (Chen Wang,
+   CC BY-SA 4.0; attribution on the pinyin page), mapped element -> syllable:
+   initials by their 呼读 syllable (b = bo1), medials/finals by the syllable
+   that carries the sound (ang = ang1, ü = yu1, ong = weng1), tones ma1-ma4
+   and whole syllables as spelled; neutral ma is cedict-tts (CC0). Tapping a
+   cell plays the element's own standard sound; the example character is
+   only the spelled-out result. The earlier MiniMax TTS takes were replaced
+   2026-12-15 for being largely non-standard. */
 function pyAudioName(section, item) {
   var sym = item[0].replace(/ü/g, "v");
   if (section.id === "tones") return "py-tone-" + (["mā", "má", "mǎ", "mà", "ma"].indexOf(item[0]) + 1) + ".mp3";
