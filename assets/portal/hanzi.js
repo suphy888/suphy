@@ -420,6 +420,36 @@ function hzLoadWriterLibrary() {
 }
 
 var hzPending = {};
+var hzGlyphCache = {};
+
+/* Draws `char` into `el` with Hanzi Writer's own glyph (the same Kai strokes
+   as the big cards), in the element's text colour. Until the strokes arrive,
+   or if they cannot load, the element keeps the character as text. Used by
+   the evolution tree. */
+function hzDrawGlyph(el, char, size) {
+  el.textContent = char;
+  el.classList.add("hz-glyph-wait");
+  if (!hzGlyphCache[char]) {
+    hzGlyphCache[char] = hzLoadWriterLibrary().then(function (ready) {
+      if (!ready) throw new Error("Hanzi Writer unavailable");
+      return HanziWriter.loadCharacterData(char);
+    });
+    hzGlyphCache[char].catch(function () { delete hzGlyphCache[char]; });
+  }
+  hzGlyphCache[char].then(function (data) {
+    if (!el.isConnected || el.textContent !== char) return;
+    el.classList.remove("hz-glyph-wait");
+    var color = getComputedStyle(el).color;
+    el.textContent = "";
+    el.setAttribute("aria-hidden", "true");
+    HanziWriter.create(el, char, {
+      width: size, height: size, padding: 0, showOutline: false,
+      strokeColor: color, renderer: "svg",
+      charDataLoader: function (character, complete) { complete(data); }
+    });
+    el.classList.add("hz-glyph-svg");
+  }, function () { el.classList.remove("hz-glyph-wait"); });
+}
 
 /* The card's character is always Hanzi Writer's own glyph (its stroke data),
    never a font. `action` (optional) runs once the writer is ready. */

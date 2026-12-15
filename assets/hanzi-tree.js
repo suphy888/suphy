@@ -208,6 +208,12 @@
       scrollNote.classList.toggle("is-visible", scrollArea.scrollWidth > scrollArea.clientWidth);
     }
 
+    /* Pinyin coloured by initial, medial and final, as on the big cards. */
+    function setPinyin(target, py) {
+      if (window.hzPinyinHtml) target.innerHTML = window.hzPinyinHtml(py);
+      else target.textContent = py;
+    }
+
     function displayed(ch) {
       return (traditional && library.get(ch).trad) || ch;
     }
@@ -215,8 +221,12 @@
     function describe(ch, ancestors) {
       var info = library.get(ch);
       var strokeCount = displayed(ch) === ch ? info.st : info.tradSt;
+      var word = element("strong", "hz-tree-word", displayed(ch) + " ");
+      var wordPinyin = element("span", "hz-tree-word-py");
+      setPinyin(wordPinyin, info.py);
+      word.appendChild(wordPinyin);
       details.replaceChildren(
-        element("strong", "hz-tree-word", displayed(ch) + " " + info.py),
+        word,
         element("span", "hz-tree-meta", info.en + " · " + strokeCount + " 画 · " + strokeCount + (strokeCount === 1 ? " stroke" : " strokes")),
         element("span", "hz-tree-route", ancestors.map(displayed).join(" → "))
       );
@@ -371,7 +381,11 @@
         control.setAttribute("aria-label", big + " " + info.py + " · " + info.en + " · 第 " + (node.depth + 1) + " 层 · 听发音 Listen");
         var meaning = element("span", "hz-node-en", info.en);
         meaning.lang = "en";
-        control.append(element("span", "hz-node-py", info.py), element("span", "hz-node-ch", big), meaning);
+        var pinyin = element("span", "hz-node-py");
+        setPinyin(pinyin, info.py);
+        var glyph = element("span", "hz-node-ch", big);
+        control.append(pinyin, glyph, meaning);
+        if (window.hzDrawGlyph) window.hzDrawGlyph(glyph, big, 38);
         if (info.trad) {
           control.appendChild(element("span", "hz-node-trad", big === ch ? info.trad : ch));
         }
