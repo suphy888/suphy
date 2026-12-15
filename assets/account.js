@@ -53,6 +53,9 @@
   async function refresh() {
     const data = await api(null, profile);
     window.siteTheme?.set(data.rules);
+    // Pages such as the character tree show editing only to global administrators.
+    if (window.learning) window.learning.user = data.user || null;
+    window.dispatchEvent(new CustomEvent("suphy:user", { detail: data.user || null }));
     actingBanner(data.user);
     if (link) {
       const label = data.user ? (data.user.acting ? "代入 " : "") + data.user.name + " · " + data.user.balance + " 分" : "登录 / 注册";

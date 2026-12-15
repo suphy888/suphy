@@ -6,8 +6,7 @@
   var TOGGLE_SIZE = 26;
   var EDGE_PADDING = 20;
   var SVG_NS = "http://www.w3.org/2000/svg";
-  var ADDITION_KEY = "suphy.hanzi-tree.v1.parent.";
-  var EDIT_KEY = "suphy.hanzi-tree.v2.edit.";
+  var ADMIN = "admin";
 
   function element(tag, className, label) {
     var el = document.createElement(tag);
@@ -55,10 +54,9 @@
     var childrenByChar;
     var parentByChar;
     var levels;
-    var savedParents = new Map();
-    var savedEdits = new Map();
-    var temporaryEdits = new Map();
-    var latestEditTime = 0;
+    var canEdit = false;
+    var saving = false;
+    var adminNote = section.querySelector("[data-tree-admin-note]");
     var cards = new Map();
     var paths = new Map();
     var selected = ROOT;
@@ -71,42 +69,14 @@
     graph.style.setProperty("--hz-card-height", CARD_HEIGHT + "px");
     graph.style.setProperty("--hz-toggle-size", TOGGLE_SIZE + "px");
 
+    /* The tree is the shared one from the database (catalog.tree). Global
+       administrators change it through /api/hanzi; nothing is kept per browser. */
     function refreshTree() {
-      try {
-        var storage = window.localStorage;
-        var parents = new Map();
-        catalog.allEntries.forEach(function (info, ch) {
-          var parent = storage.getItem(ADDITION_KEY + ch);
-          if (parent) parents.set(ch, parent);
-        });
-        var edits = new Map();
-        for (var i = 0; i < storage.length; i++) {
-          var key = storage.key(i);
-          if (!key || !key.startsWith(EDIT_KEY)) continue;
-          try {
-            edits.set(key, JSON.parse(storage.getItem(key)));
-          } catch (error) { /* Skip an unreadable edit. */ }
-        }
-        savedParents = parents;
-        savedEdits = edits;
-      } catch (error) { /* Keep the last readable snapshot if storage is unavailable. */ }
-
-      var additions = new Map();
-      savedParents.forEach(function (parent, ch) {
-        if (!additions.has(parent)) additions.set(parent, []);
-        additions.get(parent).push(ch);
-      });
       charactersInTree = new Set([ROOT, ...Object.values(baseChildren).flat()]);
       childrenByChar = new Map();
       parentByChar = new Map();
-      // Visit parents first so additions can themselves become parents.
       function attachChildren(parent) {
         var kids = (baseChildren[parent] || []).slice();
-        (additions.get(parent) || []).forEach(function (ch) {
-          if (charactersInTree.has(ch)) return;
-          charactersInTree.add(ch);
-          kids.push(ch);
-        });
         if (kids.length) childrenByChar.set(parent, kids);
         kids.forEach(function (ch) {
           parentByChar.set(ch, parent);
@@ -114,12 +84,6 @@
         });
       }
       attachChildren(ROOT);
-      var history = new Map([...savedEdits, ...temporaryEdits]);
-      Array.from(history.keys()).sort().forEach(function (key) {
-        var time = Number(key.slice(EDIT_KEY.length).split(".")[0]);
-        if (Number.isSafeInteger(time)) latestEditTime = Math.max(latestEditTime, time);
-        applyEdit(history.get(key));
-      });
       // Archiving a library entry only affects the displayed tree. Restoring it restores its position.
       charactersInTree.forEach(function (ch) {
         if (!library.has(ch)) applyEdit({ type: "remove", ch: ch });
@@ -153,17 +117,50 @@
       }
     }
 
-    function recordEdit(edit) {
-      // Store each operation independently so adds and removals in other tabs are retained.
-      latestEditTime = Math.max(Date.now(), latestEditTime + 1);
-      var key = EDIT_KEY + String(latestEditTime).padStart(16, "0") + "." + Math.random().toString(36).slice(2);
-      try {
-        window.localStorage.setItem(key, JSON.stringify(edit));
-        savedEdits.set(key, edit);
-        return true;
-      } catch (error) {
-        temporaryEdits.set(key, edit);
-        return false;
+    async function treeApi(method, body) {
+      var response = await fetch("/api/hanzi", {
+        method: method, cache: "no-store", credentials: "same-origin",
+        headers: body ? { "X-Suphy": "1", "Content-Type": "application/json" } : { "X-Suphy": "1" },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      var data = await response.json().catch(function () { return null; });
+      if (!response.ok) {
+        var error = new Error((data && data.message) || "保存失败，请稍后重试。");
+        error.status = response.status;
+        throw error;
+      }
+      return data;
+    }
+
+    /* Saves one tree change to the database at once, then shows the stored tree.
+       A stale revision (someone else saved first) is retried once. */
+    async function publish(operation) {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        var current = await treeApi("GET");
+        try {
+          await treeApi("PATCH", { revision: current.revision, operations: [operation] });
+        } catch (error) {
+          if (error.status === 409 && attempt === 0) continue;
+          throw error;
+        }
+        var stored = await treeApi("GET");
+        catalog.tree = stored.dataset.tree;
+        baseChildren = catalog.tree.children;
+        return;
+      }
+    }
+
+    function failureText(error) {
+      if (error.status === 401 || error.status === 403) return "没有保存：需要用全局管理账号的管理密码登录。 · Not saved: sign in as a global administrator.";
+      return "没有保存：" + error.message + " · Not saved.";
+    }
+
+    function setEditor(user) {
+      canEdit = Boolean(user && !user.acting && Array.isArray(user.permissions) && user.permissions.indexOf(ADMIN) >= 0);
+      if (adminNote) adminNote.hidden = !canEdit;
+      if (!canEdit) {
+        closeContextMenu();
+        if (picker.open) picker.close();
       }
     }
 
@@ -465,16 +462,17 @@
         explanation += " Its children will move up one level.";
       }
       if (!window.confirm(prompt + "\n" + explanation)) return;
-      refreshTree();
-      if (!parentByChar.has(ch)) { render(); return; }
-      var saved = recordEdit({ type: "remove", ch: ch });
-      refreshTree();
-      render();
-      feedback.textContent = saved
-        ? "已从树中删除「" + name + "」。 · Removed from this tree."
-        : "已暂时删除「" + name + "」，刷新后会恢复。 · Removed for this visit.";
-      var next = graph.querySelector('[data-character="' + CSS.escape(selected) + '"]');
-      if (next) next.focus();
+      saving = true;
+      feedback.textContent = "正在保存… · Saving…";
+      publish({ type: "tree.removeNode", character: ch }).then(function () {
+        refreshTree();
+        render();
+        feedback.textContent = "已从树中删除「" + name + "」，已保存到全站。 · Removed and saved for everyone.";
+        var next = graph.querySelector('[data-character="' + CSS.escape(selected) + '"]');
+        if (next) next.focus();
+      }, function (error) {
+        feedback.textContent = failureText(error);
+      }).finally(function () { saving = false; });
     }
 
     function closeContextMenu() {
@@ -488,6 +486,7 @@
       var touchOrigin;
       var suppressClickUntil = 0;
       function showContextMenu(event, x, y) {
+        if (!canEdit || saving) return;
         var path = getPath();
         var canRemove = path[0] !== ROOT;
         var canAdd = availableCharacters().length > 0;
@@ -577,45 +576,44 @@
       event.preventDefault();
       var ch = choices.value;
       var parent = pickerPath[0];
-      refreshTree();
+      var path = pickerPath;
+      if (!canEdit || saving || !ch) return;
       if (!charactersInTree.has(parent) || !library.has(ch) || charactersInTree.has(ch)) {
         picker.close();
         render();
         feedback.textContent = "树图已更新，请重新选择。 · The tree has changed. Please choose again.";
         return;
       }
-      var saved = recordEdit({ type: "add", ch: ch, parent: parent });
-      refreshTree();
-      if (!charactersInTree.has(ch)) {
+      saving = true;
+      confirmAdd.disabled = true;
+      feedback.textContent = "正在保存… · Saving…";
+      publish({ type: "tree.setParent", character: ch, parent: parent }).then(function () {
         picker.close();
+        refreshTree();
+        collapsed.delete(parent);
+        selectionPath = [ch].concat(path);
         render();
-        feedback.textContent = "父节点已移除，请选择其他节点。 · The parent was removed. Choose another node.";
-        return;
-      }
-      collapsed.delete(parent);
-      selectionPath = [ch].concat(pickerPath);
-      picker.close();
-      render();
-      feedback.textContent = saved
-        ? "已添加 " + ch + "，并保存到此浏览器。 · Added and saved in this browser."
-        : "已添加 " + ch + "，浏览器存储不可用，刷新后会丢失。 · Added for this visit. Browser storage is unavailable.";
-      var newControl = graph.querySelector('[data-character="' + CSS.escape(ch) + '"]');
-      if (newControl) {
-        newControl.focus({ preventScroll: true });
-        newControl.scrollIntoView({ block: "nearest", inline: "nearest" });
-      }
-    });
-    window.addEventListener("storage", function (event) {
-      if (event.key !== null && !event.key.startsWith(ADDITION_KEY) && !event.key.startsWith(EDIT_KEY)) return;
-      refreshTree();
-      render();
-      if (picker.open) fillPicker();
+        feedback.textContent = "已添加 " + ch + "，已保存到全站。 · Added and saved for everyone.";
+        var newControl = graph.querySelector('[data-character="' + CSS.escape(ch) + '"]');
+        if (newControl) {
+          newControl.focus({ preventScroll: true });
+          newControl.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      }, function (error) {
+        picker.close();
+        feedback.textContent = failureText(error);
+      }).finally(function () {
+        saving = false;
+        confirmAdd.disabled = false;
+      });
     });
     window.addEventListener("hanzi-library-change", function () {
       refreshTree();
       render();
       if (picker.open) fillPicker();
     });
+    window.addEventListener("suphy:user", function (event) { setEditor(event.detail); });
+    setEditor(window.learning && window.learning.user);
     refreshTree();
     render();
     if (window.ResizeObserver) new ResizeObserver(updateScrollNote).observe(scrollArea);

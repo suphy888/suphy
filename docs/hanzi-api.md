@@ -1,6 +1,6 @@
 # 汉字共享资料维护 API
 
-Cloudflare Pages Functions 提供 `/api/hanzi`。共享字库保存在 D1 的 `hanzi_catalog` 表中，维护请求写入后立即生效，字库、字卡和默认演化树通过公开的 `/api/hanzi-data` 读取，不需要重新部署。每次写入都把被替换的版本连同操作人存入 `hanzi_catalog_history`（保留最近 200 版），可用于核对和回滚。浏览器里的个人编辑继续保存在本机。
+Cloudflare Pages Functions 提供 `/api/hanzi`。共享字库保存在 D1 的 `hanzi_catalog` 表中，维护请求写入后立即生效，字库、字卡和默认演化树通过公开的 `/api/hanzi-data` 读取，不需要重新部署。每次写入都把被替换的版本连同操作人存入 `hanzi_catalog_history`（保留最近 200 版），可用于核对和回滚。门户演化树上的添加和移除（仅全局管理可见）也通过本接口立即写入；字库管理页的本地草稿仍保存在本机。
 
 本资源使用 [Suphy 站点 API 的通用配置](maintenance-api.md)。Agent 请求携带 `Authorization: Bearer <账号令牌>`。令牌需要带「全局管理」权限，所属账号也必须拥有这项权限，见[账号令牌](maintenance-api.md#账号令牌)。
 
