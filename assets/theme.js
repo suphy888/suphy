@@ -7,11 +7,11 @@
   var groups = { theme: ["accent", "primary"], fonts: ["font_cjk", "font_latin", "font_card"] };
   var fields = groups.theme.concat(groups.fonts);
 
-  // Self-hosted fonts (assets/fonts/v1/<id>.css, sliced by unicode-range so a page only
+  // Self-hosted fonts (assets/fonts/v2/<id>.css, sliced by unicode-range so a page only
   // downloads the characters it shows). Keep the ids in step with lib/fonts.mjs.
   var families = {
     "noto-sans-sc": '"Noto Sans SC"', "noto-serif-sc": '"Noto Serif SC"', "sarasa-ui-sc": '"Sarasa UI SC"',
-    "lxgw-wenkai": '"LXGW WenKai"', "ma-shan-zheng": '"Ma Shan Zheng"',
+    "lxgw-wenkai": '"LXGW WenKai"', "lxgw-wenkai-tc": '"LXGW WenKai TC"', "ma-shan-zheng": '"Ma Shan Zheng"',
     "inter": '"Inter"', "ibm-plex-mono": '"IBM Plex Mono"', "dm-sans": '"DM Sans"',
     "source-serif-4": '"Source Serif 4"', "jetbrains-mono": '"JetBrains Mono"'
   };
@@ -24,10 +24,12 @@
   };
   var defaults = { font_cjk: "sarasa-ui-sc", font_latin: "ibm-plex-mono", font_card: "lxgw-wenkai" };
   var choices = {
-    font_cjk: ["system", "noto-sans-sc", "noto-serif-sc", "sarasa-ui-sc", "lxgw-wenkai", "ma-shan-zheng"],
+    font_cjk: ["system", "noto-sans-sc", "noto-serif-sc", "sarasa-ui-sc", "lxgw-wenkai", "lxgw-wenkai-tc", "ma-shan-zheng"],
     font_latin: ["system", "inter", "ibm-plex-mono", "dm-sans", "source-serif-4", "jetbrains-mono"],
-    font_card: ["inherit", "system", "noto-sans-sc", "noto-serif-sc", "sarasa-ui-sc", "lxgw-wenkai", "ma-shan-zheng"]
+    font_card: ["inherit", "system", "noto-sans-sc", "noto-serif-sc", "sarasa-ui-sc", "lxgw-wenkai", "lxgw-wenkai-tc", "ma-shan-zheng"]
   };
+  // LXGW WenKai lacks some traditional characters; LXGW WenKai TC fills them in.
+  var companions = { "lxgw-wenkai": "lxgw-wenkai-tc" };
   var loaded = {};
 
   function valid(name, value) {
@@ -46,9 +48,10 @@
   function loadFont(id) {
     if (!families[id] || loaded[id]) return;
     loaded[id] = true;
+    if (companions[id]) loadFont(companions[id]);
     var link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = "/assets/fonts/v1/" + id + ".css";
+    link.href = "/assets/fonts/v2/" + id + ".css";
     document.head.appendChild(link);
   }
 
@@ -66,7 +69,8 @@
     });
     groups.fonts.forEach(function (name) {
       var id = state[name] || defaults[name];
-      var value = id === "inherit" ? "var(--font-cjk)" : id === "system" ? system[name] : families[id];
+      var value = id === "inherit" ? "var(--font-cjk)" : id === "system" ? system[name]
+        : families[id] + (companions[id] ? ", " + families[companions[id]] : "");
       root.style.setProperty("--" + name.replace("_", "-"), value);
       loadFont(id);
     });
