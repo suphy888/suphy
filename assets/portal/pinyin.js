@@ -217,9 +217,10 @@ function pyQuizShow() {
   var entry = pyQuiz.list[pyQuiz.idx];
   var card = pyEl("div", "quiz-card");
   var meta = pyEl("div", "quiz-meta");
+  var scoreEl = pyEl("span", "", "答对 " + pyQuiz.score + " 题");
   meta.append(
     pyEl("span", "", (pyQuiz.phase === 1 ? "第 " : "复习 ") + (pyQuiz.idx + 1) + " / " + pyQuiz.list.length + " 题"),
-    pyEl("span", "", "答对 " + pyQuiz.score + " 题")
+    scoreEl
   );
   var ch = pyEl("div", "quiz-ch", entry.ch);
   var ask = pyEl("p", "quiz-ask", "这个字读什么？选出它的拼音。");
@@ -243,7 +244,7 @@ function pyQuizShow() {
         other.disabled = true;
         if (other.textContent === entry.py) other.classList.add("right");
       });
-      if (right && pyQuiz.phase === 1) pyQuiz.score++;
+      if (right && pyQuiz.phase === 1) { pyQuiz.score++; scoreEl.textContent = "答对 " + pyQuiz.score + " 题"; }
       if (!right) pyQuiz.wrongs.push(entry);
       feedback.textContent = right ? "答对了！" : "不对哦，「" + entry.ch + "」读 " + entry.py + "。";
       pySpeak(entry.ch);
