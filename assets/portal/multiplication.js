@@ -569,13 +569,27 @@
   var selA = 3, selB = 4;
   var cells = {}; // "a,b" -> element
 
+  /* Digits of n, right-aligned so the last one lands in column endCol of row. */
+  function vertDigits(n, endCol, row, cls){
+    var s = String(n), out = "";
+    for(var i = 0; i < s.length; i++){
+      out += '<span class="vd' + (cls ? " " + cls : "") + '" style="grid-area:' + row + "/" + (endCol - s.length + 1 + i) + '">' + s[i] + "</span>";
+    }
+    return out;
+  }
+
   function buildTable(){
     cells = {};
     var big = rowsArr.length > 9 || colsArr.length > 9;
-    /* 11-19 x 1-9 cells show just the two formulas of the trick plus
-       the answer: for (10+u) x b, u x b = p1, then b + carry = s2.
-       The digits that build the final answer are coral: the ones digit
-       of p1 (all of p1 when it is under 10) and every digit of s2. */
+    /* 11-19 x 1-9 cells show the trick as a column sum on a 6-column grid
+       (columns 4-6 are hundreds, tens, ones), e.g. 17 x 9:
+                   9        10 x 9: the 9 sits in the tens column
+         7 x 9 =   6 3      u x b = p1
+                 1 5        9 + 6 = s2, its ones digit in the tens column
+                 -----
+                 1 5 3      the answer
+       The digits that build the answer are coral: the ones digit of p1
+       (all of p1 when it is under 10), every digit of s2 and the answer. */
     var stepsMode = range.id === "bigrows";
     mtable.classList.toggle("big", big);
     mtable.classList.toggle("steps", stepsMode);
@@ -600,14 +614,15 @@
           var carry = Math.floor(p1 / 10);
           var ones = p1 % 10;
           var s2 = b + carry;
-          var p1Html = p1 >= 10
-            ? carry + '<span class="cd">' + ones + '</span>'
-            : '<span class="cd">' + p1 + '</span>';
-          inner = '<span class="steps">'
-            + '<span class="step">' + u + '×' + b + '=' + p1Html + '</span>'
-            + '<span class="step">' + b + '+' + carry + '=<span class="cd">' + s2 + '</span></span>'
-            + '</span>'
-            + '<span class="prod">=' + (a*b) + '</span>';
+          inner = '<span class="vert" aria-hidden="true">'
+            + vertDigits(b, 5, 1)
+            + vertDigits(u, 1, 2) + vertDigits("×", 2, 2) + vertDigits(b, 3, 2) + vertDigits("=", 4, 2)
+            + (p1 >= 10 ? vertDigits(carry, 5, 2) : "") + vertDigits(ones, 6, 2, "cd")
+            + vertDigits(s2, 5, 3, "cd")
+            + '<span class="rule"></span>'
+            + '<span class="prod">' + vertDigits(a * b, 6, 4) + '</span>'
+            + '<span class="vq">?</span>'
+            + '</span>';
           ariaExtra = '。' + u + ' 乘 ' + b + ' 等于 ' + p1 + '；' + b + ' 加 ' + carry + ' 等于 ' + s2;
         } else {
           inner = '<span class="prod">' + (a*b) + '</span>'

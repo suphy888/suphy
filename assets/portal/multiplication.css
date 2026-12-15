@@ -94,15 +94,19 @@
 #view-multiplication .table-layout.steps-layout{grid-template-columns:1fr}
 #view-multiplication .table-layout.steps-layout .detail{position:static}
 #view-multiplication .mtable.steps{gap:6px}
-#view-multiplication .mtable.steps .cell{aspect-ratio:auto;min-height:136px;padding:8px 3px;gap:2px;border-radius:12px}
+#view-multiplication .mtable.steps .cell{aspect-ratio:auto;min-height:104px;padding:8px 2px;gap:2px;border-radius:12px}
 #view-multiplication .mtable.steps .cell.head{aspect-ratio:auto;min-height:42px}
 #view-multiplication .mtable.steps .cell .prod{font-size:1.35rem;color:var(--coral)}
 #view-multiplication .mtable.steps .cell.selected .prod{color:inherit}
-#view-multiplication .cell .steps{display:flex;flex-direction:column;align-items:center;gap:1px}
-#view-multiplication .cell .step{font-family:var(--font-ui);font-weight:700;font-size:.88rem;line-height:1.25;display:flex;align-items:center;gap:4px;color:var(--ink)}
-#view-multiplication .cell .step .cd{color:var(--coral)}
-#view-multiplication .cell.selected .step{color:inherit}
-#view-multiplication .cell.selected .step .cd{color:inherit}
+/* 11-19 x 1-9: each cell is a column sum on a 6-column grid (see buildTable). */
+#view-multiplication .cell .vert{display:grid;grid-template-columns:repeat(6,.95em);grid-template-rows:repeat(4,1.3em);align-items:center;justify-items:center;font-family:var(--font-ui);font-weight:700;font-size:.88rem;line-height:1;color:var(--ink)}
+#view-multiplication .mtable.steps .cell .vert .prod{display:contents;font-size:inherit;color:var(--coral)}
+#view-multiplication .cell .vert .cd{color:var(--coral)}
+#view-multiplication .cell .vert .rule{grid-area:4/4/5/7;align-self:start;justify-self:stretch;border-top:2px solid currentColor}
+#view-multiplication .cell .vert .vq{display:none;grid-area:4/4/5/7;color:var(--ink-3)}
+#view-multiplication .mtable.steps .cell.hidden-answer::after{content:none}
+#view-multiplication .cell.hidden-answer:not(.revealed) .vert .vq{display:block}
+#view-multiplication .cell.selected .vert,#view-multiplication .cell.selected .vert .cd,#view-multiplication .mtable.steps .cell.selected .vert .prod{color:inherit}
 #view-multiplication .cell{border:0;border-radius:10px;aspect-ratio:1/1;min-height:0;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   font-family:var(--font-ui);font-weight:600;line-height:1.05;
