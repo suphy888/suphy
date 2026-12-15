@@ -62,7 +62,7 @@ function hzHear(ch, status) {
   }) : [];
   if (!voices.length) {
     var note = "此设备没有可用的中文语音 · Chinese speech is unavailable on this device.";
-    if (status && status.classList.contains("hz-card")) hzSay(status, note, "soft");
+    if (status && status.classList.contains("hz-card")) hzSay(status, note);
     else if (status) status.textContent = note;
     return;
   }
@@ -238,10 +238,9 @@ function hzOpenPop(card) {
 
 /* ---- Messages float over the card (never in its layout), and a finished
    trace is celebrated on a layer above the whole page. ---- */
-function hzSay(card, text, tone) {
+function hzSay(card, text) {
   var msg = card.querySelector(".hz-msg");
   msg.textContent = text || "";
-  msg.classList.toggle("soft", tone === "soft");
   msg.classList.toggle("show", Boolean(text));
 }
 
@@ -404,7 +403,7 @@ function hzFallback(card) {
   glyph.innerHTML = '<span class="hz-static">' + hzDisplayChar(ch) + "</span>";
   card.querySelector(".hz-play").disabled = true;
   card.querySelector(".hz-quiz").disabled = true;
-  hzSay(card, "暂时无法加载这个字的笔顺 · Stroke order is unavailable right now", "soft");
+  hzSay(card, "暂时无法加载这个字的笔顺 · Stroke order is unavailable right now");
 }
 
 function hzLoadWriterLibrary() {
@@ -499,25 +498,20 @@ function hzPlay(card, ch, w) {
   w.animateCharacter();
 }
 
+/* Tracing has no text hints: the faint outline and Hanzi Writer's own stroke
+   hints guide the learner, and a finished character is celebrated above the page. */
 function hzQuiz(card, ch, w) {
   hzQuizOn[ch] = true;
   card.classList.add("is-tracing");
-  hzSay(card, "照着淡淡的轮廓，一笔一笔写 · Follow the outline");
+  hzSay(card, "");
   w.hideCharacter();
   w.quiz({
     showHintAfterMisses: 1,
     highlightOnComplete: true,
-    onMistake: function () {
-      hzSay(card, "这一笔再试试 · Try that stroke again");
-    },
-    onCorrectStroke: function () {
-      hzSay(card, "对啦，继续下一笔！· Next stroke!");
-    },
     onComplete: function () {
       hzQuizOn[ch] = false;
       card.classList.remove("is-tracing");
       w.showCharacter();
-      hzSay(card, "");
       hzCelebrate(card);
     }
   });

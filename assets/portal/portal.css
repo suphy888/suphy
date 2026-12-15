@@ -562,15 +562,15 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   opacity: 0; transition: opacity .12s ease, transform .12s ease; z-index: 5;
 }
 .hz-pill-btn[data-tip]:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
-/* Messages float over the lower part of the card, out of its layout. */
+/* Notes (stroke data or speech unavailable) float over the lower part of the
+   card, out of its layout. */
 .hz-msg {
   position: absolute; left: .6rem; right: .6rem; bottom: 3.9rem; z-index: 3; margin: 0;
-  padding: .35rem .6rem; border-radius: 10px; background: var(--rose); color: #fff;
-  font-weight: 700; font-size: .85rem; line-height: 1.35; box-shadow: var(--shadow);
+  padding: .35rem .6rem; border-radius: 10px; background: var(--surface-2); color: var(--ink-soft);
+  border: 1px solid var(--line); font-weight: 600; font-size: .85rem; line-height: 1.35; box-shadow: var(--shadow);
   opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; pointer-events: none;
 }
 .hz-msg.show { opacity: 1; transform: none; }
-.hz-msg.soft { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); font-weight: 600; }
 /* Meaning picture above the character (AI-generated pictograms,
    white background, so the row keeps a white rounded panel in
    both light and dark mode). Tappable to hear the character. */
