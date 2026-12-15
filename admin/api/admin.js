@@ -166,14 +166,22 @@ window.addEventListener("pageshow", () => {
   resumeAdmin(++loginAttempt).catch(() => status("login-status", "账号服务暂时不可用，请稍后重试。", true));
 });
 
+// Lucide book-open and user-cog: 「代学」 and 「代管」 as small icon buttons.
+const ACT_ICONS = {
+  learn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>',
+  manage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m14.305 16.53.923-.382"/><path d="m15.228 13.852-.923-.383"/><path d="m16.852 12.228-.383-.923"/><path d="m16.852 17.772-.383.924"/><path d="m19.148 12.228.383-.923"/><path d="m19.53 18.696-.382-.924"/><path d="m20.772 13.852.924-.383"/><path d="m20.772 16.148.924.383"/><circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/></svg>'
+};
 function actButtons(member) {
-  const actions = node("div", "", "token-actions");
+  const actions = node("div", "", "token-actions act-buttons");
   if (member.id === session.user.id) {
     actions.append(node("span", "当前登录", "token-meta"));
     return actions;
   }
-  for (const [mode, label] of [["learn", "以 TA 身份学习"], ["manage", "代为管理"]]) {
-    const button = node("button", label, "secondary");
+  for (const [mode, tip, label, icon] of [["learn", "代学", "以 TA 身份学习", ACT_ICONS.learn], ["manage", "代管", "代为管理", ACT_ICONS.manage]]) {
+    const button = node("button", "", "secondary icon-button");
+    button.type = "button";
+    button.innerHTML = icon;
+    button.title = tip;
     button.setAttribute("aria-label", label + "：" + member.name);
     button.onclick = async () => {
       button.disabled = true;
@@ -196,11 +204,14 @@ function renderAccounts(data) {
   const list = byId("member-list");
   list.replaceChildren();
   for (const member of members.values()) {
-    const item = node("li", "", "list-heading");
-    const info = node("div");
+    const item = node("li", "", "list-heading member-row");
+    const info = node("div", "", "member-info");
     const permissions = member.permissions.map(permission => permissionNames[permission]).join("、") || "无权限";
-    info.append(node("strong", member.name), node("p", permissions + " · " + member.balance + " 分", "token-meta"),
-      node("p", "ID " + member.id, "token-meta account-id"));
+    const title = node("p", "", "member-title");
+    title.append(node("strong", member.name), node("span", permissions + " · " + member.balance + " 分", "token-meta"));
+    const id = node("p", "ID " + member.id, "token-meta account-id");
+    id.title = member.id;
+    info.append(title, id);
     item.append(info, actButtons(member));
     list.append(item);
   }
@@ -208,7 +219,7 @@ function renderAccounts(data) {
   pending.replaceChildren();
   if (!data.pending.length) pending.textContent = "暂无待发放的奖励。";
   for (const entry of data.pending) {
-    const item = node("li", "", "list-heading");
+    const item = node("li", "", "list-heading member-row");
     item.append(node("span", entry.day + " · " + entry.name + " · " + entry.label + " · " + entry.cost + " 分"), actButtons(members.get(entry.member)));
     pending.append(item);
   }

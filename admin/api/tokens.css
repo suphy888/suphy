@@ -192,6 +192,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .project-item[aria-current] { background: var(--accent-tint); border-color: var(--accent); }
 .project-item small { display: block; margin: 0; font-weight: 400; }
 .account-id { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+/* Accounts list: one compact row per account, 「代学」「代管」 as icon buttons on the right. */
+.token-list .member-row { flex-wrap: nowrap; padding-block: .4rem; line-height: 1.35; }
+.member-info { min-width: 0; flex: 1; }
+.member-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; }
+.member-row .token-meta { margin-block: 0; }
+.member-row .account-id { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-buttons { flex: none; gap: .3rem; }
+.icon-button { display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; }
+.icon-button svg { width: 1.05rem; height: 1.05rem; }
 #point-balance { margin-top: .75rem; }
 #point-balance[data-error="true"] { color: var(--danger); }
 #history-more { margin-top: .5rem; }
