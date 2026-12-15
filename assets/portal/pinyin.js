@@ -100,7 +100,7 @@ function pyAudioName(section, item) {
 
 function pyPlayElement(section, item) {
   if (window.speechSynthesis) window.speechSynthesis.cancel();
-  pyPlayer.src = "/media/" + pyAudioName(section, item);
+  pyPlayer.src = "/media/" + pyAudioName(section, item) + "?v=2";
   pyPlayer.currentTime = 0;
   var playback = pyPlayer.play();
   if (playback) playback.catch(function () { pySpeak(item[1]); });
