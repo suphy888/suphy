@@ -1,0 +1,106 @@
+/* Pinyin page (view-pinyin): cells, tabs and detail panel in the multiplication table's style.
+   Pinyin colours match the character cards: initial orange, medial yellow, final green. */
+#view-pinyin{
+  --py-i:#ea580c;--py-m:#ca8a04;--py-f:#16a34a;
+  --py-ring:#ffb703;--py-blank:transparent;
+  --shadow-sm:0 4px 14px rgba(23,51,46,.07);
+  --radius:20px;
+}
+@media (prefers-color-scheme: dark){
+  #view-pinyin{--py-i:#fb923c;--py-m:#facc15;--py-f:#4ade80;--py-ring:#ffc53d;--shadow-sm:0 4px 14px rgba(0,0,0,.3)}
+}
+#view-pinyin button{font-family:inherit;cursor:pointer}
+#view-pinyin .py-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 4px;font-weight:800;font-size:.95rem}
+#view-pinyin .py-legend .en{font-size:.82em;opacity:.8}
+#view-pinyin .py-legend>span::before{content:"";display:inline-block;width:.7em;height:.7em;border-radius:50%;background:currentColor;margin-right:.35em;vertical-align:.05em}
+
+/* Tabs */
+#view-pinyin .tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px}
+#view-pinyin .tabs-in{display:flex;gap:6px;background:var(--surface);border:1.5px solid var(--line);
+  border-radius:999px;padding:5px;box-shadow:var(--shadow-sm);overflow-x:auto}
+#view-pinyin .tab-btn{flex:1;border:0;background:transparent;color:var(--ink-soft);white-space:nowrap;
+  border-radius:999px;padding:10px 8px;font-size:1rem;font-weight:900;line-height:1.2}
+#view-pinyin .tab-btn small{display:block;font-size:.66rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.75}
+#view-pinyin .tab-btn[aria-selected="true"]{background:var(--teal);color:#fff}
+@media (prefers-color-scheme: dark){ #view-pinyin .tab-btn[aria-selected="true"]{color:#0b2422} }
+
+#view-pinyin .mul-panel{display:none}
+#view-pinyin .mul-panel.active{display:block;animation:py-pop .25s ease}
+@keyframes py-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ #view-pinyin .mul-panel.active{animation:none} }
+#view-pinyin .sec-head{margin:8px 0 10px}
+#view-pinyin .sec-head h2{font-size:1.45rem;margin:0;line-height:1.2}
+#view-pinyin .sec-head h2 .en{color:var(--teal);font-size:.72em;margin-left:6px}
+#view-pinyin .sec-head p{margin:6px 0 0;color:var(--ink-soft);font-weight:600;font-size:.95rem}
+
+/* Layout: cells on the left, detail on the right (stacked on narrow screens). */
+#view-pinyin .py-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
+@media (max-width:900px){ #view-pinyin .py-layout{grid-template-columns:1fr} }
+#view-pinyin .grid-card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);
+  padding:12px;box-shadow:var(--shadow-sm);overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* Cells */
+#view-pinyin .cell{border:0;border-radius:12px;min-height:76px;padding:6px 4px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;background:var(--surface-2);color:var(--ink);
+  font-family:var(--font-ui);position:relative;transition:transform .08s ease,box-shadow .08s ease,background .08s ease}
+#view-pinyin button.cell:hover{box-shadow:inset 0 0 0 2px var(--line)}
+#view-pinyin .cell .py-word{font-size:clamp(1.25rem,3.2vw,1.7rem);font-weight:800;line-height:1.1}
+#view-pinyin .cell .py-sub{font-size:.82rem;font-weight:700;color:var(--ink-soft)}
+#view-pinyin .py-han{font-family:var(--font-hanzi);font-weight:700}
+#view-pinyin .cell .py-sub .py-han{font-size:1.05rem;color:var(--ink)}
+#view-pinyin .cell.head{background:var(--teal-tint);color:var(--teal-deep);font-weight:900;font-size:1rem;cursor:default}
+#view-pinyin .cell.head small{display:block;font-size:.66rem;font-weight:800;opacity:.8}
+#view-pinyin .cell.head .py-word{font-size:1.3rem}
+#view-pinyin .cell.corner{background:var(--amber-tint);color:var(--ink)}
+#view-pinyin .cell.blank{background:var(--py-blank);box-shadow:inset 0 0 0 1.5px var(--line);opacity:.5}
+#view-pinyin .cell.whole{box-shadow:inset 0 0 0 2px var(--py-ring)}
+#view-pinyin .cell.dotless::after{content:"ü";position:absolute;top:4px;right:7px;font-size:.7rem;font-weight:800;color:var(--py-f)}
+#view-pinyin .cell.hl-row,#view-pinyin .cell.hl-col{background:var(--teal-tint)}
+#view-pinyin .cell.blank.hl-row,#view-pinyin .cell.blank.hl-col{opacity:.8}
+#view-pinyin .cell.head.head-hl{background:var(--teal);color:#fff}
+#view-pinyin .cell.head.head-hl .hz-py-i,#view-pinyin .cell.head.head-hl .hz-py-f{color:inherit}
+@media (prefers-color-scheme: dark){ #view-pinyin .cell.head.head-hl{color:#0b2422} }
+#view-pinyin .cell.selected{background:var(--surface);transform:scale(1.06);z-index:2;
+  box-shadow:0 0 0 3px var(--teal),0 6px 16px rgba(14,149,148,.35)}
+#view-pinyin .cell:focus-visible,#view-pinyin .tab-btn:focus-visible,#view-pinyin .speak-btn:focus-visible{outline:3px solid #3a86ff;outline-offset:2px}
+
+/* Groups (initials, finals): a head cell, then the items of that group. */
+#view-pinyin .py-groups{display:flex;flex-direction:column;gap:6px}
+#view-pinyin .py-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px}
+#view-pinyin .py-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+@media (max-width:560px){
+  #view-pinyin .py-row{grid-template-columns:1fr}
+  #view-pinyin .py-items{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+  #view-pinyin .py-row .cell.head{min-height:0;flex-direction:row;gap:8px;padding:6px 10px}
+}
+#view-pinyin .py-flat{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+#view-pinyin .py-cross{display:grid;grid-template-columns:72px repeat(var(--py-cols),minmax(72px,1fr));gap:5px;min-width:max-content}
+#view-pinyin .py-cross .cell{min-height:66px}
+#view-pinyin .py-contour{width:30px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* Detail */
+#view-pinyin .detail{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);
+  padding:20px;box-shadow:var(--shadow-sm);position:sticky;top:86px;text-align:center}
+@media (max-width:900px){ #view-pinyin .detail{position:static;order:-1} }
+#view-pinyin .py-kind{display:inline-block;background:var(--teal-tint);color:var(--teal-deep);border-radius:999px;
+  padding:4px 12px;font-weight:800;font-size:.82rem}
+#view-pinyin .py-big{font-family:var(--font-ui);font-size:3.6rem;font-weight:800;line-height:1.15;margin:10px 0 4px;min-height:1.15em}
+#view-pinyin .py-read,#view-pinyin .py-example{margin:6px 0;font-weight:700;font-size:1.05rem}
+#view-pinyin .py-read .py-han,#view-pinyin .py-example .py-han{font-size:1.35rem}
+#view-pinyin .py-lab{color:var(--ink-soft);font-size:.85rem}
+#view-pinyin .py-wordpy{color:var(--ink-soft);font-weight:800}
+#view-pinyin .py-example .en{color:var(--ink-soft);font-size:.82rem}
+#view-pinyin .speak-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#view-pinyin .speak-btn{border:0;border-radius:999px;padding:9px 16px;font-weight:900;font-size:.92rem;min-height:42px;color:#fff}
+#view-pinyin .speak-btn small{font-weight:700;opacity:.85;margin-left:2px}
+#view-pinyin .speak-btn.cn{background:var(--teal)}
+#view-pinyin .speak-btn.en{background:var(--py-f)}
+#view-pinyin .speak-btn[hidden]{display:none}
+@media (prefers-color-scheme: dark){ #view-pinyin .speak-btn{color:#0b2422} }
+#view-pinyin .audio-note{flex-basis:100%;font-size:.82rem;color:var(--ink-soft);font-weight:700}
+#view-pinyin .audio-note:empty{display:none}
+#view-pinyin .py-tip{margin:12px 0 0;font-weight:700;font-size:.92rem;color:var(--ink-soft)}
+#view-pinyin .py-tip:empty{display:none}
+#view-pinyin .py-rule{margin-top:14px;background:var(--amber-tint);border-radius:12px;padding:10px 12px;text-align:left}
+#view-pinyin .py-rule p{margin:0;font-weight:800;font-size:.92rem;line-height:1.45}
+#view-pinyin .py-rule p.en{margin-top:4px;font-weight:600;font-size:.82rem;color:var(--ink-soft)}

@@ -8,6 +8,7 @@
     <title>Super Sophie | Explore Beyond, Win Within</title>
     <link rel="stylesheet" href="/assets/portal/portal.css">
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
+    <link rel="stylesheet" href="/assets/portal/pinyin.css">
     <link rel="stylesheet" href="./assets/theme.css">
     <script src="./assets/theme.js?v=4"></script>
     <script defer src="./assets/account.js"></script>
@@ -577,6 +578,38 @@
           <p class="hint">也可以随便点一点琴键，听听每个音的声音。<span class="en"> Or just tap any key to hear what it sounds like.</span></p>
         </div>
       </section>
+      <!-- ======= PINYIN ======= -->
+      <section class="view" id="view-pinyin">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="project:mandarin">中文 Mandarin</button><span class="sep">›</span>
+          <span class="here">拼音 Pinyin</span>
+        </nav>
+        <div class="page-head">
+          <h1>拼音</h1>
+          <p class="sub en">Pinyin — tap it, hear it, say it</p>
+        </div>
+        <p class="py-legend"><span class="hz-py-i">声母 <span class="en">initial</span></span><span class="hz-py-m">介母 <span class="en">medial</span></span><span class="hz-py-f">韵母 <span class="en">final</span></span></p>
+        <nav class="tabs" aria-label="拼音内容 / Topics">
+          <div class="tabs-in" role="tablist" id="py-tabs"></div>
+        </nav>
+        <div class="py-layout">
+          <div id="py-panels"></div>
+          <aside class="detail" id="py-detail" aria-live="polite">
+            <div class="py-kind"></div>
+            <div class="py-big"></div>
+            <p class="py-read"></p>
+            <p class="py-example"></p>
+            <div class="speak-row">
+              <button type="button" class="speak-btn cn">听读音 <small>Listen</small></button>
+              <button type="button" class="speak-btn en">听例词 <small>Word</small></button>
+              <span class="audio-note" id="py-audio-note"></span>
+            </div>
+            <p class="py-tip"></p>
+            <div class="py-rule"><p id="py-panel-tip"></p><p class="en" id="py-panel-tip-en"></p></div>
+          </aside>
+        </div>
+      </section>
       <!-- ======= HANZI ======= -->
       <section class="view" id="view-hanzi">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
@@ -689,5 +722,6 @@
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
     <script src="/assets/portal/multiplication.js"></script>
+    <script src="/assets/portal/pinyin.js"></script>
   </body>
 </html>

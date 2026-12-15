@@ -68,6 +68,8 @@ test("Every SQL migration matches the runtime runner, and the runner reaches the
   const versions = env.db.prepare("SELECT version FROM schema_migrations ORDER BY version").all().map(row => row.version);
   assert.deepEqual(versions, migrations.map(({ version }) => version));
   assert.equal(versions.at(-1), LATEST);
+  // Migration 10 adds 拼音 under 中文.
+  assert.equal(env.db.prepare("SELECT parent_id FROM projects WHERE id='pinyin'").get()?.parent_id, "mandarin");
   // A fresh database is built entirely by the runner.
   const fresh = fixture(0);
   await ensureSchema(fresh.SUPHY_DB);
