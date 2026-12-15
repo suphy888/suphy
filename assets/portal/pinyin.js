@@ -12,7 +12,7 @@
 var PY_SECTIONS = [
   {
     id: "initials", kind: "initial", title: "声母", en: "Initials", count: "23 个",
-    note: "音节开头的音。点一点，听例字怎么读。",
+    note: "音节开头的音，读呼读音，比如 b 读 bo。点一点听它本身的发音。",
     noteEn: "The sound a syllable starts with. Tap to hear the example.",
     rows: [
       ["双唇音", "Lips", [["b", "爸", "bà"], ["p", "坡", "pō"], ["m", "妈", "mā"]]],
@@ -39,7 +39,7 @@ var PY_SECTIONS = [
   },
   {
     id: "finals", kind: "final", title: "韵母", en: "Finals", count: "24 个",
-    note: "音节里声母后面的部分。点一点，听例字怎么读。",
+    note: "音节里声母后面的部分。点一点听它本身的发音。",
     noteEn: "Everything after the initial. Tap to hear the example.",
     rows: [
       ["单韵母", "Single finals", [["a", "阿", "ā"], ["o", "哦", "ò"], ["e", "鹅", "é"], ["i", "衣", "yī"], ["u", "屋", "wū"], ["ü", "鱼", "yú"]]],
@@ -81,6 +81,27 @@ var PY_SPEAK_ICON = '<svg class="lucide lucide-volume-2" xmlns="http://www.w3.or
 
 var pyBuilt = false;
 var pySelected = null;
+var pyPlayer = new Audio();
+
+/* Element recordings (female-shaonv, same voice as the hanzi cards) live in
+   the shared R2 bucket and are served same-domain under /media/. Initials
+   were recorded from their 呼读 characters (b = 玻 bo), medials and finals
+   from tone-marked pinyin text (ang = āng), tones and whole syllables from
+   their characters. Tapping a cell plays the element's own standard sound;
+   the example character is only the spelled-out result. */
+function pyAudioName(section, item) {
+  var sym = item[0].replace(/ü/g, "v");
+  if (section.id === "tones") return "py-tone-" + (["mā", "má", "mǎ", "mà", "ma"].indexOf(item[0]) + 1) + ".mp3";
+  return "py-" + section.kind + "-" + sym + ".mp3";
+}
+
+function pyPlayElement(section, item) {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  pyPlayer.src = "/media/" + pyAudioName(section, item);
+  pyPlayer.currentTime = 0;
+  var playback = pyPlayer.play();
+  if (playback) playback.catch(function () { pySpeak(item[1]); });
+}
 
 function pySpeak(text) {
   var synthesis = window.speechSynthesis;
@@ -121,9 +142,13 @@ function pySelect(section, rowLabel, item, cell) {
   if (item[3]) detail.append(pyEl("p", "note", item[3]));
   var speak = pyEl("button", "speak-btn");
   speak.type = "button";
-  speak.innerHTML = PY_SPEAK_ICON + "听一听";
-  speak.addEventListener("click", function () { pySpeak(item[1]); });
-  detail.append(speak);
+  speak.innerHTML = PY_SPEAK_ICON + "听元素发音";
+  speak.addEventListener("click", function () { pyPlayElement(section, item); });
+  var speakEx = pyEl("button", "speak-btn ghost");
+  speakEx.type = "button";
+  speakEx.innerHTML = PY_SPEAK_ICON + "听例字「" + item[1] + "」";
+  speakEx.addEventListener("click", function () { pyPlayer.pause(); pySpeak(item[1]); });
+  detail.append(speak, speakEx);
 }
 
 function pyBuildCharts() {
@@ -148,7 +173,7 @@ function pyBuildCharts() {
         cell.setAttribute("aria-label", section.title + " " + item[0] + "，例字" + item[1] + " " + item[2]);
         cell.addEventListener("click", function () {
           pySelect(section, row[0], item, cell);
-          pySpeak(item[1]);
+          pyPlayElement(section, item);
         });
         grid.append(cell);
         if (!firstCell) { firstCell = cell; firstArgs = [section, row[0], item, cell]; }
