@@ -33,17 +33,18 @@ var ICONS = {
   pencil: LUCIDE.pencil,
   logic: LUCIDE.puzzle,
   pokeball: '<svg class="lucide lucide-circle-dot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <circle cx="12" cy="12" r="1" /> <circle cx="12" cy="12" r="10" /> </svg>',
+  pinyin: '<svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg>',
   buddies: LUCIDE.users
 };
 
-var projectPages = new Set(["addition", "multiplication", "logic", "piano", "hanzi", "pokemon"]);
+var projectPages = new Set(["addition", "multiplication", "logic", "piano", "hanzi", "pinyin", "pokemon"]);
 var projectColors = new Map([["math", "teal"], ["music", "amber"], ["mandarin", "rose"],
   ["buddies", "poke"], ["cube", "coral"], ["origami", "leaf"]]);
 var projectsById = new Map();
 var projectSnapshot = "";
 var currentProject = null;
 var currentView = "home";
-var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pokemon: "view-pokemon" };
+var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon" };
 
 function projectElement(tag, className, text) {
   var element = document.createElement(tag);
@@ -99,6 +100,7 @@ function show(viewName) {
   if (viewName === "multiplication" && typeof initMultiplication === "function") initMultiplication();
   if (viewName === "logic" && typeof initLogic === "function") initLogic();
   if (viewName === "hanzi" && typeof initHanzi === "function") initHanzi();
+  if (viewName === "pinyin" && typeof initPinyin === "function") initPinyin();
   if (viewName === "pokemon" && typeof initPokemon === "function") initPokemon();
   window.scrollTo(0, 0);
 }

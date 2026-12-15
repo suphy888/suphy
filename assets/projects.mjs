@@ -8,6 +8,7 @@ export const defaultProjects = [
   ["piano", "piano", "钢琴", "Piano", "最简单的练习曲，动态示范指法，带发音跟着弹。", "The easiest first songs, a moving hand shows the fingers, with sound.", "music"],
   ["mandarin", "mandarin", "中文", "Mandarin", "认识汉字，跟着笔画一笔一笔写。", "Meet Chinese characters — follow the strokes, one by one.", null],
   ["hanzi", "pencil", "汉字", "Characters", "按主题学常用汉字，听发音、看笔顺，还可以在汉字树里从字库添加新字。", "Learn common characters by topic, practise stroke order, and add characters to the tree.", "mandarin"],
+  ["pinyin", "pinyin", "拼音", "Pinyin", "声母、介母、韵母和音调，点一点听发音，再做个小测验。", "Initials, medials, finals and tones — tap to listen, then take the quiz.", "mandarin"],
   ["buddies", "buddies", "学习伙伴", "Learning Buddies", "和喜欢的伙伴一起学，学什么都更有劲。", "Learn together with your favourite buddies.", null],
   ["pokemon", "pokeball", "宝可梦", "Pokémon", "最初的伙伴图鉴：9 个地区、27 只最初的伙伴，还有电属性伙伴。", "The first partners field guide — 27 partners from 9 regions, plus Electric friends.", "buddies"],
   ["cube", "cube", "魔方", "Rubik's Cube", "", "", null],
@@ -18,6 +19,6 @@ export const defaultProjects = [
 
 export const projectIcons = {
   project: "通用", math: "计算器", times: "乘法表", plus: "加号", logic: "拼图",
-  music: "音符", piano: "钢琴", mandarin: "字母", pencil: "铅笔", buddies: "伙伴",
+  music: "音符", piano: "钢琴", mandarin: "字母", pencil: "铅笔", pinyin: "喇叭", buddies: "伙伴",
   pokeball: "圆点", cube: "立方体", origami: "折纸"
 };

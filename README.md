@@ -50,7 +50,7 @@
 
 ## 代码结构
 
-- `index.html`：门户页面骨架；栏目脚本在 `assets/portal/`（`core` 导航与项目树，`addition`、`piano`、`hanzi`、`pokemon`、`logic` 各一份），样式在 `assets/portal/portal.css`。
+- `index.html`：门户页面骨架；栏目脚本在 `assets/portal/`（`core` 导航与项目树，`addition`、`piano`、`hanzi`、`pinyin`、`pokemon`、`logic` 各一份），样式在 `assets/portal/portal.css`（乘法与拼音另有各自的样式文件）。
 - `assets/portal/multiplication.js`、`multiplication.css`、`multiplication/`：乘法页的脚本、样式（限定在 `#view-multiplication` 内）和手指法图片；`math/multiplication/index.html` 只保留跳转。
 - `assets/fonts/v2/`：自托管字体（每款一个 CSS 加分片 woff2），`scripts/build-fonts.py` 生成。
 - `assets/vendor/`：本地化的第三方库（d3-hierarchy、three 0.128.0、hanzi-writer 3.5.0）及许可证。全站 CSP 只允许本站脚本。

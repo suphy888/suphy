@@ -8,6 +8,7 @@
     <title>Super Sophie | Explore Beyond, Win Within</title>
     <link rel="stylesheet" href="/assets/portal/portal.css">
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
+    <link rel="stylesheet" href="/assets/portal/pinyin.css">
     <link rel="stylesheet" href="./assets/theme.css">
     <script src="./assets/theme.js?v=4"></script>
     <script defer src="./assets/account.js"></script>
@@ -634,6 +635,36 @@
         </section>
         <div id="hanzi-chains"></div>
       </section>
+      <!-- ======= PINYIN ======= -->
+      <section class="view" id="view-pinyin">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="project:mandarin">中文 Mandarin</button><span class="sep">›</span>
+          <span class="here">拼音 Pinyin</span>
+        </nav>
+        <div class="page-head">
+          <h1>拼音</h1>
+          <p class="sub en">Hanyu Pinyin — sounds of Chinese</p>
+        </div>
+        <p class="sec-note">一个音节由<span style="color:#ea580c;font-weight:900">声母</span>、<span style="color:#ca8a04;font-weight:900">介母</span>、<span style="color:#16a34a;font-weight:900">韵母</span>和音调拼起来，比如 shuāng：sh 是声母，u 是介母，ang 是韵母，第一声。点一点格子，听例字怎么读。<span class="en"> A syllable is built from an initial, a medial, a final and a tone — tap a cell to hear its example.</span></p>
+        <div class="tabs"><div class="tabs-in" role="tablist" aria-label="拼音栏目 Pinyin sections">
+          <button class="tab-btn" type="button" role="tab" data-tab="charts" aria-selected="true">拼音表<small>Charts</small></button>
+          <button class="tab-btn" type="button" role="tab" data-tab="quiz" aria-selected="false">小测验<small>Quiz</small></button>
+        </div></div>
+        <section class="py-panel active" id="py-panel-charts">
+          <div class="table-layout">
+            <div id="py-charts"></div>
+            <aside class="detail" id="py-detail" aria-live="polite"></aside>
+          </div>
+        </section>
+        <section class="py-panel" id="py-panel-quiz">
+          <div class="sec-head">
+            <h2>看汉字，选拼音<span class="en">Pick the pinyin</span></h2>
+            <p>每轮 10 个字，都是字库里学过的。答错的字会再复习，直到全对。<span class="en"> Ten characters a round, all from the character library. Missed ones come back until you get them right.</span></p>
+          </div>
+          <div id="py-quiz"></div>
+        </section>
+      </section>
       <!-- ======= POKEMON ======= -->
       <section class="view" id="view-pokemon">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
@@ -686,6 +717,7 @@
     <script src="/assets/portal/addition.js"></script>
     <script src="/assets/portal/piano.js"></script>
     <script src="/assets/portal/hanzi.js"></script>
+    <script src="/assets/portal/pinyin.js"></script>
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
     <script src="/assets/portal/multiplication.js"></script>
