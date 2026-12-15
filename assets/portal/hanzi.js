@@ -231,6 +231,7 @@ function hzOpenPop(card) {
   card.classList.add("is-showing");
   hzPop.querySelector(".hz-pop-body").innerHTML = hzDetailHtml(ch);
   hzPop.querySelector(".hz-pop-body").scrollTop = 0;
+  hzDrawGlyph(hzPop.querySelector(".hz-pop-ch"), hzDisplayChar(ch), 52);
   hzPop.hidden = false;
   hzPlacePop();
   if (hzPop.dataset.side === "below") hzPop.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -359,7 +360,7 @@ function buildHanziChains() {
       if (i > 0) html += '<span class="hz-arrow">' + s.add + "</span>";
       html += '<div class="hz-step" data-ch="' + s.ch + '" role="button" tabindex="0" aria-label="点一下，听 ' + s.ch + ' 的读音 Tap to hear ' + s.ch + '">' +
         '<div class="hz-step-ch">' + hzDisplayChar(s.ch) + "</div>" +
-        '<div class="hz-step-py">' + hzEscape(info.py) + "</div>" +
+        '<div class="hz-step-py">' + hzPinyinHtml(info.py) + "</div>" +
         '<div class="hz-step-en">' + hzEscape(info.en) + "</div>" +
         '<div class="hz-step-st">' + hzStrokeText(s.ch) + "</div>" +
       "</div>";
@@ -369,6 +370,7 @@ function buildHanziChains() {
   host.innerHTML = html;
   host.querySelectorAll(".hz-step").forEach(function (el) {
     var ch = el.getAttribute("data-ch");
+    hzDrawGlyph(el.querySelector(".hz-step-ch"), hzDisplayChar(ch), 44);
     el.addEventListener("click", function () { hzHear(ch); });
     el.addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hzHear(ch); }

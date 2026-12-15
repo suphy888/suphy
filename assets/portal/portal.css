@@ -521,8 +521,8 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--ink-soft);
 }
 @media (prefers-color-scheme: dark) { .hz-py { --py-i: #fb923c; --py-m: #facc15; --py-f: #4ade80; } }
-.hz-node-py, .hz-tree-word-py { --py-i: #ea580c; --py-m: #ca8a04; --py-f: #16a34a; }
-@media (prefers-color-scheme: dark) { .hz-node-py, .hz-tree-word-py { --py-i: #fb923c; --py-m: #facc15; --py-f: #4ade80; } }
+.hz-node-py, .hz-tree-word-py, .hz-step-py { --py-i: #ea580c; --py-m: #ca8a04; --py-f: #16a34a; }
+@media (prefers-color-scheme: dark) { .hz-node-py, .hz-tree-word-py, .hz-step-py { --py-i: #fb923c; --py-m: #facc15; --py-f: #4ade80; } }
 .hz-py-i { color: var(--py-i); }
 .hz-py-m { color: var(--py-m); }
 .hz-py-f { color: var(--py-f); }
@@ -612,7 +612,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 }
 .hz-pop-body > p { margin: .45rem 0 0; }
 .hz-pop-head { display: flex; align-items: center; gap: .8rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
-.hz-pop-ch { font-family: var(--font-hanzi); font-size: 3.2rem; font-weight: 900; line-height: 1; }
+.hz-pop-ch { flex: none; font-family: var(--font-hanzi); font-size: 3.2rem; font-weight: 900; line-height: 52px; min-width: 52px; min-height: 52px; }
 .hz-pop-meta { display: grid; gap: .1rem; }
 .hz-pop-meta .hz-py { font-size: 1.3rem; height: auto; }
 .hz-pop-en { font-weight: 700; }
@@ -673,8 +673,8 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   padding: .6rem .7rem; min-width: 86px; text-align: center; cursor: pointer;
 }
 .hz-step:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
-.hz-step-ch { font-size: 2.6rem; font-weight: 900; line-height: 1.1; }
-.hz-step-py { font-size: 1rem; font-weight: 800; color: var(--rose); }
+.hz-step-ch { font-size: 2.6rem; font-weight: 900; line-height: 44px; min-height: 44px; display: flex; justify-content: center; }
+.hz-step-py { font-size: 1rem; font-weight: 800; color: var(--ink-soft); }
 .hz-step-en { font-size: .85rem; font-weight: 700; color: var(--ink-soft); }
 .hz-step-st { font-size: .8rem; font-weight: 600; color: var(--ink-soft); }
 .hz-arrow { align-self: center; font-weight: 800; color: var(--rose); font-size: .95rem; white-space: nowrap; }
@@ -760,9 +760,9 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .hz-tree-action:focus-visible, .hz-tree-wrap:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .hz-tree-wrap:focus-visible { outline-offset: -2px; }
 .hz-node-ch { display: block; font-size: 30px; font-weight: 900; line-height: 38px; min-height: 38px; }
-.hz-node-ch.hz-glyph-wait { color: transparent; }
+.hz-glyph-wait { color: transparent; }
 .hz-node-ch.hz-glyph-svg { width: 38px; height: 38px; }
-.hz-node-ch svg { display: block; }
+.hz-node-ch svg, .hz-step-ch svg, .hz-pop-ch svg { display: block; }
 .hz-node-py { display: block; color: var(--ink-soft); font-size: .8rem; font-weight: 800; }
 .hz-node-en { color: var(--ink-soft); font-size: .6875rem; font-weight: 700; }
 .hz-node-trad { position: absolute; inset: 5px auto auto 7px; color: var(--ink-soft); font-size: .8rem; }
