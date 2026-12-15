@@ -427,8 +427,20 @@ for (const [id, action, message] of [["theme-settings", "theme", "已保存全�
   form.onsubmit = event => {
     event.preventDefault();
     if (!theme) return;
-    saveSettings(event.submitter, { action, ...theme.get(action) }, message);
+    const formStatus = form.querySelector('[role="status"]');
+    formStatus.textContent = "正在保存…";
+    saveSettings(event.submitter, { action, ...theme.get(action) }, message)
+      .then(saved => { formStatus.textContent = saved ? message : "未保存，请重试。"; });
   };
+}
+// Font choices save as soon as they change, so a choice that is only previewed is never
+// mistaken for a saved one.
+{
+  const form = byId("font-settings");
+  const save = () => form.requestSubmit(form.querySelector('[type="submit"]'));
+  form.addEventListener("change", save);
+  // theme.js restores the defaults in its own reset handler first.
+  form.addEventListener("reset", () => setTimeout(save));
 }
 
 async function publishCharacter(character, info, original) {
