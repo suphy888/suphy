@@ -38,10 +38,10 @@ test("Every font choice is self-hosted and offered by the page script", async ()
   for (const [key, ids] of Object.entries(FONT_CHOICES)) {
     assert.match(theme, new RegExp(key + ": " + JSON.stringify(ids).replaceAll("[", "\\[").replaceAll("]", "\\]").replaceAll(",", ", ")), key);
     for (const id of ids.filter(id => id !== "system" && id !== "inherit")) {
-      const css = read("assets/fonts/v1/" + id + ".css");
+      const css = read("assets/fonts/v2/" + id + ".css");
       const files = [...css.matchAll(/url\("([^"]+)"\)/g)].map(match => match[1]);
       assert.ok(files.length, id);
-      for (const file of files) assert.ok(existsSync(new URL("../assets/fonts/v1/" + file, import.meta.url)), file);
+      for (const file of files) assert.ok(existsSync(new URL("../assets/fonts/v2/" + file, import.meta.url)), file);
     }
   }
   for (const path of pages) assert.doesNotMatch(read(path), /fonts\.(googleapis|gstatic)\.com/, path);
