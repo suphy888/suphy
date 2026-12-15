@@ -116,8 +116,8 @@ async function configure(db, principal, body) {
     await db.prepare("UPDATE site_settings SET accent=?,primary_color=? WHERE id=1").bind(body.accent, body.primary).run();
     response = json({});
   } else if (action === "fonts" && validFonts(body)) {
-    await db.prepare("UPDATE site_settings SET font_cjk=?,font_latin=?,font_card=? WHERE id=1")
-      .bind(body.font_cjk, body.font_latin, body.font_card).run();
+    await db.prepare("UPDATE site_settings SET font_cjk=?,font_latin=? WHERE id=1")
+      .bind(body.font_cjk, body.font_latin).run();
     response = json({});
   }
   if (response?.ok) {
