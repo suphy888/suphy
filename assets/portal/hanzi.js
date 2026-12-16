@@ -388,6 +388,9 @@ function hzSetupTradToggle() {
   });
 }
 
+// Stroke colours are set when a card's writer is created, so redraw the cards after a light/dark switch.
+window.addEventListener("suphy:color-mode", function () { if (hzCardsBuilt) hzRebuildCards(); });
+
 function hzRebuildCards() {
   stopHanzi();
   hzWriters = {};
@@ -437,7 +440,7 @@ async function hzUseWriter(card, action) {
   if (!card.isConnected) return;
   if (!libraryReady) { hzFallback(card); return; }
   var glyph = card.querySelector(".hz-glyph");
-  var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var dark = document.documentElement.dataset.theme === "dark";
   try {
     var data = await HanziWriter.loadCharacterData(hzDisplayChar(ch));
     if (!card.isConnected) return;

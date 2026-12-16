@@ -39,45 +39,43 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
   --slot-line: #a9bcb6;
   --shadow: 0 2px 10px rgba(20, 50, 45, .08);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101816;
-    --surface: #1a2422;
-    --surface-2: #232f2c;
-    --ink: #e8f0ee;
-    --ink-soft: #a7bab5;
-    --line: #33443f;
-    --teal: #2dd4bf;
-    --teal-deep: #5eead4;
-    --teal-tint: #14332e;
-    --amber: #fbbf24;
-    --amber-tint: #3a2c10;
-    --coral: #fb923c;
-    --coral-tint: #3a2412;
-    --leaf: #a3d97e;
-    --leaf-tint: #26371a;
-    --rose: #fb7185;
-    --rose-tint: #3a1a22;
-    --poke: #f87171;
-    --poke-tint: #3d1d19;
-    --water: #7dd3fc;
-    --water-tint: #16324a;
-    --elec: #fde047;
-    --elec-tint: #3d3408;
-    --fly: #7dd3fc;
-    --fly-tint: #16324a;
-    --ground: #d9a05b;
-    --ground-tint: #38291a;
-    --gold: #fbbf24;
-    --loop-pink: #f472b6;
-    --loop-pink-tint: #3d1a2c;
-    --loop-blue: #60a5fa;
-    --loop-blue-tint: #16324a;
-    --good: #4ade80;
-    --bad: #f87171;
-    --slot-line: #54706a;
-    --shadow: 0 2px 10px rgba(0, 0, 0, .35);
-  }
+:root:where([data-theme="dark"]) {
+  --bg: #101816;
+  --surface: #1a2422;
+  --surface-2: #232f2c;
+  --ink: #e8f0ee;
+  --ink-soft: #a7bab5;
+  --line: #33443f;
+  --teal: #2dd4bf;
+  --teal-deep: #5eead4;
+  --teal-tint: #14332e;
+  --amber: #fbbf24;
+  --amber-tint: #3a2c10;
+  --coral: #fb923c;
+  --coral-tint: #3a2412;
+  --leaf: #a3d97e;
+  --leaf-tint: #26371a;
+  --rose: #fb7185;
+  --rose-tint: #3a1a22;
+  --poke: #f87171;
+  --poke-tint: #3d1d19;
+  --water: #7dd3fc;
+  --water-tint: #16324a;
+  --elec: #fde047;
+  --elec-tint: #3d3408;
+  --fly: #7dd3fc;
+  --fly-tint: #16324a;
+  --ground: #d9a05b;
+  --ground-tint: #38291a;
+  --gold: #fbbf24;
+  --loop-pink: #f472b6;
+  --loop-pink-tint: #3d1a2c;
+  --loop-blue: #60a5fa;
+  --loop-blue-tint: #16324a;
+  --good: #4ade80;
+  --bad: #f87171;
+  --slot-line: #54706a;
+  --shadow: 0 2px 10px rgba(0, 0, 0, .35);
 }
 
 * { box-sizing: border-box; }
@@ -174,7 +172,7 @@ button.card:hover, a.card:hover { transform: translateY(-2px); border-color: var
   padding: .55rem 1.2rem; border-radius: 999px; min-height: 2.75rem;
 }
 .btn:hover { background: var(--teal-deep); }
-@media (prefers-color-scheme: dark) { .btn { color: #0b1512; } .btn:hover { color: #0b1512; } }
+:root[data-theme="dark"] .btn { color: #0b1512; } :root[data-theme="dark"] .btn:hover { color: #0b1512; }
 .btn.ghost { background: var(--surface-2); color: var(--ink); }
 .btn.ghost:hover { background: var(--line); }
 /* https://lucide.dev/icons/ · lucide-static v1.89.0 · assets/vendor/lucide.LICENSE */
@@ -230,7 +228,7 @@ table.atable th, table.atable td {
 }
 table.atable th { background: var(--surface-2); color: var(--ink-soft); font-size: 1rem; }
 table.atable th.hl { background: var(--teal); color: #fff; }
-@media (prefers-color-scheme: dark) { table.atable th.hl { color: #0b1512; } }
+:root[data-theme="dark"] table.atable th.hl { color: #0b1512; }
 table.atable th.corner { background: var(--teal-tint); color: var(--teal-deep); font-size: 1.2rem; }
 table.atable td { padding: 0; }
 table.atable td button {
@@ -241,7 +239,7 @@ table.atable td button {
 table.atable td button:hover { border-color: var(--teal); }
 table.atable td.cross button { background: var(--teal-tint); }
 table.atable td.sel button { background: var(--teal); color: #fff; border-color: var(--teal); font-weight: 800; }
-@media (prefers-color-scheme: dark) { table.atable td.sel button { color: #0b1512; } }
+:root[data-theme="dark"] table.atable td.sel button { color: #0b1512; }
 @media (max-width: 560px) {
   table.atable { border-spacing: 2px; }
   table.atable th, table.atable td { width: 26px; height: 34px; }
@@ -377,7 +375,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .hand .fnum { fill: var(--amber); font-family: var(--font-ui); font-weight: 800; font-size: 13px; }
 .hand .finger.aim .fbadge { fill: var(--amber); }
 .hand .finger.aim .fnum { fill: #ffffff; }
-@media (prefers-color-scheme: dark) { .hand .finger.aim .fnum { fill: #3a2c10; } }
+:root[data-theme="dark"] .hand .finger.aim .fnum { fill: #3a2c10; }
 
 .now-row { display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap; text-align: center; margin-top: .2rem; }
 .nn-lyric {
@@ -390,7 +388,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
   background: var(--amber); color: #fff; font-size: 1.65rem; margin-right: .55rem; vertical-align: middle;
 }
-@media (prefers-color-scheme: dark) { .nn-jp { color: #3a2c10; } }
+:root[data-theme="dark"] .nn-jp { color: #3a2c10; }
 .nn-sub { margin-top: .35rem; }
 .nn-finger {
   display: inline-block; background: var(--teal-tint); color: var(--teal-deep);
@@ -411,7 +409,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 .chip.done .cj { color: var(--teal-deep); }
 .chip.cur { background: var(--amber); border-color: var(--amber); color: #fff; }
 .chip.cur .ct { color: #fff; }
-@media (prefers-color-scheme: dark) { .chip.cur { color: #3a2c10; } .chip.cur .ct { color: #3a2c10; } }
+:root[data-theme="dark"] .chip.cur { color: #3a2c10; } :root[data-theme="dark"] .chip.cur .ct { color: #3a2c10; }
 
 .controls { display: flex; gap: .55rem; flex-wrap: wrap; justify-content: center; margin-top: 1.05rem; }
 .btn.amber { background: var(--amber); }
@@ -433,7 +431,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
 
 .btn.rose { background: var(--rose); }
 .btn.rose:hover { background: var(--rose); filter: brightness(.93); }
-@media (prefers-color-scheme: dark) { .btn.rose { color: #2b0d14; } .btn.rose:hover { color: #2b0d14; } }
+:root[data-theme="dark"] .btn.rose { color: #2b0d14; } :root[data-theme="dark"] .btn.rose:hover { color: #2b0d14; }
 
 /* ---------- hanzi ---------- */
 .hz-catalog { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; margin: 1rem 0; }
@@ -475,7 +473,7 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   font-family: var(--font-ui); font-size: 1.7rem; font-weight: 800; line-height: 1.2;
   height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--ink-soft);
 }
-@media (prefers-color-scheme: dark) { .hz-py { --py-i: #fb923c; --py-m: #facc15; --py-f: #4ade80; } }
+:root[data-theme="dark"] .hz-py { --py-i: #fb923c; --py-m: #facc15; --py-f: #4ade80; }
 .hz-py-i { color: var(--py-i); }
 .hz-py-m { color: var(--py-m); }
 .hz-py-f { color: var(--py-f); }

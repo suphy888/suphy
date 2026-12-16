@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch, computed } from 'vue';
 import { ElButton } from 'element-plus';
-import { House, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, User } from '@lucide/vue';
+import { House, Moon, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Sun, User } from '@lucide/vue';
 import { projectIcon } from './icons.js';
 
 // assets/portal/core.js publishes the root projects and the active one; assets/account.js the account label.
@@ -19,17 +19,24 @@ const isMedium = ref(medium.matches);
 const onMedium = () => { isMedium.value = medium.matches; };
 const compact = computed(() => isMedium.value || compactPreference.value);
 
+// Light/dark switch; assets/theme.js keeps the choice (default dark) and applies it before the page paints.
+const mode = ref(window.siteColorMode?.get() || 'dark');
+const onMode = () => { mode.value = window.siteColorMode.get(); };
+const toggleMode = () => window.siteColorMode?.set(mode.value === 'dark' ? 'light' : 'dark');
+
 const content = ref(null);
 onMounted(() => {
   const main = document.getElementById('portal-main');
   if (main) content.value.append(main);
   window.addEventListener('suphy:nav', onNav);
   window.addEventListener('suphy:account', onAccount);
+  window.addEventListener('suphy:color-mode', onMode);
   medium.addEventListener('change', onMedium);
 });
 onUnmounted(() => {
   window.removeEventListener('suphy:nav', onNav);
   window.removeEventListener('suphy:account', onAccount);
+  window.removeEventListener('suphy:color-mode', onMode);
   medium.removeEventListener('change', onMedium);
 });
 const openAccount = () => location.assign('/account/');
@@ -43,6 +50,9 @@ const openAccount = () => location.assign('/account/');
         <span class="shell-brand-text"><span class="shell-brand-name">Super Sophie</span><span class="shell-brand-slogan">Explore Beyond, Win Within</span></span>
       </button>
       <div class="shell-actions">
+        <el-button class="shell-mode" :aria-pressed="mode === 'dark'" :title="mode === 'dark' ? '切换到浅色 Light' : '切换到暗色 Dark'" @click="toggleMode">
+          <component :is="mode === 'dark' ? Sun : Moon" class="shell-icon" aria-hidden="true" /><span class="shell-mode-label">{{ mode === 'dark' ? '浅色' : '暗色' }}</span>
+        </el-button>
         <el-button class="shell-account" :title="account + ' · 个人中心'" @click="openAccount"><User class="shell-icon" aria-hidden="true" /><span class="shell-account-label">{{ account }}</span></el-button>
       </div>
     </div>

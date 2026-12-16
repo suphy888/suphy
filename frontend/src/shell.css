@@ -11,11 +11,14 @@ body > #portal-main { animation: shell-wait 0s 3s both; }
 .shell-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--shell-accent); color: var(--shell-on-accent); }
 .shell-logo svg { width: 19px; height: 19px; }
 .shell-brand-text { display: grid; line-height: 1.2; }
-.shell-brand-name { font-weight: 760; font-size: 1.05rem; letter-spacing: -.02em; }
+.shell-brand-name { white-space: nowrap; font-weight: 760; font-size: 1.05rem; letter-spacing: -.02em; }
 .shell-brand-slogan { font-size: .75rem; color: var(--ink-soft); }
 .shell-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .shell-account.el-button { max-width: 16rem; min-height: 36px; }
 .shell-account .shell-icon { width: 16px; height: 16px; margin-inline-end: 6px; }
+.shell-mode.el-button { min-height: 36px; }
+.shell-mode .shell-icon { width: 16px; height: 16px; margin-inline-end: 6px; }
+.shell-actions .el-button + .el-button { margin-left: 0; }
 .shell-account-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .shell-layout { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: calc(100vh - 65px); max-width: 1510px; margin: auto; }
@@ -63,5 +66,7 @@ body > #portal-main { animation: shell-wait 0s 3s both; }
 }
 @media (max-width: 420px) {
   .shell-brand-slogan { display: none; }
-  .shell-account.el-button { max-width: 10rem; }
+  .shell-account.el-button { max-width: 9rem; }
+  .shell-mode-label { display: none; }
+  .shell-mode .shell-icon { margin: 0; }
 }

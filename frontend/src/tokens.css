@@ -2,6 +2,10 @@
    variables the portal already uses. Learning-content colours (amber, rose, pinyin, piano…) are
    left as they are. 「全局外观」 can still override the accent via data-accent (assets/theme.css). */
 :root {
+  /* Element Plus's base stylesheet sets color-scheme: light on :root, which stops the page following
+     the device's dark mode in some browsers. The portal picks light or dark itself (data-theme, set by
+     assets/theme.js); before that runs, both are allowed. */
+  color-scheme: light dark;
   --bg: #f4f7f5;
   --surface: #ffffff;
   --surface-2: #eef3f0;
@@ -43,21 +47,22 @@
   --el-border-radius-base: 8px;
   --el-font-family: var(--font-ui);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111916;
-    --surface: #18231e;
-    --surface-2: #1f2c26;
-    --ink: #edf5ef;
-    --ink-soft: #afc2b6;
-    --line: #34463d;
-    --teal: #7bd6ab;
-    --teal-deep: #a3e6c5;
-    --teal-tint: #1f3a2e;
-    --slot-line: #54706a;
-    --shadow: 0 2px 6px #00000040;
-    --shell-on-accent: var(--accent-text, #0b1512);
-  }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+/* :where keeps this as weak as plain :root, so 「全局外观」's accent (:root[data-accent]) still wins. */
+:root:where([data-theme="dark"]) {
+  --bg: #111916;
+  --surface: #18231e;
+  --surface-2: #1f2c26;
+  --ink: #edf5ef;
+  --ink-soft: #afc2b6;
+  --line: #34463d;
+  --teal: #7bd6ab;
+  --teal-deep: #a3e6c5;
+  --teal-tint: #1f3a2e;
+  --slot-line: #54706a;
+  --shadow: 0 2px 6px #00000040;
+  --shell-on-accent: var(--accent-text, #0b1512);
 }
 
 /* Cards and panels take UI Studio's softer corners and shadow. */

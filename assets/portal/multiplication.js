@@ -289,6 +289,9 @@
     }
   }
 
+  // The platform colour follows light/dark, so rebuild the towers after a switch.
+  window.addEventListener("suphy:color-mode", function(){ if(towerState.built) buildTowers(); });
+
   function initTowers(){
     var renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -335,7 +338,7 @@
     var group = new THREE.Group();
     towerState.group = group;
     scene.add(group);
-    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var dark = document.documentElement.dataset.theme === "dark";
     var nR = rowsArr.length, nC = colsArr.length;
     var dim = Math.max(nR, nC);
     var maxP = range.rows[1] * range.cols[1]; /* biggest row value × biggest column value */
