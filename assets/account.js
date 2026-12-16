@@ -18,12 +18,14 @@
   }
   window.addEventListener("storage", event => {
     if (event.key !== "suphy.login-changed") return;
-    if (link) {
+    if (portal) {
       refresh().catch(() => {});
       window.dispatchEvent(new Event("suphy:session"));
     } else location.reload();
   });
+  // The portal's account button lives in the Vue shell (frontend/src/Shell.vue), which reads the label from here.
   const link = document.querySelector("[data-account]");
+  const portal = !!link || !!document.getElementById("app-shell");
   const profile = !!document.getElementById("member-center");
   // While an administrator acts as another account, every page says so and offers a way out.
   function actingBanner(user) {
@@ -54,10 +56,14 @@
     const data = await api(null, profile);
     window.siteTheme?.set(data.rules);
     actingBanner(data.user);
-    if (link) {
+    if (portal) {
       const label = data.user ? (data.user.acting ? "代入 " : "") + data.user.name + " · " + data.user.balance + " 分" : "登录 / 注册";
-      link.querySelector("span").textContent = label;
-      link.title = link.ariaLabel = label + " · 个人中心";
+      if (link) {
+        link.querySelector("span").textContent = label;
+        link.title = link.ariaLabel = label + " · 个人中心";
+      }
+      window.suphyAccount = label;
+      window.dispatchEvent(new Event("suphy:account"));
     }
     return data;
   }
@@ -92,8 +98,8 @@
     }
   }
   window.learning = { api, refresh, start, finish };
-  if (link) {
-    link.onclick = () => location.assign("/account/");
+  if (link) link.onclick = () => location.assign("/account/");
+  if (portal) {
     window.addEventListener("pageshow", () => refresh().catch(() => {}));
     window.addEventListener("focus", () => refresh().catch(() => {}));
   }

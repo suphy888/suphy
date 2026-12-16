@@ -76,16 +76,18 @@ function renderProjectCrumbs(container, path) {
   });
 }
 
+// The page frame (Vue shell, frontend/src/Shell.vue) draws the navigation from this state.
+var navRoots = [];
+function publishNavigation(active) {
+  window.suphyNav = { roots: navRoots, active: active };
+  window.dispatchEvent(new Event("suphy:nav"));
+}
+
 function updateProjectNavigation() {
   var project = currentView === "category" ? projectsById.get(currentProject) : projectsById.get(currentView);
   var path = projectPath(project);
   var root = path[0];
-  document.querySelectorAll("#sidebar button:not(.nav-toggle)").forEach(function (button) {
-    var active = root ? button.dataset.cat === root.id : button.dataset.go === currentView;
-    button.classList.toggle("active", active);
-    if (active) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-  });
+  publishNavigation(root ? root.id : currentView);
   if (project) renderProjectCrumbs(document.querySelector("#" + views[currentView] + " .crumbs"), path);
 }
 
@@ -181,21 +183,13 @@ function renderPortalProjects(projects) {
     if (parent) parent.children.push(project);
     else roots.push(project);
   });
-  var nav = document.getElementById("topnav");
-  var manage = document.getElementById("open-settings");
-  nav.querySelectorAll("[data-cat]").forEach(function (button) { button.remove(); });
   var grid = document.getElementById("home-grid");
   grid.replaceChildren();
   document.getElementById("home-empty").hidden = roots.length > 0;
+  navRoots = roots.map(function (project) {
+    return { id: project.id, icon: project.icon, name_zh: project.name_zh, name_en: project.name_en };
+  });
   roots.forEach(function (project) {
-    var button = projectElement("button", "");
-    button.dataset.cat = project.id;
-    button.dataset.go = "project:" + project.id;
-    button.innerHTML = projectIcon(project);
-    button.append(projectElement("span", "", project.name_zh), projectElement("span", "en", project.name_en));
-    button.title = project.name_zh + " " + project.name_en;
-    button.setAttribute("aria-label", button.title);
-    nav.insertBefore(button, manage);
     grid.append(projectCard(project, projectColors.get(project.id) || "teal"));
   });
   if (currentView === "category") {
@@ -205,23 +199,6 @@ function renderPortalProjects(projects) {
   }
   updateProjectNavigation();
 }
-
-(function setupNavigation() {
-  var manage = document.getElementById("open-settings");
-  manage.addEventListener("click", function () { window.location.assign("/admin/api/"); });
-  var sidebar = document.getElementById("sidebar");
-  var toggle = sidebar.querySelector(".nav-toggle");
-  function setCompact(compact) {
-    sidebar.classList.toggle("compact", compact);
-    toggle.setAttribute("aria-expanded", String(!compact));
-    toggle.title = compact ? "展开导航" : "收起导航";
-    toggle.setAttribute("aria-label", toggle.title);
-  }
-  var medium = window.matchMedia("(max-width: 1000px)");
-  setCompact(medium.matches);
-  medium.addEventListener("change", function () { setCompact(medium.matches); });
-  toggle.addEventListener("click", function () { setCompact(!sidebar.classList.contains("compact")); });
-})();
 
 document.addEventListener("click", function (event) {
   var go = event.target.closest("[data-go]");

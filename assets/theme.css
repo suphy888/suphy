@@ -17,7 +17,6 @@
   --teal-soft: var(--teal-tint);
   accent-color: var(--accent);
 }
-:root[data-accent] .brand .brand-slogan { color: var(--teal-deep); }
 :root[data-accent] :is(table.atable th.hl, table.atable td.sel button, .tab-btn[aria-selected="true"], .cell.selected, .finger-dot[aria-current="step"]),
 :root[data-accent]:not([data-primary]) :is(.btn:not(.ghost, .rose, .amber, .pink), .finger-ctl.primary, .speak-btn.cn) {
   color: var(--accent-text);

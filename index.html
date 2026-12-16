@@ -10,32 +10,15 @@
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
     <link rel="stylesheet" href="./assets/theme.css">
+    <link rel="stylesheet" href="/assets/shell/shell.css?v=e97af2a872">
     <script src="./assets/theme.js?v=4"></script>
     <script defer src="./assets/account.js"></script>
   </head>
   <body>
-    <header class="sidebar" id="sidebar">
-      <button class="brand" data-go="home" aria-label="回到首页 Home" title="首页 Home">
-        <svg class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg>
-        <span class="en brand-name">Super Sophie<span class="brand-slogan">Explore Beyond, Win Within</span></span>
-      </button>
-      <nav class="topnav" id="topnav" aria-label="主导航 Main navigation">
-        <button data-account title="个人中心" aria-label="登录 / 注册 · 个人中心">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg>
-          <span>登录 / 注册</span><span class="en">My account</span>
-        </button>
-        <button id="open-settings" aria-label="配置 Settings" title="系统配置 Settings">
-          <svg class="lucide lucide-sliders-horizontal" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /> </svg>
-          <span>配置</span><span class="en">Settings</span>
-        </button>
-      </nav>
-      <button class="nav-toggle" aria-controls="topnav" aria-expanded="true">
-        <svg class="lucide lucide-panel-left-close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M9 3v18" /> <path d="m16 15-3-3 3-3" /> </svg>
-        <span>收起导航</span>
-      </button>
-    </header>
+    <!-- Page frame (top bar and navigation): Vue shell from frontend/, built into assets/shell/. -->
+    <div id="app-shell"></div>
 
-    <main>
+    <main id="portal-main">
       <!-- ======= HOME ======= -->
       <section class="view" id="view-home">
         <div class="page-head">
@@ -722,5 +705,6 @@
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
     <script src="/assets/portal/multiplication.js"></script>
+    <script type="module" src="/assets/shell/shell.js?v=e97af2a872"></script>
   </body>
 </html>
