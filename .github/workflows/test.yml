@@ -17,3 +17,8 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      # The Vue shell is committed already built (assets/shell/), so Pages needs no build step.
+      # Rebuild it here and fail if the committed files are out of date.
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: git diff --exit-code -- assets/shell index.html

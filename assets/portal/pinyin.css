@@ -22,22 +22,20 @@
   --shadow-sm:0 4px 14px rgba(23,51,46,.07);
   --radius:20px;
 }
-@media (prefers-color-scheme: dark){
-  #view-pinyin{
-    --ink-3:#87a29b;
-    --bg-soft:#2a1a20;
-    --coral:#ff8a70;
-    --coral-soft:#3d2620;
-    --sun:#ffc53d;
-    --sun-soft:#3a3014;
-    --sky:#6ea8ff;
-    --sky-soft:#1d2f4d;
-    --green:#4ed07a;
-    --green-soft:#1a3826;
-    --py-i:#fb923c; --py-m:#facc15; --py-f:#4ade80;
-    --shadow:0 10px 30px rgba(0,0,0,.35);
-    --shadow-sm:0 4px 14px rgba(0,0,0,.3);
-  }
+:root[data-theme="dark"] #view-pinyin {
+  --ink-3:#87a29b;
+  --bg-soft:#2a1a20;
+  --coral:#ff8a70;
+  --coral-soft:#3d2620;
+  --sun:#ffc53d;
+  --sun-soft:#3a3014;
+  --sky:#6ea8ff;
+  --sky-soft:#1d2f4d;
+  --green:#4ed07a;
+  --green-soft:#1a3826;
+  --py-i:#fb923c; --py-m:#facc15; --py-f:#4ade80;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  --shadow-sm:0 4px 14px rgba(0,0,0,.3);
 }
 #view-pinyin button{font-family:inherit;cursor:pointer}
 #view-pinyin .tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px}

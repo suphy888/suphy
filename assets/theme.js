@@ -2,6 +2,25 @@
   "use strict";
   var key = "suphy.theme.v2";
   var root = document.documentElement;
+  // Light or dark, chosen with the switch in the portal's top bar; dark until someone picks light.
+  // Set here, before the page paints. Pages styled with prefers-color-scheme ignore the attribute.
+  var modeKey = "suphy.color-mode";
+  function readMode() { try { return localStorage.getItem(modeKey) === "light" ? "light" : "dark"; } catch (e) { return "dark"; } }
+  root.dataset.theme = readMode();
+  window.siteColorMode = {
+    get: function () { return root.dataset.theme; },
+    set: function (mode) {
+      root.dataset.theme = mode === "light" ? "light" : "dark";
+      try { localStorage.setItem(modeKey, root.dataset.theme); } catch (e) {}
+      window.dispatchEvent(new Event("suphy:color-mode"));
+    }
+  };
+  window.addEventListener("storage", function (event) {
+    if (event.key === modeKey && root.dataset.theme !== readMode()) {
+      root.dataset.theme = readMode();
+      window.dispatchEvent(new Event("suphy:color-mode"));
+    }
+  });
   var forms = {};
   var state = {};
   var groups = { theme: ["accent", "primary"], fonts: ["font_cjk", "font_latin"] };
