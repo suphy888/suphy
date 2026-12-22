@@ -22,7 +22,11 @@
     }
   });
   var forms = {};
+  // `saved` is the site's setting; `state` is what the page shows, which differs from it only while a
+  // group's form in 「配置 → 全局外观」 holds an unsaved preview (listed in `previewing`).
+  var saved = {};
   var state = {};
+  var previewing = {};
   var groups = { theme: ["accent", "primary"], fonts: ["font_cjk", "font_latin"] };
   var fields = groups.theme.concat(groups.fonts);
 
@@ -100,19 +104,31 @@
     });
   }
 
-  function load() {
-    state = {};
-    try {
-      var data = JSON.parse(localStorage.getItem(key)) || {};
-      fields.forEach(function (name) {
-        if (valid(name, data[name])) state[name] = data[name];
-      });
-    } catch (err) { /* Use the site's defaults. */ }
+  function groupOf(name) { return groups.theme.indexOf(name) >= 0 ? "theme" : "fonts"; }
+
+  // Shows the saved settings, except in a group being previewed.
+  function showSaved() {
+    fields.forEach(function (name) {
+      if (previewing[groupOf(name)]) return;
+      if (saved[name]) state[name] = saved[name];
+      else delete state[name];
+    });
     apply();
   }
 
+  function load() {
+    saved = {};
+    try {
+      var data = JSON.parse(localStorage.getItem(key)) || {};
+      fields.forEach(function (name) {
+        if (valid(name, data[name])) saved[name] = data[name];
+      });
+    } catch (err) { /* Use the site's defaults. */ }
+    showSaved();
+  }
+
   function save() {
-    try { localStorage.setItem(key, JSON.stringify(state)); } catch (err) { /* Applies to this page only. */ }
+    try { localStorage.setItem(key, JSON.stringify(saved)); } catch (err) { /* Applies to this page only. */ }
   }
 
   window.siteTheme = {
@@ -126,11 +142,17 @@
     set: function (rules) {
       fields.forEach(function (name) {
         if (!rules || !(name in rules)) return;
-        if (valid(name, rules[name])) state[name] = rules[name];
-        else delete state[name];
+        if (valid(name, rules[name])) saved[name] = rules[name];
+        else delete saved[name];
       });
-      apply();
+      showSaved();
       save();
+    },
+    // Ends the preview of a group, or of both, and shows the saved settings again.
+    endPreview: function (group) {
+      if (group) delete previewing[group];
+      else previewing = {};
+      showSaved();
     },
     defaults: defaults
   };
@@ -145,11 +167,13 @@
       forms[pair[0]] = form;
       form.oninput = function (event) {
         if (groups[pair[0]].indexOf(event.target.name) < 0) return;
+        previewing[pair[0]] = true;
         state[event.target.name] = event.target.value;
         apply();
       };
       form.onreset = function (event) {
         event.preventDefault();
+        previewing[pair[0]] = true;
         groups[pair[0]].forEach(function (name) { delete state[name]; });
         apply();
       };
