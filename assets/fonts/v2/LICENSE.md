@@ -1,7 +1,8 @@
 # Fonts
 
-Self-hosted webfonts for 「全局外观 → 字体」, built by [scripts/build-fonts.py](../../../scripts/build-fonts.py). All are licensed under the SIL Open Font License 1.1 (text below). Chinese fonts keep GB 2312, Big5 level 1 (common traditional characters), the characters used on this site and common punctuation, split by unicode-range so a page downloads only the slices it shows.
+Self-hosted webfonts for 「全局外观 → 字体」, built by [scripts/build-fonts.py](../../../scripts/build-fonts.py). Except for Ubuntu Mono, all are licensed under the SIL Open Font License 1.1 (text below). Chinese fonts keep GB 2312, Big5 level 1 (common traditional characters), the characters used on this site and common punctuation, split by unicode-range so a page downloads only the slices it shows.
 
+- **Ubuntu Mono** (`ubuntu-mono`), © Canonical Ltd. Latin 400 from `@fontsource/ubuntu-mono@5.3.1` under the [Ubuntu Font Licence 1.0](ubuntu-mono/LICENSE.txt).
 - **Noto Sans SC** (`noto-sans-sc`): (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 - **Noto Serif SC** (`noto-serif-sc`): (c) 2017-2024 Adobe (http://www.adobe.com/).
 - **Sarasa UI SC** (`sarasa-ui-sc`): Copyright (c) 2015-2022, Renzhi Li (aka. Belleve Invis, belleve@typeof.net). Portions Copyright (c) 2016-2020 The Inter Project Authors. Portions Copyright (c) 2014, 2015 Adobe Systems Incorporated (http://www.adobe.com/). Portions Copyright (c) 2012 Google Inc.

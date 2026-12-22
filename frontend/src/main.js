@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import 'element-plus/es/components/button/style/css';
-import './tokens.css';
+import '../../assets/tokens.css';
+import './element.css';
 import './shell.css';
 import Shell from './Shell.vue';
 

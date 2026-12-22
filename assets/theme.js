@@ -2,10 +2,10 @@
   "use strict";
   var key = "suphy.theme.v2";
   var root = document.documentElement;
-  // Light or dark, chosen with the switch in the portal's top bar; dark until someone picks light.
-  // Set here, before the page paints. Pages styled with prefers-color-scheme ignore the attribute.
+  // Light or dark, chosen with the switch in the portal's top bar; light by default.
+  // Set here, before the page paints.
   var modeKey = "suphy.color-mode";
-  function readMode() { try { return localStorage.getItem(modeKey) === "light" ? "light" : "dark"; } catch (e) { return "dark"; } }
+  function readMode() { try { return localStorage.getItem(modeKey) === "dark" ? "dark" : "light"; } catch (e) { return "light"; } }
   root.dataset.theme = readMode();
   window.siteColorMode = {
     get: function () { return root.dataset.theme; },
@@ -31,7 +31,7 @@
   var families = {
     "noto-sans-sc": '"Noto Sans SC"', "noto-serif-sc": '"Noto Serif SC"', "sarasa-ui-sc": '"Sarasa UI SC"',
     "lxgw-wenkai": '"LXGW WenKai"', "lxgw-wenkai-tc": '"LXGW WenKai TC"', "ma-shan-zheng": '"Ma Shan Zheng"',
-    "inter": '"Inter"', "ibm-plex-mono": '"IBM Plex Mono"', "dm-sans": '"DM Sans"',
+    "inter": '"Inter"', "ubuntu-mono": '"Ubuntu Mono"', "ibm-plex-mono": '"IBM Plex Mono"', "dm-sans": '"DM Sans"',
     "source-serif-4": '"Source Serif 4"', "jetbrains-mono": '"JetBrains Mono"'
   };
   // 跟随系统: the device's own fonts. Latin names only for the Latin slot, so that Chinese
@@ -40,10 +40,10 @@
     font_cjk: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei"',
     font_latin: '"Segoe UI", Roboto, "Helvetica Neue", Arial'
   };
-  var defaults = { font_cjk: "sarasa-ui-sc", font_latin: "ibm-plex-mono" };
+  var defaults = { font_cjk: "sarasa-ui-sc", font_latin: "ubuntu-mono" };
   var choices = {
     font_cjk: ["system", "noto-sans-sc", "noto-serif-sc", "sarasa-ui-sc", "lxgw-wenkai", "lxgw-wenkai-tc", "ma-shan-zheng"],
-    font_latin: ["system", "inter", "ibm-plex-mono", "dm-sans", "source-serif-4", "jetbrains-mono"]
+    font_latin: ["system", "inter", "ubuntu-mono", "ibm-plex-mono", "dm-sans", "source-serif-4", "jetbrains-mono"]
   };
   // LXGW WenKai lacks some traditional characters; LXGW WenKai TC fills them in.
   var companions = { "lxgw-wenkai": "lxgw-wenkai-tc" };
@@ -73,6 +73,7 @@
   }
 
   function apply() {
+    root.toggleAttribute("data-custom-font", Boolean(state.font_cjk || state.font_latin));
     groups.theme.forEach(function (name) {
       var color = state[name];
       root.toggleAttribute("data-" + name, Boolean(color));

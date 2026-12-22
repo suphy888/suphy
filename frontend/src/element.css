@@ -1,0 +1,94 @@
+/* ui-studio:element-plus */
+:root {
+  --el-color-primary: var(--ui-accent);
+  --el-color-primary-light-3: color-mix(in srgb, var(--ui-accent) 87%, var(--ui-surface));
+  --el-color-primary-light-5: color-mix(in srgb, var(--ui-accent) 62%, var(--ui-surface));
+  --el-color-primary-light-7: color-mix(in srgb, var(--ui-accent) 36%, var(--ui-surface));
+  --el-color-primary-light-8: color-mix(in srgb, var(--ui-accent) 24%, var(--ui-surface));
+  --el-color-primary-light-9: var(--ui-accent-bg);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--ui-accent) 84%, var(--ui-ink));
+  --el-color-success: var(--ui-good);
+  --el-color-success-light-3: color-mix(in srgb, var(--ui-good) 87%, var(--ui-surface));
+  --el-color-success-light-5: color-mix(in srgb, var(--ui-good) 43%, var(--ui-surface));
+  --el-color-success-light-7: color-mix(in srgb, var(--ui-good) 30%, var(--ui-surface));
+  --el-color-success-light-8: color-mix(in srgb, var(--ui-good) 20%, var(--ui-surface));
+  --el-color-success-light-9: color-mix(in srgb, var(--ui-good) 12%, var(--ui-surface));
+  --el-color-success-dark-2: color-mix(in srgb, var(--ui-good) 84%, var(--ui-ink));
+  --el-color-warning: var(--ui-warn);
+  --el-color-warning-light-3: color-mix(in srgb, var(--ui-warn) 87%, var(--ui-surface));
+  --el-color-warning-light-5: color-mix(in srgb, var(--ui-warn) 43%, var(--ui-surface));
+  --el-color-warning-light-7: color-mix(in srgb, var(--ui-warn) 30%, var(--ui-surface));
+  --el-color-warning-light-8: color-mix(in srgb, var(--ui-warn) 20%, var(--ui-surface));
+  --el-color-warning-light-9: color-mix(in srgb, var(--ui-warn) 12%, var(--ui-surface));
+  --el-color-warning-dark-2: color-mix(in srgb, var(--ui-warn) 84%, var(--ui-ink));
+  --el-color-danger: var(--ui-bad);
+  --el-color-danger-light-3: color-mix(in srgb, var(--ui-bad) 87%, var(--ui-surface));
+  --el-color-danger-light-5: color-mix(in srgb, var(--ui-bad) 43%, var(--ui-surface));
+  --el-color-danger-light-7: color-mix(in srgb, var(--ui-bad) 30%, var(--ui-surface));
+  --el-color-danger-light-8: color-mix(in srgb, var(--ui-bad) 20%, var(--ui-surface));
+  --el-color-danger-light-9: color-mix(in srgb, var(--ui-bad) 12%, var(--ui-surface));
+  --el-color-danger-dark-2: color-mix(in srgb, var(--ui-bad) 84%, var(--ui-ink));
+  --el-color-info: var(--ui-info);
+  --el-color-info-light-3: color-mix(in srgb, var(--ui-info) 87%, var(--ui-surface));
+  --el-color-info-light-5: color-mix(in srgb, var(--ui-info) 43%, var(--ui-surface));
+  --el-color-info-light-7: color-mix(in srgb, var(--ui-info) 30%, var(--ui-surface));
+  --el-color-info-light-8: color-mix(in srgb, var(--ui-info) 20%, var(--ui-surface));
+  --el-color-info-light-9: color-mix(in srgb, var(--ui-info) 12%, var(--ui-surface));
+  --el-color-info-dark-2: color-mix(in srgb, var(--ui-info) 84%, var(--ui-ink));
+  --el-bg-color: var(--ui-surface);
+  --el-bg-color-overlay: var(--ui-surface);
+  --el-bg-color-page: var(--ui-page);
+  --el-fill-color-blank: var(--ui-control);
+  --el-fill-color: var(--ui-gray-bg);
+  --el-fill-color-light: var(--ui-gray-bg);
+  --el-fill-color-lighter: var(--ui-gray-bg);
+  --el-fill-color-extra-light: var(--ui-gray-bg);
+  --el-border-color: var(--ui-line-strong);
+  --el-border-color-light: var(--ui-line);
+  --el-border-color-lighter: var(--ui-line);
+  --el-border-color-extra-light: var(--ui-line);
+  --el-border-color-hover: var(--ui-focus);
+  --el-text-color-primary: var(--ui-ink);
+  --el-text-color-regular: var(--ui-ink);
+  --el-text-color-secondary: var(--ui-muted);
+  --el-text-color-placeholder: var(--ui-muted);
+  --el-font-family: var(--ui-control-font-family);
+  --el-font-size-base: var(--ui-control-font);
+  --el-border-radius-base: var(--ui-control-radius);
+  --el-border-radius-small: var(--ui-control-radius);
+}
+.el-button { --el-button-font-size: var(--ui-control-font); }
+.el-button--primary:not(.is-disabled) {
+  --el-button-text-color: var(--ui-on-accent);
+  --el-button-hover-text-color: var(--ui-on-accent);
+  --el-button-active-text-color: var(--ui-on-accent);
+}
+.el-dialog { --el-dialog-border-radius: var(--ui-radius); }
+.el-popper { --el-popper-border-radius: var(--ui-radius); }
+.el-tag { --status: var(--ui-accent); --el-tag-border-radius: var(--ui-radius); }
+.el-tag--success { --status: var(--ui-good); }
+.el-tag--warning { --status: var(--ui-warn); }
+.el-tag--danger { --status: var(--ui-bad); }
+.el-tag--info { --status: var(--ui-info); }
+.el-tag[class*="el-tag--"] {
+  --el-tag-text-color: var(--status);
+  --el-tag-bg-color: color-mix(in srgb, var(--status) 12%, var(--ui-surface));
+  --el-tag-border-color: color-mix(in srgb, var(--status) 25%, var(--ui-line));
+}
+.el-tag.el-tag--primary { --el-tag-bg-color: var(--ui-accent-bg); }
+.el-table {
+  --el-table-tr-bg-color: var(--ui-table-odd-bg);
+  --el-table-header-bg-color: var(--ui-table-head-bg);
+  --el-table-row-hover-bg-color: var(--ui-table-hover-bg);
+  --el-table-border-color: var(--ui-line);
+}
+.el-table .el-table__cell { padding-block: 0; height: var(--ui-row-height); }
+.el-table .cell { padding-inline: var(--ui-table-cell-inline); }
+.el-table th.el-table__cell { height: var(--ui-table-head-row); }
+.el-table th.el-table__cell > .cell { font: var(--ui-text-table-title); color: var(--ui-text-table-title-color); }
+.el-table td.el-table__cell > .cell { font: var(--ui-text-table-body); color: var(--ui-text-table-body-color); }
+.el-table__body tr.el-table__row:nth-child(even) { --el-table-tr-bg-color: var(--ui-table-even-bg); }
+.el-table th.el-table__cell.is-leaf { border-bottom: var(--ui-table-head-line) solid var(--ui-line); }
+.el-table td.el-table__cell { border-bottom: var(--ui-table-row-line) solid var(--ui-line); }
+.el-table__footer td.el-table__cell { background: var(--ui-table-total-bg); }
+.el-table__footer td.el-table__cell > .cell { font: var(--ui-text-table-total); color: var(--ui-text-table-total-color); }

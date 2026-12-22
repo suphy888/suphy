@@ -38,8 +38,6 @@ var ICONS = {
 };
 
 var projectPages = new Set(["addition", "multiplication", "logic", "piano", "hanzi", "pinyin", "pokemon"]);
-var projectColors = new Map([["math", "teal"], ["music", "amber"], ["mandarin", "rose"],
-  ["buddies", "poke"], ["cube", "coral"], ["origami", "leaf"]]);
 var projectsById = new Map();
 var projectSnapshot = "";
 var currentProject = null;
@@ -128,14 +126,16 @@ function projectControl(project, className, openActivity) {
   return control;
 }
 
-function projectCard(project, color) {
+function projectCard(project) {
   var activity = !project.children.length && projectPages.has(project.id);
   var card = projectControl(project, "card", activity);
-  var icon = projectElement("span", "ic " + color);
+  var icon = projectElement("span", "ic");
   icon.innerHTML = projectIcon(project);
   var heading = projectElement("h3", "", project.name_zh);
-  heading.append(projectElement("span", "en", project.name_en));
-  card.append(icon, heading);
+  if (project.name_en) heading.append(projectElement("span", "en", project.name_en));
+  var header = projectElement("span", "card-head");
+  header.append(icon, heading);
+  card.append(header);
   if (project.description || project.description_en) card.append(projectDescription(project));
   // The whole card is the button, so it carries no separate link text.
   if (project.children.length) {
@@ -151,8 +151,9 @@ function renderProject(project) {
   document.getElementById("cat-title").textContent = project.name_zh;
   document.getElementById("cat-sub").textContent = project.name_en;
   var description = document.getElementById("cat-description");
-  description.replaceChildren(projectDescription(project));
   description.hidden = !project.description && !project.description_en;
+  description.replaceChildren();
+  if (!description.hidden) description.append(projectDescription(project));
   var body = document.getElementById("cat-body");
   body.replaceChildren();
   if (projectPages.has(project.id)) {
@@ -162,8 +163,7 @@ function renderProject(project) {
   }
   if (project.children.length) {
     var grid = projectElement("div", "grid");
-    var color = projectColors.get(projectPath(project)[0].id) || "teal";
-    project.children.forEach(function (child) { grid.append(projectCard(child, color)); });
+    project.children.forEach(function (child) { grid.append(projectCard(child)); });
     body.append(grid);
   } else if (!body.childElementCount && description.hidden) {
     var soon = projectElement("div", "soon-panel");
@@ -190,7 +190,7 @@ function renderPortalProjects(projects) {
     return { id: project.id, icon: project.icon, name_zh: project.name_zh, name_en: project.name_en };
   });
   roots.forEach(function (project) {
-    grid.append(projectCard(project, projectColors.get(project.id) || "teal"));
+    grid.append(projectCard(project));
   });
   if (currentView === "category") {
     var project = projectsById.get(currentProject);

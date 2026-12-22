@@ -19,8 +19,8 @@ const isMedium = ref(medium.matches);
 const onMedium = () => { isMedium.value = medium.matches; };
 const compact = computed(() => isMedium.value || compactPreference.value);
 
-// Light/dark switch; assets/theme.js keeps the choice (default dark) and applies it before the page paints.
-const mode = ref(window.siteColorMode?.get() || 'dark');
+// Light/dark switch; assets/theme.js keeps the choice (default light) and applies it before the page paints.
+const mode = ref(window.siteColorMode?.get() || 'light');
 const onMode = () => { mode.value = window.siteColorMode.get(); };
 const toggleMode = () => window.siteColorMode?.set(mode.value === 'dark' ? 'light' : 'dark');
 
@@ -50,7 +50,7 @@ const openAccount = () => location.assign('/account/');
         <span class="shell-brand-text"><span class="shell-brand-name">Super Sophie</span><span class="shell-brand-slogan">Explore Beyond, Win Within</span></span>
       </button>
       <div class="shell-actions">
-        <el-button class="shell-mode" :aria-pressed="mode === 'dark'" :title="mode === 'dark' ? '切换到浅色 Light' : '切换到暗色 Dark'" @click="toggleMode">
+        <el-button class="shell-mode" aria-label="暗色模式 Dark mode" :aria-pressed="mode === 'dark'" :title="mode === 'dark' ? '切换到浅色 Light' : '切换到暗色 Dark'" @click="toggleMode">
           <component :is="mode === 'dark' ? Sun : Moon" class="shell-icon" aria-hidden="true" /><span class="shell-mode-label">{{ mode === 'dark' ? '浅色' : '暗色' }}</span>
         </el-button>
         <el-button class="shell-account" :title="account + ' · 个人中心'" @click="openAccount"><User class="shell-icon" aria-hidden="true" /><span class="shell-account-label">{{ account }}</span></el-button>

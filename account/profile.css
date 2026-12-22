@@ -1,17 +1,17 @@
 a { color: var(--teal-deep); font-weight: 700; }
-.token-actions { align-items: center; gap: 1rem; }
+.token-actions { align-items: center; gap: var(--ui-box-panel-column-gap); }
 #notice { margin: .5rem 0 1rem; font-size: 1rem; }
-.login-panel { margin: 2rem auto; padding: 1.75rem; }
+.login-panel { margin-inline: auto; }
 .login-panel button { width: 100%; }
-#switch, .login-panel input { margin-top: .5rem; }
-.hint { margin: .45rem 0 1rem; color: var(--muted); font-size: .94rem; }
-.summary { margin-bottom: 1.25rem; background: linear-gradient(110deg,var(--teal-tint),var(--surface)); padding: 1.5rem; }
+
+.hint { margin: 0; font: var(--ui-text-panel-description); color: var(--ui-text-panel-description-color); }
+.summary { margin-bottom: var(--ui-box-page-row-gap); }
 #balance { font-size: 2.7rem; color: var(--teal-deep); }
-#rules, #streak { color: var(--muted); font-size: .95rem; }
+#rules, #streak { font: var(--ui-text-panel-note); color: var(--ui-text-panel-note-color); }
 li span { font-size: .88rem; display: block; color: var(--muted); }
 li div { min-width: 0; overflow-wrap: anywhere; flex: 1; }
 li b { color: var(--teal-deep); }
 #profile h2 { overflow-wrap: anywhere; }
-#mode { color: var(--muted); font-size: .95rem; font-weight: 700; }
+#mode { font: var(--ui-text-panel-subtitle); color: var(--ui-text-panel-subtitle-color); }
 .manage-only, .own-only { margin-top: 1rem; }
 #history-more { margin-top: .6rem; }

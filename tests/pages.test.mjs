@@ -47,3 +47,21 @@ test("Every font choice is self-hosted and offered by the page script", async ()
   for (const path of pages) assert.doesNotMatch(read(path), /fonts\.(googleapis|gstatic)\.com/, path);
   assert.doesNotMatch(read("_headers"), /fonts\.(googleapis|gstatic)\.com/);
 });
+
+test("UI Studio variables resolve in both local themes and the built portal", () => {
+  const css = read("assets/tokens.css");
+  const styles = [
+    "frontend/src/element.css", "frontend/src/shell.css", "assets/theme.css",
+    "assets/portal/portal.css", "assets/portal/pinyin.css", "assets/portal/multiplication.css",
+    "account/profile.css", "admin/api/tokens.css"
+  ].map(read).join("\n");
+  const tokens = new Set([...styles.matchAll(/var\((--ui-[\w-]+)/g)].map(match => match[1]));
+  const themes = css.split('[data-theme="dark"] {');
+  assert.equal(themes.length, 2);
+  for (const theme of [...themes, read("assets/shell/shell.css")]) {
+    for (const token of tokens) assert.ok(theme.includes(token + ":"), token);
+  }
+  for (const page of ["account/index.html", "admin/api/index.html"]) {
+    assert.match(read(page), /href="\/assets\/tokens\.css"/);
+  }
+});

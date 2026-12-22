@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
     <link rel="stylesheet" href="./assets/theme.css">
-    <link rel="stylesheet" href="/assets/shell/shell.css?v=2f32976a46">
-    <script src="./assets/theme.js?v=5"></script>
+    <link rel="stylesheet" href="/assets/shell/shell.css?v=ac423259c9">
+    <script src="./assets/theme.js?v=7"></script>
     <script defer src="./assets/account.js"></script>
   </head>
   <body>
@@ -511,8 +511,10 @@
 
         <div class="panel">
           <h3 class="panel-t">先摆好右手 <span class="en">Put your right hand like this</span></h3>
-          <p class="sec-note" style="margin-bottom:0">大拇指放在 C 上，五个手指一人守一个键，手不用挪就能弹好多歌。<br><span class="en">Thumb on C — one finger for each key, and your hand can stay right there.</span></p>
-          <div class="fguide" id="fguide"></div>
+          <div class="panel-body">
+            <p class="sec-note">大拇指放在 C 上，五个手指一人守一个键，手不用挪就能弹好多歌。<br><span class="en">Thumb on C — one finger for each key, and your hand can stay right there.</span></p>
+            <div class="fguide" id="fguide"></div>
+          </div>
         </div>
 
         <h2 class="sec">选一首歌 <span class="en">Pick a song</span></h2>
@@ -663,30 +665,32 @@
         <p class="sec-note">每个地区都有三只最初的伙伴：一只草属性、一只火属性、一只水属性。你会选哪一只一起出发呢？<span class="en"> Every region has three first partners — one Grass, one Fire and one Water. Which one would you pick to start your journey?</span><br>每张卡上的「战力」是六项能力值（生命、攻击、防御、特攻、特防、速度）加起来的总分，小横条按 600 满格算，总分越高，天生越强。<span class="en"> The Power number on each card is the total of its six stats — HP, Attack, Defense, Sp. Atk, Sp. Def and Speed — and the little bar is drawn out of 600.</span></p>
         <div class="panel">
           <h3 class="panel-t">属性克制 <span class="en">Type Matchups</span></h3>
-          <p class="sec-note" style="margin-bottom:0">有些属性打另一些属性特别厉害，这就叫「克制」。看看草、火、水、电是怎么互相克的！<span class="en"> Some types are extra strong against others — see how Grass, Fire, Water and Electric match up!</span></p>
-          <div class="mu-sec">
-            <div class="mu-head strong">克制 · 效果拔群 <span class="en">Super effective</span></div>
-            <div class="mu-rows">
-              <div class="mu-row"><span class="type-badge fire">火 <span class="en">Fire</span></span><span class="mu-arrow strong">→</span><span class="type-badge grass">草 <span class="en">Grass</span></span><span class="mu-text">火克草 <span class="en">Fire beats Grass</span></span></div>
-              <div class="mu-row"><span class="type-badge water">水 <span class="en">Water</span></span><span class="mu-arrow strong">→</span><span class="type-badge fire">火 <span class="en">Fire</span></span><span class="mu-text">水克火 <span class="en">Water beats Fire</span></span></div>
-              <div class="mu-row"><span class="type-badge grass">草 <span class="en">Grass</span></span><span class="mu-arrow strong">→</span><span class="type-badge water">水 <span class="en">Water</span></span><span class="mu-text">草克水 <span class="en">Grass beats Water</span></span></div>
-              <div class="mu-row"><span class="type-badge electric">电 <span class="en">Electric</span></span><span class="mu-arrow strong">→</span><span class="type-badge water">水 <span class="en">Water</span></span><span class="mu-text">电克水 <span class="en">Electric beats Water</span></span></div>
-              <div class="mu-row"><span class="type-badge ground">地面 <span class="en">Ground</span></span><span class="mu-arrow strong">→</span><span class="type-badge electric">电 <span class="en">Electric</span></span><span class="mu-text">地面克电 <span class="en">Ground beats Electric</span></span></div>
+          <div class="panel-body">
+            <p class="sec-note">有些属性打另一些属性特别厉害，这就叫「克制」。看看草、火、水、电是怎么互相克的！<span class="en"> Some types are extra strong against others — see how Grass, Fire, Water and Electric match up!</span></p>
+            <div class="mu-sec">
+              <div class="mu-head strong">克制 · 效果拔群 <span class="en">Super effective</span></div>
+              <div class="mu-rows">
+                <div class="mu-row"><span class="type-badge fire">火 <span class="en">Fire</span></span><span class="mu-arrow strong">→</span><span class="type-badge grass">草 <span class="en">Grass</span></span><span class="mu-text">火克草 <span class="en">Fire beats Grass</span></span></div>
+                <div class="mu-row"><span class="type-badge water">水 <span class="en">Water</span></span><span class="mu-arrow strong">→</span><span class="type-badge fire">火 <span class="en">Fire</span></span><span class="mu-text">水克火 <span class="en">Water beats Fire</span></span></div>
+                <div class="mu-row"><span class="type-badge grass">草 <span class="en">Grass</span></span><span class="mu-arrow strong">→</span><span class="type-badge water">水 <span class="en">Water</span></span><span class="mu-text">草克水 <span class="en">Grass beats Water</span></span></div>
+                <div class="mu-row"><span class="type-badge electric">电 <span class="en">Electric</span></span><span class="mu-arrow strong">→</span><span class="type-badge water">水 <span class="en">Water</span></span><span class="mu-text">电克水 <span class="en">Electric beats Water</span></span></div>
+                <div class="mu-row"><span class="type-badge ground">地面 <span class="en">Ground</span></span><span class="mu-arrow strong">→</span><span class="type-badge electric">电 <span class="en">Electric</span></span><span class="mu-text">地面克电 <span class="en">Ground beats Electric</span></span></div>
+              </div>
             </div>
-          </div>
-          <div class="mu-sec">
-            <div class="mu-head weak">效果不好 <span class="en">Not very effective</span></div>
-            <div class="mu-rows">
-              <div class="mu-row"><span class="type-badge electric">电 <span class="en">Electric</span></span><span class="mu-arrow weak">→</span><span class="type-badge grass">草 <span class="en">Grass</span></span><span class="mu-text">电打草，效果不好 <span class="en">Electric is not very effective against Grass</span></span></div>
+            <div class="mu-sec">
+              <div class="mu-head weak">效果不好 <span class="en">Not very effective</span></div>
+              <div class="mu-rows">
+                <div class="mu-row"><span class="type-badge electric">电 <span class="en">Electric</span></span><span class="mu-arrow weak">→</span><span class="type-badge grass">草 <span class="en">Grass</span></span><span class="mu-text">电打草，效果不好 <span class="en">Electric is not very effective against Grass</span></span></div>
+              </div>
             </div>
-          </div>
-          <div class="mu-sec">
-            <div class="mu-head none">完全没效果 <span class="en">No effect</span></div>
-            <div class="mu-rows">
-              <div class="mu-row"><span class="type-badge electric">电 <span class="en">Electric</span></span><span class="mu-arrow none"><svg class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></span><span class="type-badge ground">地面 <span class="en">Ground</span></span><span class="mu-text">电打地面，完全没效果 <span class="en">Electric has no effect on Ground</span></span></div>
+            <div class="mu-sec">
+              <div class="mu-head none">完全没效果 <span class="en">No effect</span></div>
+              <div class="mu-rows">
+                <div class="mu-row"><span class="type-badge electric">电 <span class="en">Electric</span></span><span class="mu-arrow none"><svg class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /> </svg></span><span class="type-badge ground">地面 <span class="en">Ground</span></span><span class="mu-text">电打地面，完全没效果 <span class="en">Electric has no effect on Ground</span></span></div>
+              </div>
             </div>
+            <p class="mu-note">火、草、水像石头剪刀布一样，围成一个圈互相克；电最怕地面！<span class="en"> Fire, Grass and Water chase each other in a circle — and Electric fears Ground!</span></p>
           </div>
-          <p class="mu-note">火、草、水像石头剪刀布一样，围成一个圈互相克；电最怕地面！<span class="en"> Fire, Grass and Water chase each other in a circle — and Electric fears Ground!</span></p>
         </div>
         <div id="pokemon-groups"></div>
       </section>
@@ -705,6 +709,6 @@
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
     <script src="/assets/portal/multiplication.js"></script>
-    <script type="module" src="/assets/shell/shell.js?v=2f32976a46"></script>
+    <script type="module" src="/assets/shell/shell.js?v=ac423259c9"></script>
   </body>
 </html>

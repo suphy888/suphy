@@ -25,11 +25,11 @@
 - 汉字演化树的父子关系随字库保存，D3（本地 `assets/vendor/d3-hierarchy.min.js`）根据关系排版。层标题旁的加号将整棵树展开到该层。右键或长按点字可以添加子字或将该字从树中移除。移除时将其子字移到上一级，字仍可从字库再次添加。当前编辑按操作保存在浏览器的 `localStorage`（`suphy.hanzi-tree.v2.edit.*`），早期版本的父子记录（`suphy.hanzi-tree.v1.parent.*`）也会载入。
 - 门户外框（顶栏、左侧导航）是 Vue 3 + Element Plus 写的外壳，设计取自 [project-space-ui](https://github.com/chenponph/project-space-ui)（UI Studio）的配色、圆角和布局；各学习栏目仍是原来的 HTML/JS，外壳把它们原样放进内容区。导航宽于 1120px 时可手动收起或展开（选择存在浏览器），721–1120px 只显示图标，720px 及以下改为顶部横向菜单。「登录 / 注册」进入个人中心。最后一项「配置」进入 /admin/api/，使用全局管理账号的管理密码登录；管理令牌只用于创建初始管理账号。
 - 「配置 → 全局外观」可单独调整全站强调色和主按钮色，支持恢复默认。发布后配色保存在 D1，门户、个人中心和配置页打开时读取，浏览器缓存键为 `suphy.theme.v2`。
-- 同页「字体」选择全站中文字体（默认 Sarasa UI SC 更纱黑体，字形链、演化树和字库表里的汉字也用它）和英文字体（默认 IBM Plex Mono），都可选「跟随系统」。汉字字卡不设字体，始终用 Hanzi Writer 自带的笔画字形（库里早先的 `font_card` 列保留但不再使用）。可选中文字体：Noto Sans SC、Noto Serif SC、Sarasa UI SC、LXGW WenKai、LXGW WenKai TC（繁体字形）、Ma Shan Zheng；英文字体：Inter、IBM Plex Mono、DM Sans、Source Serif 4、JetBrains Mono，均为 SIL OFL 1.1。字体托管在本站 `assets/fonts/v2/`（不再用 Google Fonts），中文字体保留 GB 2312 全部字符、Big5 常用繁体 5401 字、站内用到的字和常用标点（霞鹜文楷缺的繁体由霞鹜文楷 TC 自动补上，马善政楷书本身只有约 3300 个常用繁体），按 unicode-range 分片，页面只下载用到的分片，只加载选中的字体；文件带一年 immutable 缓存。重建方法见 [scripts/build-fonts.py](scripts/build-fonts.py)，许可见 [assets/fonts/v2/LICENSE.md](assets/fonts/v2/LICENSE.md)。
+- 同页「字体」选择全站中文字体（默认 Sarasa UI SC 更纱黑体，字形链、演化树和字库表里的汉字也用它）和英文字体（默认 Ubuntu Mono），都可选「跟随系统」。汉字字卡不设字体，始终用 Hanzi Writer 自带的笔画字形（库里早先的 `font_card` 列保留但不再使用）。可选中文字体：Noto Sans SC、Noto Serif SC、Sarasa UI SC、LXGW WenKai、LXGW WenKai TC（繁体字形）、Ma Shan Zheng；英文字体：Inter、Ubuntu Mono、IBM Plex Mono、DM Sans、Source Serif 4、JetBrains Mono，Ubuntu Mono 使用 Ubuntu Font Licence 1.0，其余字体使用 SIL OFL 1.1。字体托管在本站 `assets/fonts/v2/`（不再用 Google Fonts），中文字体保留 GB 2312 全部字符、Big5 常用繁体 5401 字、站内用到的字和常用标点（霞鹜文楷缺的繁体由霞鹜文楷 TC 自动补上，马善政楷书本身只有约 3300 个常用繁体），按 unicode-range 分片，页面只下载用到的分片，只加载选中的字体；文件带一年 immutable 缓存。重建方法见 [scripts/build-fonts.py](scripts/build-fonts.py)，许可见 [assets/fonts/v2/LICENSE.md](assets/fonts/v2/LICENSE.md)。
 - 「配置 → 字库管理」支持最长 10,000 字符的多行示例与详解。示意图可上传、移除或恢复内置原图。上传支持 10 MB 以内的 PNG、JPEG 和 WebP，本地缩放至最长边不超过 384 像素后随字保存。浏览器空间不足时会提示变更仅本次有效。
 - 字库页面可按主题、状态、汉字、拼音或英文筛选，可添加、编辑、移除和恢复记录。本地草稿及移除操作保存在当前浏览器（`suphy.hanzi-library.v1.*`），字卡和树图会同步更新。添加和编辑时可另选「发布到全站」，确认后通过维护 API 写入 D1，立即对所有用户生效。上传新图需要 R2 绑定 `SUPHY_MEDIA`。恢复已移除的字时，它会回到原先保存的树位置。
 - 魔方 / 折纸：`items` 为空，占位页显示「内容正在准备中 / Coming soon」，带回到首页按钮；首页另有「更多栏目」虚位。
-- 浅色/暗色：门户顶栏有切换按钮，默认暗色，选择存在当前浏览器（`suphy.color-mode`，由 `assets/theme.js` 在页面绘制前应用到 `data-theme`）。个人中心和配置页暂时仍跟随设备设置。
+- 浅色/暗色：门户顶栏有切换按钮，默认浅色，选择存在当前浏览器（`suphy.color-mode`，由 `assets/theme.js` 在页面绘制前应用到 `data-theme`）。个人中心和配置页共用此选择。
 
 ## 学习账号与系统配置
 
@@ -50,7 +50,7 @@
 
 ## 代码结构
 
-- `frontend/`：门户 Vue 外壳源码（`src/Shell.vue`，设计变量在 `src/tokens.css`）。在 `frontend/` 里 `npm ci && npm run build` 生成 `assets/shell/shell.js`、`shell.css` 并更新 `index.html` 里的版本号；构建结果随代码提交，Cloudflare Pages 无需构建步骤，CI 会核对构建结果是否最新。`core.js` 通过 `window.suphyNav` 和 `suphy:nav` 事件把项目树交给外壳，`account.js` 通过 `suphy:account` 交出账号显示文字。
+- `frontend/`：门户 Vue 外壳源码（`src/Shell.vue`，设计变量在 `assets/tokens.css`（UI Studio「清爽绿」第 44 版），更新时从 [UI Studio](https://project-space-ui.chenponsh.workers.dev/tokens.css) 下载覆盖并重新构建，Element Plus 映射在 `frontend/src/element.css`）。在 `frontend/` 里 `npm ci && npm run build` 生成 `assets/shell/shell.js`、`shell.css` 并更新 `index.html` 里的版本号；构建结果随代码提交，Cloudflare Pages 无需构建步骤，CI 会核对构建结果是否最新。`core.js` 通过 `window.suphyNav` 和 `suphy:nav` 事件把项目树交给外壳，`account.js` 通过 `suphy:account` 交出账号显示文字。
 - `index.html`：门户页面骨架；栏目脚本在 `assets/portal/`（`core` 导航与项目树，`addition`、`piano`、`hanzi`、`pinyin`、`pokemon`、`logic` 各一份），样式在 `assets/portal/portal.css`（乘法与拼音另有各自的样式文件）。
 - `assets/portal/multiplication.js`、`multiplication.css`、`multiplication/`：乘法页的脚本、样式（限定在 `#view-multiplication` 内）和手指法图片；`math/multiplication/index.html` 只保留跳转。
 - `assets/fonts/v2/`：自托管字体（每款一个 CSS 加分片 woff2），`scripts/build-fonts.py` 生成。
