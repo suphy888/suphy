@@ -53,7 +53,7 @@ test("UI Studio variables resolve in both local themes and the built portal", ()
   const styles = [
     "frontend/src/element.css", "frontend/src/shell.css", "assets/theme.css",
     "assets/portal/portal.css", "assets/portal/pinyin.css", "assets/portal/multiplication.css",
-    "account/profile.css", "admin/api/tokens.css"
+    "account/profile.css", "assets/settings/settings.css"
   ].map(read).join("\n");
   const tokens = new Set([...styles.matchAll(/var\((--ui-[\w-]+)/g)].map(match => match[1]));
   const themes = css.split('[data-theme="dark"] {');
@@ -61,7 +61,28 @@ test("UI Studio variables resolve in both local themes and the built portal", ()
   for (const theme of [...themes, read("assets/shell/shell.css")]) {
     for (const token of tokens) assert.ok(theme.includes(token + ":"), token);
   }
-  for (const page of ["account/index.html", "admin/api/index.html"]) {
-    assert.match(read(page), /href="\/assets\/tokens\.css"/);
+  assert.match(read("account/index.html"), /href="\/assets\/tokens\.css"/);
+});
+
+test("Settings open inside the portal and the old address leads there", () => {
+  const portal = read("index.html");
+  assert.match(portal, /<section class="view" id="view-settings">/);
+  assert.match(read("admin/api/index.html"), /url=\/#settings"/);
+  assert.match(read("frontend/src/Shell.vue"), /data-page="settings"/);
+  // The portal and the settings share one document, so ids must stay unique.
+  const ids = [...portal.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(ids.filter((id, index) => ids.indexOf(id) !== index), []);
+  // Every element the settings script looks up exists in the page.
+  for (const file of ["assets/settings/settings.js", "assets/settings/site-data.mjs"]) {
+    for (const [, id] of read(file).matchAll(/byId\("([^"]+)"\)/g)) assert.ok(ids.includes(id), file + ": #" + id);
+  }
+});
+
+test("Settings styles stay inside .admin-ui", () => {
+  const css = read("assets/settings/settings.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const [, selector] of css.matchAll(/([^{}]+)\{/g)) {
+    const text = selector.trim();
+    if (text.startsWith("@") || ["*", "[hidden]", ":root"].includes(text)) continue;
+    assert.match(text, /:where\(\.admin-ui\)/, text);
   }
 });

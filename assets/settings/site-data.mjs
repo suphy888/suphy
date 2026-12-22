@@ -1,4 +1,4 @@
-import { projectIcons } from "../../assets/projects.mjs";
+import { projectIcons } from "../projects.mjs";
 
 const byId = id => document.getElementById(id);
 const projectName = project => project.name_zh + " · " + project.name_en;

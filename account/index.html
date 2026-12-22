@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>个人中心 · Super Sophie</title>
   <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/admin/api/tokens.css">
+  <link rel="stylesheet" href="/assets/settings/settings.css">
   <link rel="stylesheet" href="/assets/theme.css">
   <link rel="stylesheet" href="./profile.css">
-  <script src="/assets/theme.js?v=7"></script>
+  <script src="/assets/theme.js?v=8"></script>
   <script src="/assets/account.js" defer></script>
   <script src="/assets/project-visibility.js" defer></script>
   <script src="./profile.js" defer></script>
 </head>
-<body>
+<body class="admin-ui">
   <header class="topbar">
     <div class="wrap topbar-content">
       <a class="brand" href="/">Super Sophie</a>
@@ -24,7 +24,7 @@
     <div class="list-heading">
       <h1>个人中心</h1>
       <div class="token-actions">
-        <a id="settings" href="/admin/api/" hidden>系统配置</a>
+        <a id="settings" href="/#settings" hidden>系统配置</a>
         <button id="logout" class="secondary" hidden>退出登录</button>
       </div>
     </div>

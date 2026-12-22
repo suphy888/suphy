@@ -1,3 +1,4 @@
+// 「配置」 in the portal. Loaded by assets/portal/core.js when the view is first opened.
 import { initProjects } from "./site-data.mjs";
 
 const byId = id => document.getElementById(id);
@@ -104,6 +105,9 @@ async function openDashboard(user) {
   await loadSettings(active, true);
 }
 
+// The navigation and home page show the projects visible to whoever is signed in.
+const reloadPortal = () => window.loadPortalProjects?.();
+
 async function resumeAdmin(attempt) {
   const { user } = await learning.refresh();
   if (attempt !== loginAttempt) return;
@@ -125,6 +129,7 @@ byId("admin-login").onsubmit = async event => {
     const credentials = Object.fromEntries(new FormData(event.target));
     await learning.api({ ...credentials, action: "login", adminOnly: true });
     event.target.reset();
+    reloadPortal();
     await resumeAdmin(attempt);
   } catch (error) {
     if (attempt === loginAttempt) status("login-status", error.message, true);
@@ -158,13 +163,33 @@ signOut.addEventListener("click", async () => {
     await learning.api({ action: "logout" });
     resetSession();
     status("login-status", "已退出管理。");
+    reloadPortal();
+    learning.refresh().catch(() => {});
   } catch {
     status("settings-status", "未能退出，请检查连接后重试。", true);
   }
 });
-window.addEventListener("pageshow", () => {
-  resumeAdmin(++loginAttempt).catch(() => status("login-status", "账号服务暂时不可用，请稍后重试。", true));
-});
+// Called each time the view opens. The login form stays hidden until we know it is needed.
+export async function openSettings() {
+  if (session) return loadSettings(session);
+  const attempt = ++loginAttempt;
+  loginPanel.hidden = true;
+  status("login-status", "");
+  try {
+    await resumeAdmin(attempt);
+  } catch {
+    if (attempt === loginAttempt) status("login-status", "账号服务暂时不可用，请稍后重试。", true);
+  } finally {
+    if (attempt === loginAttempt) loginPanel.hidden = !!session;
+  }
+}
+// Another tab signed in or out, or the page came back from the browser's cache: check the account again.
+function recheckAccount() {
+  resetSession();
+  if (location.hash === "#settings") openSettings();
+}
+window.addEventListener("suphy:session", recheckAccount);
+window.addEventListener("pageshow", event => { if (event.persisted) recheckAccount(); });
 
 function actButtons(member) {
   const actions = node("div", "", "token-actions");
@@ -412,7 +437,11 @@ async function saveSettings(button, body, message) {
     button.disabled = false;
   }
   if (active !== session) return false;
-  if (body.action === "theme" || body.action === "fonts") theme.set(body);
+  if (body.action === "theme" || body.action === "fonts") {
+    theme.set(body);
+    theme.endPreview(body.action);
+  }
+  if (/project/i.test(body.action)) reloadPortal();
   status("settings-status", message);
   await loadSettings(active);
   return true;

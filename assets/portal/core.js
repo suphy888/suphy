@@ -42,7 +42,7 @@ var projectsById = new Map();
 var projectSnapshot = "";
 var currentProject = null;
 var currentView = "home";
-var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon" };
+var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon", settings: "view-settings" };
 
 function projectElement(tag, className, text) {
   var element = document.createElement(tag);
@@ -82,15 +82,34 @@ function publishNavigation(active) {
 }
 
 function updateProjectNavigation() {
-  var project = currentView === "category" ? projectsById.get(currentProject) : projectsById.get(currentView);
+  var project = currentView === "category" ? projectsById.get(currentProject) : projectPages.has(currentView) ? projectsById.get(currentView) : null;
   var path = projectPath(project);
   var root = path[0];
   publishNavigation(root ? root.id : currentView);
   if (project) renderProjectCrumbs(document.querySelector("#" + views[currentView] + " .crumbs"), path);
 }
 
+// Settings have their own address (/#settings), so a reload stays there. Opening or leaving them adds a
+// history entry; each entry records its view, so Back and Forward return to it.
+function recordView() {
+  var inSettings = location.hash === "#settings";
+  var entry = { view: currentView, project: currentView === "category" ? currentProject : null };
+  if (inSettings === (currentView === "settings")) history.replaceState(entry, "");
+  else history.pushState(entry, "", currentView === "settings" ? "#settings" : location.pathname + location.search);
+}
+
+// Settings load on first use.
+function openSettings() {
+  import("/assets/settings/settings.js").then(function (module) { return module.openSettings(); }).catch(function () {
+    document.getElementById("login-panel").hidden = false;
+    document.getElementById("login-status").textContent = "配置页未能加载，请检查网络后刷新页面。";
+  });
+}
+
 function show(viewName) {
+  if (currentView === "settings" && viewName !== "settings") window.siteTheme?.endPreview();
   currentView = viewName;
+  recordView();
   for (var k in views) document.getElementById(views[k]).classList.toggle("on", k === viewName);
   updateProjectNavigation();
   if (typeof stopDemo === "function") stopDemo(false);
@@ -102,6 +121,7 @@ function show(viewName) {
   if (viewName === "hanzi" && typeof initHanzi === "function") initHanzi();
   if (viewName === "pinyin" && typeof initPinyin === "function") initPinyin();
   if (viewName === "pokemon" && typeof initPokemon === "function") initPokemon();
+  if (viewName === "settings") openSettings();
   window.scrollTo(0, 0);
 }
 
@@ -229,12 +249,21 @@ window.addEventListener("pageshow", function (event) { if (event.persisted) load
 
 // Section scripts load after this one; open the home view once they have all run.
 // A page id in the address (e.g. /#multiplication, where the old standalone page now points) opens that page.
+function openFromAddress() {
+  var page = location.hash.slice(1);
+  if (page === "settings") { show("settings"); return true; }
+  if (!projectPages.has(page)) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  show(page);
+  return true;
+}
 document.addEventListener("DOMContentLoaded", function () {
-  var page = decodeURIComponent(location.hash.slice(1));
-  if (projectPages.has(page)) {
-    history.replaceState(null, "", location.pathname + location.search);
-    show(page);
-  } else {
-    show("home");
-  }
+  if (!openFromAddress()) show("home");
+});
+window.addEventListener("popstate", function (event) {
+  if (openFromAddress()) return;
+  var entry = event.state;
+  var project = entry?.view === "category" ? projectsById.get(entry.project) : null;
+  if (project) { renderProject(project); show("category"); }
+  else show(projectPages.has(entry?.view) ? entry.view : "home");
 });

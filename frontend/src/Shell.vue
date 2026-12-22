@@ -73,9 +73,9 @@ const openAccount = () => location.assign('/account/');
           :title="project.name_zh + ' ' + project.name_en" :aria-label="project.name_zh + ' ' + project.name_en" :aria-current="nav.active === project.id ? 'page' : undefined">
           <component :is="projectIcon(project.icon)" class="shell-icon" aria-hidden="true" /><span class="shell-nav-label">{{ project.name_zh }}<span class="en">{{ project.name_en }}</span></span>
         </button>
-        <a class="shell-nav-item shell-nav-settings" href="/admin/api/" title="系统配置 Settings" aria-label="配置 Settings">
+        <button type="button" class="shell-nav-item shell-nav-settings" data-page="settings" title="系统配置 Settings" aria-label="配置 Settings" :aria-current="nav.active === 'settings' ? 'page' : undefined">
           <SlidersHorizontal class="shell-icon" aria-hidden="true" /><span class="shell-nav-label">配置<span class="en">Settings</span></span>
-        </a>
+        </button>
       </nav>
     </aside>
     <div ref="content" class="shell-main"></div>
