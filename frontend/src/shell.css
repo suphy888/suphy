@@ -15,6 +15,7 @@ body > #portal-main { animation: shell-wait 0s 3s both; }
 .shell-brand-slogan { font: var(--ui-text-page-note); color: var(--ui-text-page-note-color); }
 .shell-actions { display: flex; align-items: center; gap: var(--ui-box-section-column-gap); min-width: 0; }
 .shell-account.el-button { max-width: 16rem; min-height: 36px; }
+.shell-account.el-button[aria-current="page"] { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }
 .shell-account .shell-icon { width: 1em; height: 1em; margin-inline-end: 6px; }
 .shell-mode.el-button { min-height: 36px; }
 .shell-mode .shell-icon { width: 1em; height: 1em; margin-inline-end: 6px; }

@@ -39,7 +39,6 @@ onUnmounted(() => {
   window.removeEventListener('suphy:color-mode', onMode);
   medium.removeEventListener('change', onMedium);
 });
-const openAccount = () => location.assign('/account/');
 </script>
 
 <template>
@@ -53,7 +52,7 @@ const openAccount = () => location.assign('/account/');
         <el-button class="shell-mode" aria-label="暗色模式 Dark mode" :aria-pressed="mode === 'dark'" :title="mode === 'dark' ? '切换到浅色 Light' : '切换到暗色 Dark'" @click="toggleMode">
           <component :is="mode === 'dark' ? Sun : Moon" class="shell-icon" aria-hidden="true" /><span class="shell-mode-label">{{ mode === 'dark' ? '浅色' : '暗色' }}</span>
         </el-button>
-        <el-button class="shell-account" :title="account + ' · 个人中心'" @click="openAccount"><User class="shell-icon" aria-hidden="true" /><span class="shell-account-label">{{ account }}</span></el-button>
+        <el-button class="shell-account" data-page="account" :title="account + ' · 个人中心'" :aria-current="nav.active === 'account' ? 'page' : undefined"><User class="shell-icon" aria-hidden="true" /><span class="shell-account-label">{{ account }}</span></el-button>
       </div>
     </div>
   </header>

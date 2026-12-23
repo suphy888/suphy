@@ -1,0 +1,18 @@
+/* 个人中心 in the portal, on top of assets/settings/settings.css. :where() keeps the rules inside the page
+   without adding specificity. */
+:where(#member-center) .token-actions { align-items: center; gap: var(--ui-box-panel-column-gap); }
+#notice { margin: .5rem 0 1rem; font-size: 1rem; }
+:where(#member-center) .login-panel { margin-inline: auto; }
+:where(#member-center) .login-panel button { justify-self: stretch; }
+
+:where(#member-center) .hint { margin: 0; min-height: 0; text-align: start; font: var(--ui-text-panel-description); color: var(--ui-text-panel-description-color); }
+:where(#member-center) .summary { margin-bottom: var(--ui-box-page-row-gap); }
+#balance { font-size: 2.7rem; color: var(--teal-deep); }
+#rules, #streak { font: var(--ui-text-panel-note); color: var(--ui-text-panel-note-color); }
+:where(#member-center) li span { font-size: .88rem; display: block; color: var(--muted); }
+:where(#member-center) li div { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+:where(#member-center) li b { color: var(--teal-deep); }
+#profile h2 { overflow-wrap: anywhere; }
+#mode { font: var(--ui-text-panel-subtitle); color: var(--ui-text-panel-subtitle-color); }
+:where(#member-center) .manage-only, :where(#member-center) .own-only { margin-top: 1rem; }
+#history-more { margin-top: .6rem; }

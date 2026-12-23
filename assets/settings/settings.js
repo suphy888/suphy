@@ -170,7 +170,7 @@ signOut.addEventListener("click", async () => {
   }
 });
 // Called each time the view opens. The login form stays hidden until we know it is needed.
-export async function openSettings() {
+export async function openView() {
   if (session) return loadSettings(session);
   const attempt = ++loginAttempt;
   loginPanel.hidden = true;
@@ -186,7 +186,7 @@ export async function openSettings() {
 // Another tab signed in or out, or the page came back from the browser's cache: check the account again.
 function recheckAccount() {
   resetSession();
-  if (location.hash === "#settings") openSettings();
+  if (location.hash === "#settings") openView();
 }
 window.addEventListener("suphy:session", recheckAccount);
 window.addEventListener("pageshow", event => { if (event.persisted) recheckAccount(); });
@@ -204,7 +204,9 @@ function actButtons(member) {
       button.disabled = true;
       try {
         await learning.api({ action: "actAs", id: member.id, mode });
-        location.assign(mode === "learn" ? "/" : "/account/");
+        // Load the portal afresh as the other account.
+        history.pushState(null, "", mode === "learn" ? "/" : "/#account");
+        location.reload();
       } catch (error) {
         status("settings-status", error.message, true);
         button.disabled = false;
