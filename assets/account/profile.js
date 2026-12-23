@@ -1,4 +1,4 @@
-"use strict";
+// 「个人中心」 in the portal. Loaded by assets/portal/core.js when the view is first opened.
 const $ = id => document.getElementById(id);
 const ruleFields = ["per_correct", "completion", "checkin", "streak_bonus", "daily_rounds"];
 const scopeNames = {
@@ -153,7 +153,7 @@ function render(data) {
   const own = user && !user.acting;
   $("welcome").hidden = !!user;
   $("profile").hidden = $("logout").hidden = !user;
-  $("settings").hidden = !(own && user.permissions.length);
+  $("open-settings").hidden = !(own && user.permissions.length);
   $("switch").hidden = !rules.registration;
   $("rewards").replaceChildren();
   if (!user) return;
@@ -196,7 +196,7 @@ function render(data) {
       };
       list.append(row(reward.title, reward.cost + " 积分", button));
     }
-    projectChoice = window.projectChecklist($("account-projects"), data.projects, data.selfHidden, data.adminHidden);
+    projectChoice = window.projectChecklist($("own-projects"), data.projects, data.selfHidden, data.adminHidden);
   }
   document.querySelector(".own-only").hidden = !own;
   $("which-field").hidden = !managing;
@@ -211,16 +211,20 @@ function render(data) {
 
 async function load(message = "") {
   try {
-    render(await learning.refresh());
+    render(await learning.refresh(true));
     notice(message);
   } catch {
-    notice("账号服务暂时不可用，请刷新重试或返回首页继续练习。", true);
+    notice("账号服务暂时不可用，请刷新重试，或先从导航进入其他栏目练习。", true);
   }
 }
 async function submit(button, body, message) {
   button.disabled = true;
   try {
     await learning.api(body);
+    // The navigation and 配置 depend on who is signed in and which projects they see.
+    if (["register", "login", "logout", "projects"].includes(body.action)) {
+      window.dispatchEvent(new CustomEvent("suphy:session", { detail: "account" }));
+    }
     for (const id of ["auth", "password-form", "adjust-form", "reward-form"]) $(id).reset();
     await load(message);
     return true;
@@ -321,4 +325,16 @@ $("token-form").onsubmit = async event => {
   }
 };
 $("checkin").onclick = () => submit($("checkin"), { action: "checkin" }, "签到成功！");
-window.addEventListener("pageshow", () => load());
+
+// Called each time the view opens.
+export function openView() {
+  $("welcome").hidden = $("profile").hidden = true;
+  notice("正在加载…");
+  return load();
+}
+// Another tab signed in or out, or the page came back from the browser's cache: load the account again.
+function recheckAccount() {
+  if (location.hash === "#account") openView();
+}
+window.addEventListener("suphy:session", event => { if (event.detail !== "account") recheckAccount(); });
+window.addEventListener("pageshow", event => { if (event.persisted) recheckAccount(); });

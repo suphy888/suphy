@@ -2,18 +2,10 @@
    no specificity, so the learning pages are left alone and account/profile.css can still override. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body:where(.admin-ui) { margin: 0; background: var(--ui-page); font: var(--ui-text-page-body); color: var(--ui-text-page-body-color); }
-:where(.admin-ui) .wrap { width: min(1080px, calc(100% - 2rem)); margin-inline: auto; }
-:where(.admin-ui) .topbar { border-bottom: 1px solid var(--line); background: var(--surface); }
-:where(.admin-ui) .topbar-content { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; }
-:where(.admin-ui) .brand { font-size: 1.15rem; font-weight: 800; color: var(--ink); text-decoration: none; }
-:where(.admin-ui) main { padding-block: var(--ui-box-page-header-gap) var(--ui-box-page-footer-gap); }
-:where(.admin-ui) .page-title { display: grid; gap: var(--ui-box-section-row-gap); margin-bottom: var(--ui-box-page-header-gap); }
 :where(.admin-ui) h1, :where(.admin-ui) h2, :where(.admin-ui) h3, :where(.admin-ui) p { margin: 0; }
-:where(.admin-ui) h1 { font: var(--ui-text-page-title); color: var(--ui-text-page-title-color); }
 :where(.admin-ui) h2 { font: var(--ui-text-panel-title); color: var(--ui-text-panel-title-color); }
 :where(.admin-ui) h3 { font: var(--ui-text-section-title); color: var(--ui-text-section-title-color); }
-:where(.admin-ui) .page-title p, :where(.admin-ui) .copy-dialog p, :where(.admin-ui) .empty-list { font: var(--ui-text-page-description); color: var(--ui-text-page-description-color); }
+:where(.admin-ui) .copy-dialog p, :where(.admin-ui) .empty-list { font: var(--ui-text-page-description); color: var(--ui-text-page-description-color); }
 :where(.admin-ui) .dashboard { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr); gap: var(--ui-box-page-row-gap) var(--ui-box-page-column-gap); align-items: start; }
 :where(.admin-ui) .panel { background: var(--ui-box-panel-background);
   border: var(--ui-box-panel-border);
@@ -54,7 +46,6 @@ body:where(.admin-ui) { margin: 0; background: var(--ui-page); font: var(--ui-te
 }
 @media (max-width: 720px) {
   :where(.admin-ui) .dashboard { grid-template-columns: 1fr; }
-  :where(.admin-ui) main { padding-top: 1.35rem; }
 }
 
 :root { --rose: var(--ui-bad); }

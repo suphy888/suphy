@@ -18,15 +18,9 @@
   }
   window.addEventListener("storage", event => {
     if (event.key !== "suphy.login-changed") return;
-    if (portal) {
-      refresh().catch(() => {});
-      window.dispatchEvent(new Event("suphy:session"));
-    } else location.reload();
+    refresh().catch(() => {});
+    window.dispatchEvent(new Event("suphy:session"));
   });
-  // The portal's account button lives in the Vue shell (frontend/src/Shell.vue), which reads the label from here.
-  const link = document.querySelector("[data-account]");
-  const portal = !!link || !!document.getElementById("app-shell");
-  const profile = !!document.getElementById("member-center");
   // While an administrator acts as another account, every page says so and offers a way out.
   function actingBanner(user) {
     let banner = document.getElementById("acting-banner");
@@ -52,19 +46,14 @@
       (user.acting.mode === "manage" ? "代为管理" : "学习") + "，积分记录会注明代操作。";
   }
 
-  async function refresh() {
+  // With `profile`, the answer also holds what 「个人中心」 shows. The account button in the Vue shell
+  // (frontend/src/Shell.vue) reads its label from here.
+  async function refresh(profile = false) {
     const data = await api(null, profile);
     window.siteTheme?.set(data.rules);
     actingBanner(data.user);
-    if (portal) {
-      const label = data.user ? (data.user.acting ? "代入 " : "") + data.user.name + " · " + data.user.balance + " 分" : "登录 / 注册";
-      if (link) {
-        link.querySelector("span").textContent = label;
-        link.title = link.ariaLabel = label + " · 个人中心";
-      }
-      window.suphyAccount = label;
-      window.dispatchEvent(new Event("suphy:account"));
-    }
+    window.suphyAccount = data.user ? (data.user.acting ? "代入 " : "") + data.user.name + " · " + data.user.balance + " 分" : "登录 / 注册";
+    window.dispatchEvent(new Event("suphy:account"));
     return data;
   }
   async function start(options) {
@@ -98,9 +87,6 @@
     }
   }
   window.learning = { api, refresh, start, finish };
-  if (link) link.onclick = () => location.assign("/account/");
-  if (portal) {
-    window.addEventListener("pageshow", () => refresh().catch(() => {}));
-    window.addEventListener("focus", () => refresh().catch(() => {}));
-  }
+  window.addEventListener("pageshow", () => refresh().catch(() => {}));
+  window.addEventListener("focus", () => refresh().catch(() => {}));
 })();

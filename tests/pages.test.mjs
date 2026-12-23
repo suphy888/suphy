@@ -53,7 +53,7 @@ test("UI Studio variables resolve in both local themes and the built portal", ()
   const styles = [
     "frontend/src/element.css", "frontend/src/shell.css", "assets/theme.css",
     "assets/portal/portal.css", "assets/portal/pinyin.css", "assets/portal/multiplication.css",
-    "account/profile.css", "assets/settings/settings.css"
+    "assets/account/profile.css", "assets/settings/settings.css"
   ].map(read).join("\n");
   const tokens = new Set([...styles.matchAll(/var\((--ui-[\w-]+)/g)].map(match => match[1]));
   const themes = css.split('[data-theme="dark"] {');
@@ -61,28 +61,32 @@ test("UI Studio variables resolve in both local themes and the built portal", ()
   for (const theme of [...themes, read("assets/shell/shell.css")]) {
     for (const token of tokens) assert.ok(theme.includes(token + ":"), token);
   }
-  assert.match(read("account/index.html"), /href="\/assets\/tokens\.css"/);
 });
 
-test("Settings open inside the portal and the old address leads there", () => {
+test("Settings and the account page open inside the portal and the old addresses lead there", () => {
   const portal = read("index.html");
   assert.match(portal, /<section class="view" id="view-settings">/);
   assert.match(read("admin/api/index.html"), /url=\/#settings"/);
   assert.match(read("frontend/src/Shell.vue"), /data-page="settings"/);
+  assert.match(portal, /<section class="view" id="view-account">/);
+  assert.match(read("account/index.html"), /url=\/#account"/);
+  assert.match(read("frontend/src/Shell.vue"), /data-page="account"/);
   // The portal and the settings share one document, so ids must stay unique.
   const ids = [...portal.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(ids.filter((id, index) => ids.indexOf(id) !== index), []);
-  // Every element the settings script looks up exists in the page.
-  for (const file of ["assets/settings/settings.js", "assets/settings/site-data.mjs"]) {
-    for (const [, id] of read(file).matchAll(/byId\("([^"]+)"\)/g)) assert.ok(ids.includes(id), file + ": #" + id);
+  // Every element these scripts look up exists in the page.
+  for (const file of ["assets/settings/settings.js", "assets/settings/site-data.mjs", "assets/account/profile.js"]) {
+    for (const [, id] of read(file).matchAll(/(?:byId|\$)\("([^"]+)"\)/g)) assert.ok(ids.includes(id), file + ": #" + id);
   }
 });
 
-test("Settings styles stay inside .admin-ui", () => {
+test("Settings and account styles stay inside their views", () => {
   const css = read("assets/settings/settings.css").replace(/\/\*[\s\S]*?\*\//g, "");
   for (const [, selector] of css.matchAll(/([^{}]+)\{/g)) {
     const text = selector.trim();
     if (text.startsWith("@") || ["*", "[hidden]", ":root"].includes(text)) continue;
     assert.match(text, /:where\(\.admin-ui\)/, text);
   }
+  const account = read("assets/account/profile.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const [, selector] of account.matchAll(/([^{}]+)\{/g)) assert.match(selector.trim(), /^(#|:where\(#member-center\))/, selector);
 });

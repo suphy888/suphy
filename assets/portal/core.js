@@ -42,7 +42,7 @@ var projectsById = new Map();
 var projectSnapshot = "";
 var currentProject = null;
 var currentView = "home";
-var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon", settings: "view-settings" };
+var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon", settings: "view-settings", account: "view-account" };
 
 function projectElement(tag, className, text) {
   var element = document.createElement(tag);
@@ -89,20 +89,27 @@ function updateProjectNavigation() {
   if (project) renderProjectCrumbs(document.querySelector("#" + views[currentView] + " .crumbs"), path);
 }
 
-// Settings have their own address (/#settings), so a reload stays there. Opening or leaving them adds a
-// history entry; each entry records its view, so Back and Forward return to it.
+// 「配置」 and 「个人中心」: each has its own address (/#settings, /#account), so a reload stays there, and its
+// script loads on first use. `status` is where a failed load is reported, inside `panel`.
+var toolViews = {
+  settings: { script: "/assets/settings/settings.js", status: "login-status", panel: "login-panel" },
+  account: { script: "/assets/account/profile.js", status: "notice", panel: "member-center" }
+};
+
+// Opening or leaving a tool view adds a history entry; each entry records its view, so Back and Forward return to it.
 function recordView() {
-  var inSettings = location.hash === "#settings";
+  var address = Object.hasOwn(toolViews, currentView) ? "#" + currentView : "";
+  var shown = Object.hasOwn(toolViews, location.hash.slice(1)) ? location.hash : "";
   var entry = { view: currentView, project: currentView === "category" ? currentProject : null };
-  if (inSettings === (currentView === "settings")) history.replaceState(entry, "");
-  else history.pushState(entry, "", currentView === "settings" ? "#settings" : location.pathname + location.search);
+  if (address === shown) history.replaceState(entry, "");
+  else history.pushState(entry, "", address || location.pathname + location.search);
 }
 
-// Settings load on first use.
-function openSettings() {
-  import("/assets/settings/settings.js").then(function (module) { return module.openSettings(); }).catch(function () {
-    document.getElementById("login-panel").hidden = false;
-    document.getElementById("login-status").textContent = "配置页未能加载，请检查网络后刷新页面。";
+function openTool(name) {
+  var tool = toolViews[name];
+  import(tool.script).then(function (module) { return module.openView(); }).catch(function () {
+    document.getElementById(tool.panel).hidden = false;
+    document.getElementById(tool.status).textContent = "页面未能加载，请检查网络后刷新。";
   });
 }
 
@@ -121,7 +128,7 @@ function show(viewName) {
   if (viewName === "hanzi" && typeof initHanzi === "function") initHanzi();
   if (viewName === "pinyin" && typeof initPinyin === "function") initPinyin();
   if (viewName === "pokemon" && typeof initPokemon === "function") initPokemon();
-  if (viewName === "settings") openSettings();
+  if (Object.hasOwn(toolViews, viewName)) openTool(viewName);
   window.scrollTo(0, 0);
 }
 
@@ -251,7 +258,7 @@ window.addEventListener("pageshow", function (event) { if (event.persisted) load
 // A page id in the address (e.g. /#multiplication, where the old standalone page now points) opens that page.
 function openFromAddress() {
   var page = location.hash.slice(1);
-  if (page === "settings") { show("settings"); return true; }
+  if (Object.hasOwn(toolViews, page)) { show(page); return true; }
   if (!projectPages.has(page)) return false;
   history.replaceState(null, "", location.pathname + location.search);
   show(page);

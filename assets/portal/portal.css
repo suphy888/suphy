@@ -55,6 +55,7 @@ a { color: inherit; }
 .page-head h1 { margin: 0; font: var(--ui-text-page-title); color: var(--ui-text-page-title-color); }
 .page-head .sub { margin: 0; font: var(--ui-text-page-description); color: var(--ui-text-page-description-color); }
 .settings-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--ui-box-section-row-gap) var(--ui-box-section-column-gap); }
+.settings-head-actions { display: flex; flex-wrap: wrap; gap: var(--ui-box-section-column-gap); }
 .crumbs { display: flex; align-items: center; gap: var(--ui-box-section-column-gap); flex-wrap: wrap; font: var(--ui-text-page-breadcrumb); color: var(--ui-text-page-breadcrumb-color); }
 .crumbs button { color: var(--accent); padding: 5px 7px; border-radius: var(--ui-control-radius); }
 .crumbs button:hover { background: var(--teal-tint); }
