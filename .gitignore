@@ -1,3 +1,9 @@
 .DS_Store
 .wrangler/
 node_modules/
+
+# graphify 本机产物（graph.html/graph.json/GRAPH_REPORT.md 入库共享，其余留本机）
+graphify-out/cache/
+graphify-out/manifest.json
+graphify-out/cost.json
+graphify-out/.graphify_*
