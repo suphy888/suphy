@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/assets/portal/portal.css">
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
-    <link rel="stylesheet" href="/assets/portal/claw-machine.css">
+    <link rel="stylesheet" href="/assets/portal/claw-machine.css?v=2">
     <link rel="stylesheet" href="/assets/settings/settings.css">
     <link rel="stylesheet" href="/assets/account/profile.css">
     <link rel="stylesheet" href="./assets/theme.css">
@@ -53,9 +53,9 @@
         <div class="claw-layout">
           <div class="claw-cabinet" data-claw-cabinet>
             <div class="claw-marquee" aria-hidden="true">
-              <span>✦</span><strong>抓娃娃机</strong><span>✦</span>
+              <span>✦</span><strong>抓娃娃机 <small lang="en">Claw Machine</small></strong><span>✦</span>
             </div>
-            <div class="claw-glass" data-claw-glass>
+            <div class="claw-glass" data-claw-glass tabindex="0" role="group" aria-label="抓娃娃机转盘 Plushie carousel" aria-describedby="claw-how-to">
               <div class="claw-shelf claw-shelf-upper" aria-hidden="true"></div>
               <div class="claw-shelf claw-shelf-lower" aria-hidden="true"></div>
               <div class="claw-toys" data-claw-toys></div>
@@ -78,7 +78,8 @@
             </div>
             <div class="claw-rack">
               <span class="claw-hatch" aria-hidden="true">↓</span>
-              <button type="button" class="claw-tray-next" data-claw-next hidden>换一批玩偶 <span lang="en">Next tray</span> ›</button>
+              <button type="button" class="claw-tray-next" data-claw-motion aria-pressed="false">暂停转盘 <span lang="en">Pause carousel</span></button>
+              <button type="button" class="claw-tray-next" data-claw-next hidden>换一批 <span lang="en">Next tray</span> ›</button>
             </div>
           </div>
           <aside class="panel claw-collection" aria-labelledby="claw-collection-title">
@@ -86,12 +87,49 @@
               <h2 class="sec" id="claw-collection-title">我的玩偶 <span class="en" lang="en">My plushies</span></h2>
               <span class="claw-count" data-claw-count></span>
             </div>
-            <p class="sec-note">点选玩偶或用方向键瞄准，按空格键或「抓取」下爪。</p>
+            <p class="sec-note claw-copy" id="claw-how-to">
+              <span>点击玻璃窗或用方向键瞄准。等玩偶转过来，按空格键或「抓取」下爪。玩偶也可能滑掉！</span>
+              <span class="en" lang="en">Tap the window or use the arrow keys to aim. As a plushie passes, press Space or Grab. It might slip!</span>
+            </p>
             <p class="claw-status" role="status" data-claw-status></p>
             <ul class="claw-prizes" data-claw-prizes></ul>
-            <button type="button" class="btn ghost claw-reset" data-claw-reset hidden>再玩一次 <span class="en" lang="en">Play again</span></button>
+            <div class="claw-collection-actions">
+              <button type="button" class="btn ghost" data-claw-customize>自定义玩偶 <span class="en" lang="en">Customize plushies</span></button>
+              <button type="button" class="btn ghost" data-claw-reset hidden>再玩一次 <span class="en" lang="en">Play again</span></button>
+            </div>
           </aside>
         </div>
+        <dialog class="claw-custom-dialog" aria-labelledby="claw-custom-title" data-claw-dialog>
+          <form class="claw-custom-form" data-claw-form novalidate>
+            <h2 class="sec" id="claw-custom-title">自定义玩偶 <span class="en" lang="en">Customize plushies</span></h2>
+            <p class="sec-note claw-copy">
+              <span>可以给三只额外的玩偶取名，写下它们各自代表什么。设置保存在当前浏览器。</span>
+              <span class="en" lang="en">Name up to three extra plushies and decide what each represents. Your choices are saved in this browser.</span>
+            </p>
+            <div class="claw-custom-animal">
+              <img alt="" data-claw-preview>
+              <label>选择动物 <span lang="en">Animal</span>
+                <select name="animal" autofocus>
+                  <option value="cat">小猫 · Kitten</option>
+                  <option value="koala">考拉 · Koala</option>
+                  <option value="duck">小鸭 · Duckling</option>
+                </select>
+              </label>
+            </div>
+            <div class="claw-custom-fields">
+              <label>中文名称 <span lang="en">Chinese name</span><input name="name_zh" lang="zh-CN" maxlength="30" required></label>
+              <label>英文名称 <span lang="en">English name</span><input name="name_en" lang="en" maxlength="30" required></label>
+              <label>中文含义 <span lang="en">Meaning in Chinese</span><textarea name="meaning_zh" lang="zh-CN" rows="2" maxlength="120" required></textarea></label>
+              <label>英文含义 <span lang="en">Meaning in English</span><textarea name="meaning_en" lang="en" rows="2" maxlength="120" required></textarea></label>
+            </div>
+            <p class="claw-copy claw-custom-status" role="status" data-claw-custom-status hidden></p>
+            <div class="claw-collection-actions">
+              <button type="submit" class="btn">保存 <span lang="en">Save</span></button>
+              <button type="button" class="btn ghost" data-claw-remove hidden>移除 <span lang="en">Remove</span></button>
+              <button type="button" class="btn ghost" data-claw-close>关闭 <span lang="en">Close</span></button>
+            </div>
+          </form>
+        </dialog>
       </section>
 
       <!-- ======= ADDITION ======= -->
@@ -1169,7 +1207,7 @@
     <script src="/assets/portal/pinyin.js"></script>
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
-    <script src="/assets/portal/claw-machine.js"></script>
+    <script src="/assets/portal/claw-machine.js?v=2"></script>
     <script src="/assets/portal/multiplication.js"></script>
     <script type="module" src="/assets/shell/shell.js?v=73bdeb4145"></script>
   </body>

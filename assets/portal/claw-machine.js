@@ -3,7 +3,6 @@
 
 const clawMachine = (() => {
   const view = document.getElementById("view-claw-machine");
-  const cabinet = view.querySelector("[data-claw-cabinet]");
   const glass = view.querySelector("[data-claw-glass]");
   const held = view.querySelector("[data-claw-held]");
   const tray = view.querySelector("[data-claw-toys]");
@@ -13,23 +12,69 @@ const clawMachine = (() => {
   const grabButton = view.querySelector("[data-claw-grab]");
   const nextButton = view.querySelector("[data-claw-next]");
   const resetButton = view.querySelector("[data-claw-reset]");
+  const motionButton = view.querySelector("[data-claw-motion]");
   const moveButtons = [...view.querySelectorAll("[data-claw-move]")];
+  const customizeButton = view.querySelector("[data-claw-customize]");
+  const dialog = view.querySelector("[data-claw-dialog]");
+  const form = view.querySelector("[data-claw-form]");
+  const animalSelect = form.elements.animal;
+  const preview = form.querySelector("[data-claw-preview]");
+  const removeButton = form.querySelector("[data-claw-remove]");
+  const editorStatus = form.querySelector("[data-claw-custom-status]");
 
   const plushByProject = new Map([
     ["math", "bear"], ["music", "rabbit"], ["mandarin", "panda"],
     ["buddies", "fox"], ["cube", "frog"], ["origami", "bird"]
   ]);
   const animals = [...plushByProject.values()];
-  const lanes = [20, 50, 80];
+  const customAnimals = ["cat", "koala", "duck"];
+  const customFields = ["name_zh", "name_en", "meaning_zh", "meaning_en"];
+  const storageKey = "suphy.claw.plushies.v1";
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const lanes = [50 / 3, 50, 250 / 3];
   const traySize = lanes.length * 2;
   const caught = new Set();
+  let custom = readCustom();
+  let learning = [];
   let projects = [];
   let signature = "";
+  let visibleSlots = [];
   let trayIndex = 0;
   let x = 50;
   let row = 0;
   let timer;
+  let active = false;
+  let paused = motionPreference.matches;
+  let frame;
+  let lastFrame;
+  let rotation = 0;
   let picked;
+
+  function readCustom() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(storageKey));
+      return Object.fromEntries(customAnimals.flatMap(animal => {
+        const entry = entries?.[animal];
+        if (!entry || !customFields.every(field => typeof entry[field] === "string" && entry[field].trim())) return [];
+        return [[animal, Object.fromEntries(customFields.map(field => [
+          field, entry[field].trim().slice(0, field.startsWith("name") ? 30 : 120)
+        ]))]];
+      }));
+    } catch {
+      return {};
+    }
+  }
+
+  function translated(tag, className, text) {
+    const node = projectElement(tag, className, text);
+    node.lang = "en";
+    return node;
+  }
+
+  function say(container, zh, en) {
+    container.replaceChildren(projectElement("span", "", zh), translated("span", "en", en));
+    container.hidden = false;
+  }
 
   function sprite(animal) {
     return "/assets/portal/plush/" + animal + ".webp";
@@ -43,137 +88,257 @@ const clawMachine = (() => {
     return image;
   }
 
-  function slots() {
-    return projects.slice(trayIndex * traySize, (trayIndex + 1) * traySize).map((project, index) => ({
-      project, x: lanes[index % lanes.length], row: Math.floor(index / lanes.length)
-    }));
+  function position(slot) {
+    const distance = slot.lane + rotation * (slot.row === 0 ? 1 : -1);
+    return ((distance % 100) + 100) % 100;
   }
 
-  function target() {
-    return slots().find(slot => slot.row === row && Math.abs(slot.x - x) <= 7 && !caught.has(slot.project.id));
+  function drawCarousel() {
+    for (const slot of visibleSlots) {
+      const center = position(slot);
+      slot.element.style.setProperty("--toy-x", center + "%");
+      slot.element.style.opacity = Math.min(1, center / 9, (100 - center) / 9);
+    }
+  }
+
+  function moveCarousel(now) {
+    if (lastFrame !== undefined) rotation = (rotation + Math.min(now - lastFrame, 50) * .013) % 100;
+    lastFrame = now;
+    drawCarousel();
+    frame = requestAnimationFrame(moveCarousel);
+  }
+
+  function syncCarousel() {
+    cancelAnimationFrame(frame);
+    frame = undefined;
+    lastFrame = undefined;
+    if (active && !paused && visibleSlots.length) frame = requestAnimationFrame(moveCarousel);
+    motionButton.setAttribute("aria-pressed", String(paused));
+    motionButton.disabled = !visibleSlots.length;
   }
 
   function aim(nextX, nextRow) {
-    x = Math.max(10, Math.min(90, nextX));
+    x = Math.max(8, Math.min(92, nextX));
     row = nextRow;
     glass.style.setProperty("--claw-x", x + "%");
     glass.dataset.row = row;
-    const slot = target();
-    status.textContent = slot ? "已瞄准「" + slot.project.name_zh + "」，可以抓取。"
-      : row === 0 ? "抓爪在上排。移动抓爪，对准一只玩偶。" : "抓爪在下排。移动抓爪，对准一只玩偶。";
+    if (!visibleSlots.length) {
+      say(status, "这一批没有玩偶了。", "This tray is empty.");
+    } else if (paused) {
+      say(status, row === 0 ? "转盘已暂停。抓爪在上排。" : "转盘已暂停。抓爪在下排。",
+        row === 0 ? "Carousel paused. The claw is on the upper row." : "Carousel paused. The claw is on the lower row.");
+    } else if (row === 0) {
+      say(status, "抓爪在上排。等玩偶转到下方再抓取！", "The claw is on the upper row. Grab when a plushie passes underneath!");
+    } else {
+      say(status, "抓爪在下排。等玩偶转到下方再抓取！", "The claw is on the lower row. Grab when a plushie passes underneath!");
+    }
   }
 
   function syncControls() {
     const busy = timer !== undefined;
-    const ready = !busy && projects.length > caught.size;
+    const ready = !busy && visibleSlots.length > 0;
     grabButton.setAttribute("aria-disabled", String(!ready));
     moveButtons.forEach(button => { button.disabled = !ready; });
-    nextButton.disabled = !ready;
+    nextButton.disabled = busy;
+    customizeButton.disabled = busy;
     resetButton.disabled = busy;
-    tray.inert = busy;
     nextButton.hidden = projects.length <= traySize;
     resetButton.hidden = caught.size === 0;
   }
 
   function render() {
+    visibleSlots = [];
     tray.replaceChildren();
-    for (const slot of slots()) {
-      const { project } = slot;
+    for (const [index, project] of projects.slice(trayIndex * traySize, (trayIndex + 1) * traySize).entries()) {
       if (caught.has(project.id)) continue;
-      const button = projectElement("button", "claw-toy");
-      button.type = "button";
-      button.dataset.toy = project.id;
-      button.dataset.row = slot.row;
-      button.style.setProperty("--toy-x", slot.x + "%");
-      button.append(plush(project), projectElement("span", "", project.name_zh));
-      button.addEventListener("click", () => aim(slot.x, slot.row));
-      tray.append(button);
+      const toy = projectElement("div", "claw-toy");
+      const slotRow = Math.floor(index / lanes.length);
+      toy.dataset.toy = project.id;
+      toy.dataset.row = slotRow;
+      const label = projectElement("span", "claw-toy-label");
+      label.append(projectElement("span", "", project.name_zh), translated("span", "", project.name_en));
+      toy.append(plush(project), label);
+      visibleSlots.push({ project, lane: lanes[index % lanes.length], row: slotRow, element: toy });
+      tray.append(toy);
     }
+    drawCarousel();
+    syncCarousel();
 
     prizes.replaceChildren();
     for (const project of projects) {
       if (!caught.has(project.id)) continue;
       const item = projectElement("li");
-      const link = projectControl(project, "claw-prize", false);
-      link.type = "button";
+      const card = project.custom ? projectElement("div", "claw-prize claw-custom-prize")
+        : projectControl(project, "claw-prize", false);
       const label = projectElement("span", "claw-prize-label");
-      label.append(projectElement("strong", "", project.name_zh), projectElement("small", "en", project.name_en));
-      const arrow = projectElement("span", "claw-prize-arrow", "›");
-      arrow.setAttribute("aria-hidden", "true");
-      link.append(plush(project), label, arrow);
-      item.append(link);
+      label.append(projectElement("strong", "", project.name_zh), translated("small", "en", project.name_en));
+      card.append(plush(project), label);
+      if (project.custom) {
+        const meaning = projectElement("p", "claw-copy claw-meaning");
+        meaning.append(projectElement("span", "", project.meaning_zh), translated("span", "en", project.meaning_en));
+        card.append(meaning);
+      } else {
+        card.type = "button";
+        const arrow = projectElement("span", "claw-prize-arrow", "›");
+        arrow.setAttribute("aria-hidden", "true");
+        card.append(arrow);
+      }
+      item.append(card);
       prizes.append(item);
     }
     count.textContent = caught.size + " / " + projects.length;
     syncControls();
   }
 
-  function stop() {
-    const wasGrabbing = timer !== undefined;
+  function cancelGrab() {
     clearTimeout(timer);
     timer = undefined;
-    glass.classList.remove("is-grabbing", "has-catch");
+    glass.classList.remove("is-dropping", "is-retracting", "is-slipping", "has-catch");
     held.hidden = true;
     picked?.classList.remove("is-picked");
     picked = undefined;
     syncControls();
-    if (wasGrabbing) aim(x, row);
+  }
+
+  function finishGrab(slot, slipped) {
+    const project = slot?.project;
+    cancelGrab();
+    if (slipped) {
+      say(status, "差一点！玩偶从抓爪里滑掉了。", "So close! The plushie slipped out of the claw.");
+    } else if (!project) {
+      say(status, "抓空了。试着提早一点下爪！", "Missed! Try dropping the claw a little earlier.");
+    } else {
+      caught.add(project.id);
+      render();
+      if (caught.size === projects.length) {
+        say(status, "抓到了「" + project.name_zh + "」！全部收集完成。", "You caught " + project.name_en + "! Collection complete.");
+      } else if (!visibleSlots.length) {
+        say(status, "抓到了「" + project.name_zh + "」！这一批已抓完。", "You caught " + project.name_en + "! This tray is complete.");
+      } else {
+        say(status, "抓到了「" + project.name_zh + "」！", "You caught " + project.name_en + "!");
+      }
+    }
   }
 
   function grab() {
-    if (grabButton.getAttribute("aria-disabled") === "true") return;
-    const slot = target();
-    const project = slot?.project;
-    if (project) {
-      held.src = sprite(project.animal);
-      held.hidden = false;
-      picked = [...tray.children].find(toy => toy.dataset.toy === project.id);
-      picked.classList.add("is-picked");
-    }
-
-    status.textContent = "抓爪正在下降……";
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (grabButton.getAttribute("aria-disabled") === "true" || dialog.open) return;
+    say(status, "抓爪正在下降……", "The claw is lowering…");
+    glass.classList.add("is-dropping");
+    const reducedMotion = motionPreference.matches;
+    // Resolve against the positions on the screen at contact, not when the button was pressed.
     timer = window.setTimeout(() => {
-      stop();
-      if (project) {
-        caught.add(project.id);
-        render();
-        status.textContent = "抓到了「" + project.name_zh + "」！"
-          + (caught.size === projects.length ? " 全部收集完成。"
-            : slots().every(({ project }) => caught.has(project.id)) ? " 这一批已抓完，可以换一批玩偶。"
-              : " 点「我的玩偶」里的栏目即可前往。");
-      } else {
-        status.textContent = "这次抓空了。把抓爪对准玩偶，再试一次！";
+      const slot = visibleSlots.find(toy => toy.row === row && Math.abs(position(toy) - x) <= 8);
+      const slipped = Boolean(slot && Math.random() < .22);
+      if (slot) {
+        held.src = sprite(slot.project.animal);
+        held.hidden = false;
+        picked = slot.element;
+        picked.classList.add("is-picked");
+        glass.classList.add(slipped ? "is-slipping" : "has-catch");
       }
-    }, reducedMotion ? 150 : 1750);
-    glass.classList.toggle("has-catch", Boolean(project));
-    glass.classList.add("is-grabbing");
+      glass.classList.replace("is-dropping", "is-retracting");
+      timer = window.setTimeout(() => finishGrab(slot, slipped), reducedMotion ? 100 : 1200);
+    }, reducedMotion ? 150 : 550);
     syncControls();
   }
 
   function move(key) {
     if (grabButton.getAttribute("aria-disabled") === "true") return;
     if (key === "ArrowUp" || key === "ArrowDown") aim(x, key === "ArrowUp" ? 0 : 1);
-    else aim(x + (key === "ArrowLeft" ? -10 : 10), row);
+    else aim(x + (key === "ArrowLeft" ? -7 : 7), row);
+  }
+
+  function openTray(index) {
+    trayIndex = index;
+    rotation = paused ? 0 : Math.random() * 100;
+    render();
+    aim(50, 0);
+  }
+
+  function updateProjects() {
+    projects = [
+      ...learning,
+      ...customAnimals.filter(animal => custom[animal]).map(animal => ({
+        ...custom[animal], id: "custom:" + animal, animal, custom: true
+      }))
+    ];
+    for (const id of caught) if (!projects.some(project => project.id === id)) caught.delete(id);
+  }
+
+  function fillEditor() {
+    const animal = animalSelect.value;
+    const entry = custom[animal];
+    preview.src = sprite(animal);
+    for (const field of customFields) form.elements[field].value = entry?.[field] ?? "";
+    removeButton.hidden = !entry;
+    editorStatus.hidden = true;
+  }
+
+  function saveCustom(next, animal) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      say(editorStatus, "浏览器无法保存玩偶。请检查浏览器的存储设置。", "This browser could not save the plushie. Check your browser storage settings.");
+      return;
+    }
+    custom = next;
+    updateProjects();
+    const index = projects.findIndex(project => project.id === "custom:" + animal);
+    openTray(index >= 0 ? Math.floor(index / traySize) : Math.min(trayIndex, Math.max(0, Math.ceil(projects.length / traySize) - 1)));
+    dialog.close();
+    say(status, index >= 0 ? "自定义玩偶已保存。" : "自定义玩偶已移除。",
+      index >= 0 ? "Custom plushie saved." : "Custom plushie removed.");
   }
 
   moveButtons.forEach(button => button.addEventListener("click", () => move(button.dataset.clawMove)));
+  glass.addEventListener("click", event => {
+    if (grabButton.getAttribute("aria-disabled") === "true") return;
+    const bounds = glass.getBoundingClientRect();
+    aim((event.clientX - bounds.left) / bounds.width * 100, event.clientY - bounds.top > bounds.height * .5 ? 1 : 0);
+  });
   grabButton.addEventListener("click", grab);
-  nextButton.addEventListener("click", () => {
-    trayIndex = (trayIndex + 1) % Math.ceil(projects.length / traySize);
-    render();
-    aim(50, 0);
+  nextButton.addEventListener("click", () => openTray((trayIndex + 1) % Math.ceil(projects.length / traySize)));
+  motionButton.addEventListener("click", () => {
+    paused = !paused;
+    syncCarousel();
+    if (timer === undefined) aim(x, row);
+  });
+  motionPreference.addEventListener("change", event => {
+    paused = event.matches;
+    syncCarousel();
   });
   resetButton.addEventListener("click", () => {
     caught.clear();
-    trayIndex = 0;
-    render();
-    aim(50, 0);
+    openTray(0);
     grabButton.focus();
   });
 
-  document.addEventListener("keydown", event => {
-    if (currentView !== "claw-machine" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  customizeButton.addEventListener("click", () => {
+    fillEditor();
+    dialog.showModal();
+  });
+  animalSelect.addEventListener("change", fillEditor);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const entry = Object.fromEntries(customFields.map(field => [field, form.elements[field].value.trim()]));
+    const missing = customFields.find(field => !entry[field]);
+    if (missing) {
+      say(editorStatus, "请填写中英文名称和含义。", "Enter a name and meaning in both languages.");
+      form.elements[missing].focus();
+      return;
+    }
+    saveCustom({ ...custom, [animalSelect.value]: entry }, animalSelect.value);
+  });
+  removeButton.addEventListener("click", () => {
+    const animal = animalSelect.value;
+    const next = { ...custom };
+    delete next[animal];
+    saveCustom(next, animal);
+  });
+  form.querySelector("[data-claw-close]").addEventListener("click", () => dialog.close());
+
+  view.addEventListener("keydown", event => {
+    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (moveButtons.some(button => button.dataset.clawMove === event.key)) {
       event.preventDefault();
       move(event.key);
@@ -183,24 +348,34 @@ const clawMachine = (() => {
       if (!event.repeat) grab();
     }
   });
-
   function init() {
-    const learning = [...projectsById.values()].filter(project => !project.parent_id
+    const entering = !active;
+    active = true;
+    const visible = [...projectsById.values()].filter(project => !project.parent_id
       && project.id !== "games" && project.id !== "claw-machine");
-    const current = JSON.stringify(learning.map(({ id, name_zh, name_en }) => [id, name_zh, name_en]));
+    const current = JSON.stringify(visible.map(({ id, name_zh, name_en }) => [id, name_zh, name_en]));
     if (current !== signature) {
-      stop();
+      cancelGrab();
       signature = current;
-      projects = learning.map((project, index) => ({
+      learning = visible.map((project, index) => ({
         ...project, animal: plushByProject.get(project.id) || animals[index % animals.length]
       }));
-      for (const id of caught) if (!projects.some(project => project.id === id)) caught.delete(id);
-      trayIndex = 0;
-      render();
-      aim(50, 0);
+      updateProjects();
+      openTray(0);
+    } else {
+      syncCarousel();
     }
-    cabinet.dataset.empty = String(projects.length === 0);
-    if (!projects.length) status.textContent = "当前没有可抓取的学习栏目。";
+    if (!projects.length) say(status, "当前没有可抓取的玩偶。可以添加自定义玩偶。", "There are no plushies to catch yet. Add a custom plushie to play.");
+    if (entering) glass.focus({ preventScroll: true });
+  }
+
+  function stop() {
+    active = false;
+    const wasGrabbing = timer !== undefined;
+    cancelGrab();
+    if (wasGrabbing) aim(x, row);
+    syncCarousel();
+    if (dialog.open) dialog.close();
   }
 
   return { init, stop };

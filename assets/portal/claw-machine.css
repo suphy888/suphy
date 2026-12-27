@@ -30,16 +30,19 @@
 .claw-marquee strong {
   color: #fff6ff;
   font-size: clamp(1.1rem, 3vw, 1.65rem);
-  letter-spacing: .18em;
+  letter-spacing: .1em;
+  text-align: center;
   text-shadow: 0 2px #4b346c;
 }
+.claw-marquee small { display: block; font-size: .62em; letter-spacing: .02em; }
 .claw-marquee span { font-size: 1.25rem; }
 
 .claw-glass {
   --claw-x: 50%;
-  --claw-drop: calc(49% - var(--toy-size) * .9 - .8rem);
+  --claw-drop: max(1.6rem, calc(49% - var(--toy-size) * .9 - 1.7rem));
   --toy-size: clamp(4.1rem, 13vw, 7.5rem);
   position: relative;
+  cursor: crosshair;
   isolation: isolate;
   overflow: hidden;
   height: clamp(18rem, 38vw, 24rem);
@@ -50,7 +53,7 @@
     radial-gradient(ellipse at 50% 0%, #fffbef 3%, #f6e4fa 66%, #edcdf0);
   box-shadow: inset 0 0 1.6rem #6d49833d;
 }
-.claw-glass[data-row="1"] { --claw-drop: calc(89% - var(--toy-size) * .9 - .8rem); }
+.claw-glass[data-row="1"] { --claw-drop: calc(89% - var(--toy-size) * .9 - 1.7rem); }
 .claw-glass::before {
   content: "";
   position: absolute;
@@ -95,8 +98,8 @@
   object-fit: contain;
   filter: drop-shadow(0 4px 3px #412c512f);
 }
-.claw-toy img { transition: transform .15s; }
-.claw-toy span {
+.claw-toy { pointer-events: none; }
+.claw-toy-label {
   position: relative;
   max-width: 100%;
   padding: .1rem .43rem;
@@ -104,12 +107,16 @@
   background: #fff8ff;
   box-shadow: 0 1px 0 #a382b9;
   line-height: 1.4;
-  font-size: clamp(.7rem, 1.6vw, .85rem);
+  font-size: clamp(.66rem, 1.6vw, .85rem);
+  text-align: center;
+}
+.claw-toy-label span {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.claw-toy:hover img, .claw-toy:focus-visible img { transform: translateY(-4px); }
+.claw-toy-label [lang="en"] { font-size: .87em; }
 
 .claw-aim {
   position: absolute;
@@ -120,7 +127,7 @@
   transition: left .16s;
   pointer-events: none;
 }
-.claw-glass.is-grabbing .claw-aim, .claw-cabinet[data-empty="true"] .claw-aim { opacity: 0; }
+.claw-glass:is(.is-dropping, .is-retracting) .claw-aim { opacity: 0; }
 .claw-assembly {
   position: absolute;
   z-index: 5;
@@ -179,34 +186,46 @@
   transform: translateX(-50%);
   opacity: 0;
 }
-.claw-glass.is-grabbing .claw-assembly { animation: claw-miss 1.75s ease-in-out both; }
-.claw-glass.is-grabbing.has-catch .claw-assembly { animation-name: claw-carry; }
-.claw-glass.is-grabbing .claw-held { animation: claw-show-toy 1.75s linear both; }
-.claw-glass.is-grabbing .is-picked { animation: claw-hide-toy 1.75s linear both; }
-.claw-glass.is-grabbing .claw-gripper i { animation: claw-close-gripper 1.75s linear both; }
-@keyframes claw-miss {
-  0%, 10%, 75%, 100% { height: 1.6rem; }
-  30%, 40% { height: var(--claw-drop); }
+.claw-glass.is-dropping .claw-assembly { animation: claw-drop .55s ease-in both; }
+.claw-glass.is-retracting .claw-assembly { animation: claw-lift 1.2s ease-in-out both; }
+.claw-glass.is-retracting.has-catch .claw-assembly { animation-name: claw-carry; }
+.claw-glass.is-retracting .claw-held { animation: claw-show-toy 1.2s linear both; }
+.claw-glass .is-picked { visibility: hidden; }
+.claw-glass.is-slipping .claw-held { animation-name: claw-slip; }
+.claw-glass.is-slipping .is-picked { animation: claw-return-toy 1.2s linear both; }
+.claw-glass.is-retracting .claw-gripper i {
+  animation: claw-close-gripper 1.2s linear both;
+}
+@keyframes claw-drop {
+  from { height: 1.6rem; }
+  to { height: var(--claw-drop); }
+}
+@keyframes claw-lift {
+  0% { height: var(--claw-drop); }
+  60%, 100% { height: 1.6rem; }
 }
 @keyframes claw-carry {
-  0%, 10%, 55%, 76%, 100% { height: 1.6rem; }
-  30%, 40% { height: var(--claw-drop); }
-  88%, 93% { height: 76%; }
-  0%, 55% { left: var(--claw-x); }
-  76%, 100% { left: 11%; }
+  0% { height: var(--claw-drop); }
+  27%, 64%, 100% { height: 1.6rem; }
+  78%, 86% { height: 76%; }
+  0%, 27% { left: var(--claw-x); }
+  64%, 100% { left: 11%; }
 }
 @keyframes claw-show-toy {
-  0%, 39% { opacity: 0; }
-  40%, 88% { opacity: 1; }
-  93%, 100% { opacity: 0; }
+  0%, 78% { opacity: 1; }
+  86%, 100% { opacity: 0; }
 }
-@keyframes claw-hide-toy {
-  0%, 39% { opacity: 1; }
-  40%, 100% { opacity: 0; }
+@keyframes claw-slip {
+  0%, 24% { opacity: 1; transform: translateX(-50%); }
+  44%, 100% { opacity: 0; transform: translate(-50%, 90%); }
+}
+@keyframes claw-return-toy {
+  0%, 42% { visibility: hidden; }
+  43%, 100% { visibility: visible; }
 }
 @keyframes claw-close-gripper {
-  0%, 30%, 93%, 100% { transform: translateX(calc(-90% * var(--flip))) scaleX(var(--flip)) rotate(22deg); }
-  40%, 88% { transform: translateX(calc(-45% * var(--flip))) scaleX(var(--flip)) rotate(-10deg); }
+  0%, 78% { transform: translateX(calc(-45% * var(--flip))) scaleX(var(--flip)) rotate(-10deg); }
+  86%, 100% { transform: translateX(calc(-90% * var(--flip))) scaleX(var(--flip)) rotate(22deg); }
 }
 
 .claw-console {
@@ -244,11 +263,12 @@
 .claw-directions button:disabled, .claw-grab[aria-disabled="true"] { opacity: .64; cursor: default; }
 .claw-console button:not(:disabled):not([aria-disabled="true"]):hover { filter: brightness(1.08); }
 .claw-console button:focus-visible, .claw-tray-next:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.claw-rack { display: flex; align-items: center; justify-content: space-between; padding: .6rem .35rem .05rem; }
+.claw-rack { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; justify-content: flex-end; padding: .6rem .2rem .05rem; }
 .claw-hatch {
   display: grid;
   place-items: center;
-  width: 3.95rem;
+  width: clamp(2rem, 5vw, 3.95rem);
+  margin-inline-end: auto;
   height: 1.75rem;
   color: #dbc4fb;
   background: #352449;
@@ -256,7 +276,9 @@
   border-radius: .5rem;
   box-shadow: inset 0 3px 5px #241b32;
 }
-.claw-tray-next { color: #fff; }
+.claw-tray-next { color: #fff; padding: .2rem .4rem; border-radius: .4rem; font-size: .84rem; }
+.claw-tray-next:hover, .claw-tray-next[aria-pressed="true"] { background: var(--cabinet-dark); }
+.claw-glass:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -5px; }
 .claw-tray-next:disabled { opacity: .65; }
 
 .claw-collection { display: grid; gap: .85rem; min-width: 0; }
@@ -293,14 +315,46 @@
 .claw-prize img { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .claw-prize-label { display: grid; overflow-wrap: anywhere; }
 .claw-prize-arrow { font-size: 1.25rem; }
-.claw-reset { justify-self: start; }
+.claw-copy, .claw-status { display: grid; gap: .3rem; }
+.claw-collection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.claw-custom-prize { grid-template-columns: 2.75rem minmax(0, 1fr); }
+.claw-meaning { grid-column: 2; margin: 0 0 .35rem; overflow-wrap: anywhere; }
+.claw-custom-dialog {
+  width: min(30rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  padding: 1rem;
+  border: var(--ui-box-card-border);
+  border-radius: var(--ui-box-card-radius);
+  color: var(--ui-ink);
+  background: var(--ui-surface);
+}
+.claw-custom-dialog::backdrop { background: #221834aa; }
+.claw-custom-form { display: grid; gap: .75rem; }
+.claw-custom-animal { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); align-items: center; gap: .65rem; }
+.claw-custom-animal img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.claw-custom-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.claw-custom-form label { display: block; min-width: 0; }
+.claw-custom-form :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+  padding: .35rem .5rem;
+  border: var(--ui-box-card-border);
+  border-radius: var(--ui-control-radius);
+  color: var(--ui-ink);
+  background: var(--bg);
+  font: inherit;
+}
+.claw-custom-form textarea { resize: vertical; }
+.claw-custom-status { margin: 0; color: var(--ui-bad); }
 
 @media (max-width: 800px) {
   .claw-layout { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .claw-glass.is-grabbing *, .claw-toy img, .claw-aim, .claw-assembly {
+  .claw-glass:is(.is-dropping, .is-retracting) *, .claw-aim, .claw-assembly {
     animation: none;
     transition: none;
   }
+  .claw-glass.is-slipping .is-picked { visibility: visible; }
 }
