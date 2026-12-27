@@ -22,11 +22,13 @@ const clawMachine = (() => {
   const removeButton = form.querySelector("[data-claw-remove]");
   const editorStatus = form.querySelector("[data-claw-custom-status]");
 
-  const plushByProject = new Map([
-    ["math", "bear"], ["music", "rabbit"], ["mandarin", "panda"],
-    ["buddies", "fox"], ["cube", "frog"], ["origami", "bird"]
-  ]);
-  const animals = [...plushByProject.values()];
+  // Subject → plush binding comes from the project row (settings 项目 form);
+  // unbound subjects fall back to the defaults, then cycle the catalogue.
+  const animals = ["bear", "rabbit", "panda", "fox", "frog", "bird", "cat", "koala", "duck"];
+  const boundAnimal = (project, index) => {
+    const bound = project.plush || window.suphyDefaultPlush?.[project.id];
+    return animals.includes(bound) ? bound : animals[index % animals.length];
+  };
   const customAnimals = ["cat", "koala", "duck"];
   const customFields = ["name_zh", "name_en", "meaning_zh", "meaning_en"];
   const storageKey = "suphy.claw.plushies.v1";
@@ -353,13 +355,11 @@ const clawMachine = (() => {
     active = true;
     const visible = [...projectsById.values()].filter(project => !project.parent_id
       && project.id !== "games" && project.id !== "claw-machine");
-    const current = JSON.stringify(visible.map(({ id, name_zh, name_en }) => [id, name_zh, name_en]));
+    const current = JSON.stringify(visible.map(({ id, name_zh, name_en, plush }) => [id, name_zh, name_en, plush]));
     if (current !== signature) {
       cancelGrab();
       signature = current;
-      learning = visible.map((project, index) => ({
-        ...project, animal: plushByProject.get(project.id) || animals[index % animals.length]
-      }));
+      learning = visible.map((project, index) => ({ ...project, animal: boundAnimal(project, index) }));
       updateProjects();
       openTray(0);
     } else {

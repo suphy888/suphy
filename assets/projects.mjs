@@ -24,3 +24,14 @@ export const projectIcons = {
   music: "音符", piano: "钢琴", mandarin: "字母", pencil: "铅笔", pinyin: "喇叭", buddies: "伙伴",
   pokeball: "圆点", cube: "立方体", origami: "折纸", games: "游戏手柄", claw: "抓爪"
 };
+
+// Plush companions a subject can be bound to (settings 项目 form). The image
+// lives at /assets/portal/plush/<id>.webp; the binding is stored on the
+// project row (projects.plush) and shown in the main menu and claw machine.
+export const plushAnimals = {
+  bear: "小熊 Bear", rabbit: "兔子 Rabbit", panda: "熊猫 Panda", fox: "狐狸 Fox",
+  frog: "青蛙 Frog", bird: "小鸟 Bird", cat: "小猫 Cat", koala: "考拉 Koala", duck: "小鸭 Duck"
+};
+export const defaultPlush = {
+  math: "bear", music: "rabbit", mandarin: "panda", buddies: "fox", cube: "frog", origami: "bird"
+};

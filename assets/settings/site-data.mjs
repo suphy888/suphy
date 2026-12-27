@@ -1,4 +1,4 @@
-import { projectIcons } from "../projects.mjs";
+import { plushAnimals, projectIcons } from "../projects.mjs";
 
 const byId = id => document.getElementById(id);
 const projectName = project => project.name_zh + " · " + project.name_en;
@@ -24,6 +24,8 @@ export function initProjects({ save }) {
   let editing = null;
 
   projectForm.elements.icon.replaceChildren(...Object.entries(projectIcons).map(([id, label]) => new Option(label, id)));
+  projectForm.elements.plush.replaceChildren(new Option("不绑定 None", ""),
+    ...Object.entries(plushAnimals).map(([id, label]) => new Option(label, id)));
 
   function parentOptions() {
     const options = [];
@@ -45,7 +47,7 @@ export function initProjects({ save }) {
     fields.id.readOnly = !!project;
     parentOptions();
     if (project) {
-      for (const name of ["id", "parent_id", "icon", "name_zh", "name_en", "description", "description_en"]) {
+      for (const name of ["id", "parent_id", "icon", "plush", "name_zh", "name_en", "description", "description_en"]) {
         fields[name].value = project[name] ?? "";
       }
     }
@@ -67,7 +69,8 @@ export function initProjects({ save }) {
       button.type = "button";
       button.dataset.project = project.id;
       if (project.id === editing) button.setAttribute("aria-current", "true");
-      const meta = node("small", project.id + " · " + projectIcons[project.icon], "token-meta");
+      const meta = node("small", project.id + " · " + projectIcons[project.icon]
+        + (project.plush ? " · 娃娃 " + (plushAnimals[project.plush] ?? project.plush) : ""), "token-meta");
       button.append(meta);
       button.onclick = () => {
         projectEditor(project);
@@ -89,7 +92,8 @@ export function initProjects({ save }) {
     const selected = editing;
     const fields = Object.fromEntries(new FormData(projectForm));
     const saved = await save(event.submitter, {
-      ...fields, action: selected ? "updateProject" : "createProject", parent_id: fields.parent_id || null
+      ...fields, action: selected ? "updateProject" : "createProject",
+      parent_id: fields.parent_id || null, plush: fields.plush || null
     }, "已保存项目。");
     if (saved && editing === selected) projectEditor(projects.get(fields.id));
   };

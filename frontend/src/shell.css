@@ -71,3 +71,7 @@ body > #portal-main { animation: shell-wait 0s 3s both; }
   .shell-mode-label { display: none; }
   .shell-mode .shell-icon { margin: 0; }
 }
+
+.shell-nav-plush { width: 34px; height: 34px; margin-left: auto; object-fit: contain; flex: none; }
+.is-compact .shell-nav-plush { display: none; }
+@media (max-width: 720px) { .shell-nav-plush { display: none; } }

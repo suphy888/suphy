@@ -70,7 +70,7 @@ onUnmounted(() => {
         </button>
         <button v-for="project in nav.roots" :key="project.id" type="button" class="shell-nav-item" :data-go="'project:' + project.id"
           :title="project.name_zh + ' ' + project.name_en" :aria-label="project.name_zh + ' ' + project.name_en" :aria-current="nav.active === project.id ? 'page' : undefined">
-          <component :is="projectIcon(project.icon)" class="shell-icon" aria-hidden="true" /><span class="shell-nav-label">{{ project.name_zh }}<span class="en">{{ project.name_en }}</span></span>
+          <component :is="projectIcon(project.icon)" class="shell-icon" aria-hidden="true" /><span class="shell-nav-label">{{ project.name_zh }}<span class="en">{{ project.name_en }}</span></span><img v-if="project.plush" class="shell-nav-plush" :src="'/assets/portal/plush/' + project.plush + '.webp'" alt="" aria-hidden="true" draggable="false">
         </button>
         <button type="button" class="shell-nav-item shell-nav-settings" data-page="settings" title="系统配置 Settings" aria-label="配置 Settings" :aria-current="nav.active === 'settings' ? 'page' : undefined">
           <SlidersHorizontal class="shell-icon" aria-hidden="true" /><span class="shell-nav-label">配置<span class="en">Settings</span></span>

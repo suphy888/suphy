@@ -218,7 +218,8 @@ function renderPortalProjects(projects) {
   grid.replaceChildren();
   document.getElementById("home-empty").hidden = roots.length > 0;
   navRoots = roots.map(function (project) {
-    return { id: project.id, icon: project.icon, name_zh: project.name_zh, name_en: project.name_en };
+    return { id: project.id, icon: project.icon, name_zh: project.name_zh, name_en: project.name_en,
+      plush: project.plush || window.suphyDefaultPlush?.[project.id] || null };
   });
   roots.forEach(function (project) {
     grid.append(projectCard(project));
@@ -256,6 +257,8 @@ function loadPortalProjects() {
   }).catch(function () { /* Keep the projects shown when the service is unavailable. */ });
 }
 import("/assets/projects.mjs").then(function (module) {
+  window.suphyDefaultPlush = module.defaultPlush;
+  window.suphyPlushAnimals = module.plushAnimals;
   renderPortalProjects(module.defaultProjects);
   return loadPortalProjects();
 });
