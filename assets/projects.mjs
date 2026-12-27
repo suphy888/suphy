@@ -12,7 +12,9 @@ export const defaultProjects = [
   ["buddies", "buddies", "学习伙伴", "Learning Buddies", "和喜欢的伙伴一起学，学什么都更有劲。", "Learn together with your favourite buddies.", null],
   ["pokemon", "pokeball", "宝可梦", "Pokémon", "最初的伙伴图鉴：9 个地区、27 只最初的伙伴，还有电属性伙伴。", "The first partners field guide — 27 partners from 9 regions, plus Electric friends.", "buddies"],
   ["cube", "cube", "魔方", "Rubik's Cube", "", "", null],
-  ["origami", "origami", "折纸", "Origami", "", "", null]
+  ["origami", "origami", "折纸", "Origami", "", "", null],
+  ["games", "games", "游戏", "Games", "玩小游戏，发现下一个想学的栏目。", "Play a game and discover what to learn next.", null],
+  ["claw-machine", "claw", "抓娃娃机", "Claw Machine", "瞄准毛绒动物，抓出一个学习栏目。", "Aim for a plush animal and catch a learning section.", "games"]
 ].map(([id, icon, name_zh, name_en, description, description_en, parent_id]) => ({
   id, icon, name_zh, name_en, description, description_en, parent_id
 }));
@@ -20,5 +22,5 @@ export const defaultProjects = [
 export const projectIcons = {
   project: "通用", math: "计算器", times: "乘法表", plus: "加号", logic: "拼图",
   music: "音符", piano: "钢琴", mandarin: "字母", pencil: "铅笔", pinyin: "喇叭", buddies: "伙伴",
-  pokeball: "圆点", cube: "立方体", origami: "折纸"
+  pokeball: "圆点", cube: "立方体", origami: "折纸", games: "游戏手柄", claw: "抓爪"
 };

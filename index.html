@@ -9,10 +9,11 @@
     <link rel="stylesheet" href="/assets/portal/portal.css">
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
+    <link rel="stylesheet" href="/assets/portal/claw-machine.css">
     <link rel="stylesheet" href="/assets/settings/settings.css">
     <link rel="stylesheet" href="/assets/account/profile.css">
     <link rel="stylesheet" href="./assets/theme.css">
-    <link rel="stylesheet" href="/assets/shell/shell.css?v=4630f771f3">
+    <link rel="stylesheet" href="/assets/shell/shell.css?v=73bdeb4145">
     <script src="./assets/theme.js?v=8"></script>
     <script defer src="./assets/account.js"></script>
   </head>
@@ -40,6 +41,57 @@
           <div class="sub" id="cat-description" hidden></div>
         </div>
         <div id="cat-body"></div>
+      </section>
+
+      <!-- ======= CLAW MACHINE ======= -->
+      <section class="view" id="view-claw-machine" aria-labelledby="claw-title">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb"></nav>
+        <div class="page-head">
+          <h1 id="claw-title">抓娃娃机</h1>
+          <p class="sub en" lang="en">Claw Machine</p>
+        </div>
+        <div class="claw-layout">
+          <div class="claw-cabinet" data-claw-cabinet>
+            <div class="claw-marquee" aria-hidden="true">
+              <span>✦</span><strong>抓娃娃机</strong><span>✦</span>
+            </div>
+            <div class="claw-glass" data-claw-glass>
+              <div class="claw-shelf claw-shelf-upper" aria-hidden="true"></div>
+              <div class="claw-shelf claw-shelf-lower" aria-hidden="true"></div>
+              <div class="claw-toys" data-claw-toys></div>
+              <div class="claw-aim" aria-hidden="true"></div>
+              <div class="claw-assembly" aria-hidden="true">
+                <span class="claw-carriage"></span>
+                <span class="claw-cable"></span>
+                <span class="claw-gripper"><i></i><i></i></span>
+                <img class="claw-held" data-claw-held alt="" hidden>
+              </div>
+            </div>
+            <div class="claw-console">
+              <div class="claw-directions" role="group" aria-label="移动抓爪 Move claw">
+                <button type="button" data-claw-move="ArrowLeft" aria-label="向左 Left">←</button>
+                <button type="button" data-claw-move="ArrowRight" aria-label="向右 Right">→</button>
+                <button type="button" data-claw-move="ArrowUp" aria-label="上排 Upper row">↑</button>
+                <button type="button" data-claw-move="ArrowDown" aria-label="下排 Lower row">↓</button>
+              </div>
+              <button type="button" class="claw-grab" data-claw-grab>抓取 <span lang="en">Grab</span></button>
+            </div>
+            <div class="claw-rack">
+              <span class="claw-hatch" aria-hidden="true">↓</span>
+              <button type="button" class="claw-tray-next" data-claw-next hidden>换一批玩偶 <span lang="en">Next tray</span> ›</button>
+            </div>
+          </div>
+          <aside class="panel claw-collection" aria-labelledby="claw-collection-title">
+            <div class="claw-collection-head">
+              <h2 class="sec" id="claw-collection-title">我的玩偶 <span class="en" lang="en">My plushies</span></h2>
+              <span class="claw-count" data-claw-count></span>
+            </div>
+            <p class="sec-note">点选玩偶或用方向键瞄准，按空格键或「抓取」下爪。</p>
+            <p class="claw-status" role="status" data-claw-status></p>
+            <ul class="claw-prizes" data-claw-prizes></ul>
+            <button type="button" class="btn ghost claw-reset" data-claw-reset hidden>再玩一次 <span class="en" lang="en">Play again</span></button>
+          </aside>
+        </div>
       </section>
 
       <!-- ======= ADDITION ======= -->
@@ -1117,7 +1169,8 @@
     <script src="/assets/portal/pinyin.js"></script>
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
+    <script src="/assets/portal/claw-machine.js"></script>
     <script src="/assets/portal/multiplication.js"></script>
-    <script type="module" src="/assets/shell/shell.js?v=4630f771f3"></script>
+    <script type="module" src="/assets/shell/shell.js?v=73bdeb4145"></script>
   </body>
 </html>

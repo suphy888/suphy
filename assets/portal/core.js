@@ -32,17 +32,19 @@ var ICONS = {
   mandarin: '<svg class="lucide lucide-square-letter-z" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M9 8h5.501a.5.5 0 0 1 .37.836L9.13 15.164A.5.5 0 0 0 9.5 16H15" /> <rect width="18" height="18" x="3" y="3" rx="2" /> </svg>',
   pencil: LUCIDE.pencil,
   logic: LUCIDE.puzzle,
+  games: '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4m-2-2v4m7-1h.01m3-2h.01M6 7h12a3 3 0 0 1 3 2.5l1 6a2.3 2.3 0 0 1-3.8 2.1L15 15H9l-3.2 2.6A2.3 2.3 0 0 1 2 15.5l1-6A3 3 0 0 1 6 7z"/></svg>',
+  claw: '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v6m-3 0h6v5H9zM9 12l-4 5 3 4m7-9 4 5-3 4"/></svg>',
   pokeball: '<svg class="lucide lucide-circle-dot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <circle cx="12" cy="12" r="1" /> <circle cx="12" cy="12" r="10" /> </svg>',
   pinyin: '<svg class="lucide lucide-volume-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /> </svg>',
   buddies: LUCIDE.users
 };
 
-var projectPages = new Set(["addition", "multiplication", "logic", "piano", "hanzi", "pinyin", "pokemon"]);
+var projectPages = new Set(["addition", "multiplication", "logic", "piano", "hanzi", "pinyin", "pokemon", "claw-machine"]);
 var projectsById = new Map();
 var projectSnapshot = "";
 var currentProject = null;
 var currentView = "home";
-var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon", settings: "view-settings", account: "view-account" };
+var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon", "claw-machine": "view-claw-machine", settings: "view-settings", account: "view-account" };
 
 function projectElement(tag, className, text) {
   var element = document.createElement(tag);
@@ -115,6 +117,7 @@ function openTool(name) {
 
 function show(viewName) {
   if (currentView === "settings" && viewName !== "settings") window.siteTheme?.endPreview();
+  if (currentView === "claw-machine" && viewName !== "claw-machine") stopClawMachine();
   currentView = viewName;
   recordView();
   for (var k in views) document.getElementById(views[k]).classList.toggle("on", k === viewName);
@@ -128,6 +131,7 @@ function show(viewName) {
   if (viewName === "hanzi" && typeof initHanzi === "function") initHanzi();
   if (viewName === "pinyin" && typeof initPinyin === "function") initPinyin();
   if (viewName === "pokemon" && typeof initPokemon === "function") initPokemon();
+  if (viewName === "claw-machine") initClawMachine();
   if (Object.hasOwn(toolViews, viewName)) openTool(viewName);
   window.scrollTo(0, 0);
 }
@@ -185,7 +189,7 @@ function renderProject(project) {
   body.replaceChildren();
   if (projectPages.has(project.id)) {
     var start = projectControl(project, "btn project-start", true);
-    start.textContent = "开始学习 Start ›";
+    start.textContent = project.id === "claw-machine" ? "开始游戏 Play ›" : "开始学习 Start ›";
     body.append(start);
   }
   if (project.children.length) {
@@ -224,6 +228,10 @@ function renderPortalProjects(projects) {
     if (!project) { show("home"); return; }
     renderProject(project);
   }
+  if (currentView === "claw-machine") {
+    if (!projectsById.has("claw-machine")) { show("home"); return; }
+    initClawMachine();
+  }
   updateProjectNavigation();
 }
 
@@ -236,7 +244,7 @@ document.addEventListener("click", function (event) {
     return;
   }
   var page = event.target.closest("[data-page]");
-  if (page) show(page.dataset.page);
+  if (page && (page.dataset.page !== "claw-machine" || projectsById.has("claw-machine"))) show(page.dataset.page);
 });
 
 // A signed-in account receives only the projects visible to it.
@@ -260,6 +268,7 @@ function openFromAddress() {
   var page = location.hash.slice(1);
   if (Object.hasOwn(toolViews, page)) { show(page); return true; }
   if (!projectPages.has(page)) return false;
+  if (page === "claw-machine" && projectSnapshot && !projectsById.has(page)) return false;
   history.replaceState(null, "", location.pathname + location.search);
   show(page);
   return true;
@@ -272,5 +281,6 @@ window.addEventListener("popstate", function (event) {
   var entry = event.state;
   var project = entry?.view === "category" ? projectsById.get(entry.project) : null;
   if (project) { renderProject(project); show("category"); }
+  else if (entry?.view === "claw-machine" && !projectsById.has(entry.view)) show("home");
   else show(projectPages.has(entry?.view) ? entry.view : "home");
 });
