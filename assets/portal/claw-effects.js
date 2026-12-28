@@ -337,18 +337,6 @@ const createClawEffects = (glass, { back, front }) => {
     }
   }
 
-  // Reduced motion: a mark that stays where it is and fades.
-  function still(x, y, color) {
-    add({ max: .8, paint(pen, part, t) {
-      light(pen, x, y, 90, color, 1 - t);
-      pen.globalAlpha = 1 - t;
-      pen.strokeStyle = color;
-      pen.lineWidth = 5;
-      circle(pen, x, y, 62);
-      pen.stroke();
-    } });
-  }
-
   // Light is drawn in from all around while the claw is shutting on a plushie.
   function gather(point, plushHeight) {
     fit(plushHeight);
@@ -368,16 +356,14 @@ const createClawEffects = (glass, { back, front }) => {
     fit(plushHeight);
     age = 0;
     const { x, y } = doll = place(point);
-    if (calm) {
-      still(x, y, style === "bubbles" ? "#2f9fe0" : "#ffb400");
-      return;
-    }
     const caught = style !== "bubbles";
     ({ hold, shake, dark } = styles[style]);
     if (gold) {
       hold *= 1.6;
       shake *= 1.5;
     }
+    // Reduced motion keeps the burst, which answers the player's own press, but the window stays still.
+    if (calm) shake = 0;
     if (caught) {
       squash = -.22;
       bounce = 9;

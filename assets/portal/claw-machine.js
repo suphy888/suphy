@@ -640,7 +640,7 @@ const clawMachine = (() => {
     } else if (happened === "stop") {
       sounds.open();
       const tip = clawRules.tip(claw);
-      if (nextBurst === "magic" && !motionPreference.matches && clawRules.grab(toys, tip, body, record.level, boosts()).ring) {
+      if (nextBurst === "magic" && clawRules.grab(toys, tip, body, record.level, boosts()).ring) {
         effects.gather(tip, plushHeight());
       }
     } else if (happened === "grab") {

@@ -270,7 +270,7 @@
 .claw-effects[data-claw-before] { z-index: 6; }
 .claw-toys, .claw-assembly { translate: var(--jolt-x, 0) var(--jolt-y, 0); }
 /* Names and catch zones step back with the light, so the burst stands out. */
-.claw-toy-label, .claw-range { opacity: calc(1 - var(--dark, 0) * .7); }
+.claw-toy-label, .claw-range i { opacity: calc(1 - var(--dark, 0) * .7); }
 /* The caught plushie turns white for the instant the picture holds still. */
 .claw-glass.is-struck .claw-toy.is-held img { filter: brightness(0) invert(1); }
 
