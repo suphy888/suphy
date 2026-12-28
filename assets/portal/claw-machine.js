@@ -21,7 +21,6 @@ const clawMachine = (() => {
   const resultToys = view.querySelector("[data-claw-result-toys]");
   const levelButtons = [...view.querySelectorAll("[data-claw-level]")];
   const grabButton = view.querySelector("[data-claw-grab]");
-  const rangeButton = view.querySelector("[data-claw-range]");
   const cabinet = view.querySelector("[data-claw-cabinet]");
   const levelButton = view.querySelector("[data-claw-change]");
   const motionButton = view.querySelector("[data-claw-motion]");
@@ -75,7 +74,6 @@ const clawMachine = (() => {
   let pressed = null;
   let charging = null;
   let body = { width: 20, height: 24 };
-  let showRange = false;
 
   function readCustom() {
     try {
@@ -201,12 +199,7 @@ const clawMachine = (() => {
     const label = projectElement("span", "claw-toy-label");
     label.append(projectElement("span", "", doll.name_zh), translated("span", "", doll.name_en));
     const range = projectElement("span", "claw-range");
-    range.append(...clawRules.rings.map(({ name, size }) => {
-      const ring = projectElement("i");
-      ring.dataset.ring = name;
-      ring.style.setProperty("--ring", size);
-      return ring;
-    }));
+    range.append(projectElement("i"), projectElement("i"));
     figure.append(range);
     element.append(mood, figure, label);
     Object.assign(toy, { element, moodLabel: mood, range });
@@ -272,7 +265,8 @@ const clawMachine = (() => {
       toy.element.classList.toggle("is-held", toy.held);
       toy.element.classList.toggle("is-gold", toy.gold);
       if (toy.moodLabel.textContent !== (moods[toy.mood] ?? "")) toy.moodLabel.textContent = moods[toy.mood] ?? "";
-      if (showRange) {
+      // The glow is the catch zone itself, so it grows in a fever. Expert keeps it secret.
+      if (record.level !== "hard") {
         const size = clawRules.zone(toy, body, record.level, boost);
         toy.range.style.setProperty("--zone-width", size.x * 2 / body.width * 100 + "%");
         toy.range.style.setProperty("--zone-height", size.y * 2 / body.height * 100 + "%");
@@ -389,8 +383,6 @@ const clawMachine = (() => {
     levelButton.disabled = !playing;
     customizeButton.disabled = playing && mode === "challenge";
     levelButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.clawLevel === record.level)));
-    glass.classList.toggle("shows-range", showRange);
-    rangeButton.setAttribute("aria-pressed", String(showRange));
     soundButton.setAttribute("aria-pressed", String(record.muted));
   }
 
@@ -542,6 +534,37 @@ const clawMachine = (() => {
     setTimeout(() => burst.remove(), 900);
   }
 
+  // Where the tips met: golden sparks on a plushie, a splash of water on nothing.
+  function impact(point, kind) {
+    const burst = projectElement("div", "claw-impact");
+    burst.dataset.kind = kind;
+    burst.setAttribute("aria-hidden", "true");
+    burst.style.left = point.x + "%";
+    burst.style.top = point.y + "%";
+    burst.append(projectElement("b"), projectElement("b"), projectElement("em"));
+    const calm = motionPreference.matches;
+    for (let index = 0; index < (calm ? 0 : kind === "sparks" ? 18 : 18); index++) {
+      const piece = projectElement("i");
+      const { style } = piece;
+      if (kind === "sparks") {
+        style.setProperty("--turn", (index + Math.random() * .7) / 18 + "turn");
+        style.setProperty("--far", (index % 2 ? 2.6 : 4.4) + Math.random() * 1.6 + "em");
+      } else {
+        // Drops leave upwards in a fan, then fall.
+        const side = index / 17 * 2 - 1;
+        style.setProperty("--dx", side * (2.8 + Math.random() * 2.4) + "em");
+        style.setProperty("--up", -(1.8 + (1 - Math.abs(side)) * 2.6 + Math.random() * 1.4) + "em");
+        style.setProperty("--size", .35 + Math.random() * .5 + "em");
+      }
+      burst.append(piece);
+    }
+    glass.append(burst);
+    setTimeout(() => burst.remove(), 750);
+    if (kind !== "sparks" || calm) return;
+    glass.classList.add("is-hit");
+    setTimeout(() => glass.classList.remove("is-hit"), 260);
+  }
+
   function collect(caught) {
     const { level } = record;
     for (const toy of caught) {
@@ -566,13 +589,8 @@ const clawMachine = (() => {
   };
 
   function shutOn(point) {
-    const spot = projectElement("span", "claw-spot");
-    spot.style.left = point.x + "%";
-    spot.style.top = point.y + "%";
-    glass.append(spot);
-    setTimeout(() => spot.remove(), 500);
-
     const { ring, holds, toys: caught } = clawRules.grab(toys, point, body, record.level, boosts());
+    impact(point, ring ? "sparks" : "splash");
     if (!ring) {
       const [zh, en] = misaims[clawRules.advice(toys, point, body)];
       streak = 0;
@@ -598,7 +616,7 @@ const clawMachine = (() => {
     const zh = caught.map(toy => toy.doll.name_zh).join("和");
     const en = caught.map(toy => toy.doll.name_en).join(" and ");
     announce((ring === "inner" ? "完美！" : "抓到了！") + zh, (ring === "inner" ? "Perfect! " : "Got it! ") + en, "catch");
-    celebrate(point.x, point.y);
+    if (ring === "inner") celebrate(point.x, point.y);
   }
 
   function onClaw(happened) {
@@ -761,16 +779,11 @@ const clawMachine = (() => {
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) grabButton.addEventListener(type, () => letGo("pointer"));
   grabButton.addEventListener("contextmenu", event => event.preventDefault());
-  // Enter and assistive technology cannot hold: one press starts, the next lets go.
+  // Assistive technology clicks and cannot hold: one press starts, the next lets go.
   grabButton.addEventListener("click", event => {
     if (event.detail) return;
     if (charging === "click") letGo("click");
     else charge("click");
-  });
-  rangeButton.addEventListener("click", () => {
-    showRange = !showRange;
-    syncControls();
-    draw();
   });
   new ResizeObserver(measure).observe(glass);
   motionButton.addEventListener("click", () => setPaused(!paused));
@@ -796,6 +809,11 @@ const clawMachine = (() => {
   view.querySelector("[data-claw-menu-open]").addEventListener("click", () => {
     openMenu();
     levelButtons.find(button => button.dataset.clawLevel === record.level).focus();
+  });
+  // A mouse click leaves the keyboard with the game, so Enter means Play and not that button again.
+  for (const button of [...moveButtons, grabButton]) button.addEventListener("mousedown", event => event.preventDefault());
+  for (const button of [motionButton, soundButton]) button.addEventListener("click", event => {
+    if (event.detail && phase === "play") glass.focus({ preventScroll: true });
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && mode === "challenge") setPaused(true);
@@ -832,23 +850,26 @@ const clawMachine = (() => {
   });
   form.querySelector("[data-claw-close]").addEventListener("click", () => dialog.close());
 
-  view.addEventListener("keydown", event => {
-    if (dialog.open || phase !== "play" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  // On the whole page, so the keys keep working after a click anywhere else.
+  document.addEventListener("keydown", event => {
+    if (!active || dialog.open || phase !== "play" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
     if (moveButtons.some(button => button.dataset.clawMove === event.key)) {
       event.preventDefault();
       if (!event.repeat) press(event.key);
-    } else if (event.code === "Space" &&
-      (!event.target.closest("button, a, input, textarea, select, [contenteditable]") || event.target === grabButton)) {
+    } else if ((event.key === "Enter" || event.code === "Space") &&
+      (event.target === grabButton || !event.target.closest("button, a, summary"))) {
+      // Other buttons reached with Tab keep their own Enter and Space.
       event.preventDefault();
-      if (!event.repeat) charge("space");
+      if (!event.repeat) charge(event.code);
     }
   });
-  view.addEventListener("keyup", event => {
+  document.addEventListener("keyup", event => {
+    if (!active) return;
     release(event.key);
-    if (event.code !== "Space") return;
-    letGo("space");
-    // Keep the browser from turning the key into a click as well.
-    if (event.target === grabButton) event.preventDefault();
+    letGo(event.code);
+    // Keep the browser from turning Space into a click as well.
+    if (event.code === "Space" && event.target === grabButton) event.preventDefault();
   });
 
   function init() {
