@@ -9,7 +9,7 @@ Super Sophie is a bilingual Chinese–English learning portal.
 - 数学：乘法页（门户内，表格、口诀、小测验、3D 筹码塔）+ 加法页（互动加法表与小测验）
 - 音乐：钢琴页（五首 0 基础练习曲，动态指法示范）；魔方 / 折纸：占位页，内容准备中
 - 中文：汉字页（220 字，主题字卡、笔顺动画、描红和演化树）
-- 游戏：抓娃娃机（`/#claw-machine`）。九种玩偶动作各不相同，三档难度（轻松、普通、高手），可以玩 60 秒挑战或不计时的慢慢玩。抓到的玩偶在成就墙上点亮，学习玩偶可以进入对应栏目；小猫、考拉、小鸭可以自定义中英文名称和含义。成就和设置保存在当前浏览器，与积分无关。
+- 游戏：抓娃娃机（`/#claw-machine`）。左右移动爪子，按住 Play 的时长决定下爪深度，松手后爪子下降、张开、合拢，合拢点落在娃娃的可抓范围内就抓住。九种玩偶动作各不相同，三档难度（轻松、普通、高手），可以玩 60 秒挑战或不计时的慢慢玩。抓到的玩偶在成就墙上点亮，学习玩偶可以进入对应栏目；小猫、考拉、小鸭可以自定义中英文名称和含义。成就和设置保存在当前浏览器，与积分无关。
 
 ## 中英双语要求 · Bilingual requirements
 
@@ -62,7 +62,7 @@ Super Sophie is a bilingual Chinese–English learning portal.
 ## 代码结构
 
 - `frontend/`：门户 Vue 外壳源码（`src/Shell.vue`，设计变量在 `assets/tokens.css`（UI Studio「清爽绿」第 44 版），更新时从 [UI Studio](https://project-space-ui.chenponsh.workers.dev/tokens.css) 下载覆盖并重新构建，Element Plus 映射在 `frontend/src/element.css`）。在 `frontend/` 里 `npm ci && npm run build` 生成 `assets/shell/shell.js`、`shell.css` 并更新 `index.html` 里的版本号；构建结果随代码提交，Cloudflare Pages 无需构建步骤，CI 会核对构建结果是否最新。`core.js` 通过 `window.suphyNav` 和 `suphy:nav` 事件把项目树交给外壳，`account.js` 通过 `suphy:account` 交出账号显示文字。
-- `index.html`：门户页面骨架；栏目脚本在 `assets/portal/`（`core` 导航与项目树，`addition`、`piano`、`hanzi`、`pinyin`、`pokemon`、`logic`、`claw-machine` 各一份；`claw-rules` 是抓娃娃机的玩偶动作、难度数值和抓取判定，不碰页面，由 `tests/claw.test.mjs` 测试），样式在 `assets/portal/portal.css`（乘法与拼音另有各自的样式文件）。
+- `index.html`：门户页面骨架；栏目脚本在 `assets/portal/`（`core` 导航与项目树，`addition`、`piano`、`hanzi`、`pinyin`、`pokemon`、`logic`、`claw-machine` 各一份；`claw-rules` 是抓娃娃机的玩偶动作、爪子流程、难度数值和抓取判定（可抓范围分内中外三层，成功率在 `rings` 里设置，目前都是 100%），不碰页面，由 `tests/claw.test.mjs` 测试），样式在 `assets/portal/portal.css`（乘法与拼音另有各自的样式文件）。
 - `assets/portal/multiplication.js`、`multiplication.css`、`multiplication/`：乘法页的脚本、样式（限定在 `#view-multiplication` 内）和手指法图片；`math/multiplication/index.html` 只保留跳转。
 - `assets/account/`：「个人中心」的脚本和样式，首次打开时加载脚本；页面结构在 `index.html` 的 `#view-account`。
 - `assets/settings/`：「配置」的脚本和样式，首次打开配置时加载脚本；页面结构在 `index.html` 的 `#view-settings`。样式只在 `.admin-ui` 内生效，个人中心也用它。

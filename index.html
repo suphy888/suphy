@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/assets/portal/portal.css">
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
-    <link rel="stylesheet" href="/assets/portal/claw-machine.css?v=3">
+    <link rel="stylesheet" href="/assets/portal/claw-machine.css?v=4">
     <link rel="stylesheet" href="/assets/settings/settings.css">
     <link rel="stylesheet" href="/assets/account/profile.css">
     <link rel="stylesheet" href="./assets/theme.css">
@@ -53,19 +53,19 @@
         <div class="claw-layout">
           <div class="claw-cabinet" data-claw-cabinet>
             <div class="claw-marquee" aria-hidden="true">
-              <span>✦</span><strong>抓娃娃机 <small lang="en">Claw Machine</small></strong><span>✦</span>
+              <strong>抓娃娃机 <small lang="en">Claw Machine</small></strong>
             </div>
             <div class="claw-glass" data-claw-glass tabindex="0" role="group" aria-label="抓娃娃机玻璃窗 Claw machine window" aria-describedby="claw-how-to">
-              <div class="claw-shelf claw-shelf-upper" aria-hidden="true"></div>
-              <div class="claw-shelf claw-shelf-lower" aria-hidden="true"></div>
+              <div class="claw-shelf" aria-hidden="true"></div>
+              <div class="claw-shelf" aria-hidden="true"></div>
+              <div class="claw-shelf" aria-hidden="true"></div>
               <div class="claw-toys" data-claw-toys></div>
               <div class="claw-aim" aria-hidden="true"></div>
+              <div class="claw-mark" aria-hidden="true"></div>
               <div class="claw-assembly" aria-hidden="true">
                 <span class="claw-carriage"></span>
                 <span class="claw-cable"></span>
                 <span class="claw-gripper"><i></i><i></i></span>
-                <img class="claw-held" data-claw-held alt="" hidden>
-                <img class="claw-held claw-held-friend" data-claw-held alt="" hidden>
               </div>
               <div class="claw-hud" data-claw-hud hidden>
                 <span class="claw-pill claw-time"><span data-claw-time>60</span> 秒 <span lang="en">s</span></span>
@@ -76,11 +76,11 @@
               <div class="claw-screen" data-claw-menu>
                 <div class="claw-levels" role="group" aria-label="难度 Level">
                   <button type="button" data-claw-level="easy" aria-pressed="true"><strong>轻松</strong> <span lang="en">Easy</span><small>5 岁起 <span lang="en">Ages 5+</span></small></button>
-                  <button type="button" data-claw-level="normal" aria-pressed="false"><strong>普通</strong> <span lang="en">Normal</span><small>会躲会晃 <span lang="en">They dodge</span></small></button>
+                  <button type="button" data-claw-level="normal" aria-pressed="false"><strong>普通</strong> <span lang="en">Normal</span><small>要提前量 <span lang="en">Aim ahead</span></small></button>
                   <button type="button" data-claw-level="hard" aria-pressed="false"><strong>高手</strong> <span lang="en">Expert</span><small>大人也难 <span lang="en">Tough for adults</span></small></button>
                 </div>
                 <div class="claw-starts">
-                  <button type="button" class="claw-grab" data-claw-start="challenge">60 秒挑战 <span lang="en">60-second challenge</span></button>
+                  <button type="button" class="claw-main" data-claw-start="challenge">60 秒挑战 <span lang="en">60-second challenge</span></button>
                   <button type="button" class="claw-plain" data-claw-start="free">慢慢玩 <span lang="en">Free play</span></button>
                 </div>
               </div>
@@ -89,23 +89,23 @@
                 <p class="claw-result-note" data-claw-result-note></p>
                 <ul class="claw-result-toys" data-claw-result-toys></ul>
                 <div class="claw-starts">
-                  <button type="button" class="claw-grab" data-claw-again>再来一局 <span lang="en">Play again</span></button>
+                  <button type="button" class="claw-main" data-claw-again>再来一局 <span lang="en">Play again</span></button>
                   <button type="button" class="claw-plain" data-claw-menu-open>换难度 <span lang="en">Change level</span></button>
                 </div>
               </div>
             </div>
             <div class="claw-console">
               <div class="claw-directions" role="group" aria-label="移动抓爪 Move claw">
-                <button type="button" data-claw-move="ArrowLeft" aria-label="向左 Left">←</button>
-                <button type="button" data-claw-move="ArrowRight" aria-label="向右 Right">→</button>
-                <button type="button" data-claw-move="ArrowUp" aria-label="上排 Upper row">↑</button>
-                <button type="button" data-claw-move="ArrowDown" aria-label="下排 Lower row">↓</button>
+                <button type="button" data-claw-move="ArrowLeft" aria-label="向左 Left"><span aria-hidden="true">◀</span></button>
+                <button type="button" data-claw-move="ArrowRight" aria-label="向右 Right"><span aria-hidden="true">▶</span></button>
               </div>
-              <button type="button" class="claw-grab" data-claw-grab><span class="claw-grab-label" data-claw-grab-label>抓取</span></button>
+              <p class="claw-guide" aria-hidden="true"><span>按住蓄力</span><span>松手下爪</span><span lang="en">Hold, let go</span></p>
+              <button type="button" class="claw-play" data-claw-grab aria-label="Play 按住蓄力，松开下爪 Hold to charge, let go to drop"><span class="claw-play-dome" aria-hidden="true">PLAY</span></button>
             </div>
             <div class="claw-rack">
               <span class="claw-hatch" aria-hidden="true">↓</span>
               <button type="button" class="claw-tray-next" data-claw-sound aria-pressed="false">静音 <span lang="en">Mute</span></button>
+              <button type="button" class="claw-tray-next" data-claw-range aria-pressed="false">显示范围 <span lang="en">Show range</span></button>
               <button type="button" class="claw-tray-next" data-claw-motion aria-pressed="false" disabled>暂停 <span lang="en">Pause</span></button>
               <button type="button" class="claw-tray-next" data-claw-change disabled>换难度 <span lang="en">Change level</span></button>
             </div>
@@ -116,8 +116,8 @@
               <span class="claw-count" data-claw-count></span>
             </div>
             <p class="sec-note claw-copy" id="claw-how-to">
-              <span>点玻璃窗或按住方向键移动爪子，按空格键或「抓取」下爪。抓得越正越牢；快滑掉时，马上再按一次！</span>
-              <span class="en" lang="en">Tap the window or hold the arrow keys to move the claw, then press Space or Grab. Centre it for a firm grip. If it slips, press again fast!</span>
+              <span>用左右键或点玻璃窗移动爪子。按住 Play（或空格键）蓄力，按得越久，爪子下得越深。松手后爪子下降、张开、合拢，合拢时碰到娃娃就抓住了。</span>
+              <span class="en" lang="en">Move the claw with left and right, or tap the window. Hold Play (or Space): the longer you hold, the deeper it goes. Let go and it drops, opens and shuts. Shut it on a plushie to catch it.</span>
             </p>
             <p class="claw-status" role="status" data-claw-status></p>
             <p class="sec-note claw-copy">
@@ -1239,8 +1239,8 @@
     <script src="/assets/portal/pinyin.js"></script>
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
-    <script src="/assets/portal/claw-rules.js?v=3"></script>
-    <script src="/assets/portal/claw-machine.js?v=3"></script>
+    <script src="/assets/portal/claw-rules.js?v=4"></script>
+    <script src="/assets/portal/claw-machine.js?v=4"></script>
     <script src="/assets/portal/multiplication.js"></script>
     <script type="module" src="/assets/shell/shell.js?v=ee2017f478"></script>
   </body>

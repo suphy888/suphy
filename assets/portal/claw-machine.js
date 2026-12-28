@@ -1,12 +1,10 @@
 /* The portal supplies the same visible project tree used for its navigation.
-   claw-rules.js decides how plushies move and what a grab catches; this file draws it. */
+   claw-rules.js decides how plushies and the claw move and what a grab catches; this file draws it. */
 "use strict";
 
 const clawMachine = (() => {
   const view = document.getElementById("view-claw-machine");
   const glass = view.querySelector("[data-claw-glass]");
-  const held = [...view.querySelectorAll("[data-claw-held]")];
-  const aimLine = view.querySelector(".claw-aim");
   const tray = view.querySelector("[data-claw-toys]");
   const wall = view.querySelector("[data-claw-prizes]");
   const status = view.querySelector("[data-claw-status]");
@@ -23,7 +21,8 @@ const clawMachine = (() => {
   const resultToys = view.querySelector("[data-claw-result-toys]");
   const levelButtons = [...view.querySelectorAll("[data-claw-level]")];
   const grabButton = view.querySelector("[data-claw-grab]");
-  const grabLabel = view.querySelector("[data-claw-grab-label]");
+  const rangeButton = view.querySelector("[data-claw-range]");
+  const cabinet = view.querySelector("[data-claw-cabinet]");
   const levelButton = view.querySelector("[data-claw-change]");
   const motionButton = view.querySelector("[data-claw-motion]");
   const soundButton = view.querySelector("[data-claw-sound]");
@@ -49,12 +48,8 @@ const clawMachine = (() => {
   const recordKey = "suphy.claw.record.v1";
   const levelNames = { easy: ["轻松", "Easy"], normal: ["普通", "Normal"], hard: ["高手", "Expert"] };
   const levelIds = Object.keys(clawRules.levels);
-  const moods = { sleep: "Zzz", alert: "!", hug: "♥" };
+  const moods = { sleep: "Zzz", alert: "!", hug: "♥", look: "?" };
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const lanes = [50 / 3, 50, 250 / 3];
-  const DROP = .55;
-  const LIFT = .95;
-
   let custom = readCustom();
   const record = readRecord();
   let dolls = [];
@@ -63,8 +58,6 @@ const clawMachine = (() => {
   let mode = "challenge";
   let active = false;
   let paused = false;
-  let busy = false;
-  let rescue = null;
   let toys = [];
   let claw = clawRules.createClaw();
   let clock = 0;
@@ -80,6 +73,9 @@ const clawMachine = (() => {
   let lastFrame;
   let shownSecond;
   let pressed = null;
+  let charging = null;
+  let body = { width: 20, height: 24 };
+  let showRange = false;
 
   function readCustom() {
     try {
@@ -136,7 +132,7 @@ const clawMachine = (() => {
       audio = new Context();
     }
     if (audio.state === "suspended") audio.resume();
-    for (const [pitch, at, length, type = "triangle", volume = .13, end = pitch] of notes) {
+    return notes.map(([pitch, at, length, type = "triangle", volume = .13, end = pitch]) => {
       const from = audio.currentTime + at;
       const tone = audio.createOscillator();
       const gain = audio.createGain();
@@ -148,16 +144,18 @@ const clawMachine = (() => {
       tone.connect(gain).connect(audio.destination);
       tone.start(from);
       tone.stop(from + length);
-    }
+      return tone;
+    });
   }
   const sounds = {
     start: () => play([523, 0, .12], [659, .12, .12], [784, .24, .25]),
-    drop: () => play([420, 0, .5, "sine", .08, 170]),
+    charge: () => play([170, 0, clawRules.MAX_HOLD, "triangle", .1, 760]),
+    drop: length => play([420, 0, Math.max(.1, length), "sine", .08, 150]),
     grip: () => play([180, 0, .07, "square", .05], [260, .07, .08, "square", .05]),
-    edge: () => play([880, 0, .08, "square", .05], [880, .14, .08, "square", .05]),
     caught: () => play([659, 0, .1], [784, .1, .1], [1047, .2, .3]),
     perfect: () => play([784, 0, .08], [988, .08, .08], [1175, .16, .08], [1568, .24, .35]),
     miss: () => play([240, 0, .22, "sine", .12, 130]),
+    open: () => play([320, 0, .09, "square", .04, 480]),
     slip: () => play([600, 0, .4, "sine", .1, 140]),
     fever: () => play([523, 0, .09], [659, .08, .09], [784, .16, .09], [1047, .24, .09], [1319, .32, .35]),
     tick: () => play([1000, 0, .05, "square", .035]),
@@ -182,7 +180,7 @@ const clawMachine = (() => {
   }
 
   const frozen = () => paused && mode === "challenge";
-  const ready = () => phase === "play" && !busy && !frozen() && (mode === "free" || remaining > 0);
+  const ready = () => phase === "play" && claw.phase === "idle" && !frozen() && (mode === "free" || remaining > 0);
   const feverish = () => clock < feverUntil;
 
   /* ---------- plushies in the window ---------- */
@@ -192,18 +190,26 @@ const clawMachine = (() => {
     const element = projectElement("div", "claw-toy");
     element.dataset.toy = doll.id;
     element.dataset.animal = doll.animal;
-    const body = projectElement("div", "claw-toy-body");
-    body.append(plush(doll));
+    const figure = projectElement("div", "claw-toy-body");
+    figure.append(plush(doll));
     if (doll.animal === "duck") {
       const family = projectElement("span", "claw-family");
       family.append(plush(doll), plush(doll));
-      body.append(family);
+      figure.append(family);
     }
     const mood = projectElement("span", "claw-mood");
     const label = projectElement("span", "claw-toy-label");
     label.append(projectElement("span", "", doll.name_zh), translated("span", "", doll.name_en));
-    element.append(mood, body, label);
-    Object.assign(toy, { element, body, moodLabel: mood });
+    const range = projectElement("span", "claw-range");
+    range.append(...clawRules.rings.map(({ name, size }) => {
+      const ring = projectElement("i");
+      ring.dataset.ring = name;
+      ring.style.setProperty("--ring", size);
+      return ring;
+    }));
+    figure.append(range);
+    element.append(mood, figure, label);
+    Object.assign(toy, { element, moodLabel: mood, range });
     toys.push(toy);
     tray.append(element);
     return toy;
@@ -218,17 +224,23 @@ const clawMachine = (() => {
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  function refill(row) {
+  // New plushies walk in on the emptiest shelf.
+  function refill() {
     const doll = nextDoll();
-    if (doll) addToy(doll, row, row === 0 ? 0 : 99.9);
+    if (!doll) return;
+    const crowd = clawRules.shelves.map((_, row) => toys.filter(toy => toy.row === row).length);
+    const row = crowd.indexOf(Math.min(...crowd));
+    addToy(doll, row, row === 1 ? 99.9 : 0);
   }
 
   function fillTray() {
     toys = [];
     tray.replaceChildren();
-    for (let index = 0; index < lanes.length * 2; index++) {
-      const doll = nextDoll();
-      if (doll) addToy(doll, Math.floor(index / lanes.length), lanes[index % lanes.length]);
+    for (const [row, places] of [[22, 72], [42, 90], [12, 60]].entries()) {
+      for (const x of places) {
+        const doll = nextDoll();
+        if (doll) addToy(doll, row, x);
+      }
     }
   }
 
@@ -237,23 +249,46 @@ const clawMachine = (() => {
     toy.element.remove();
   }
 
+  const boosts = () => {
+    const { help } = clawRules.levels[record.level];
+    return { fever: feverish(), helped: help > 0 && misses >= help };
+  };
+
+  // The rules work in window percentages, so they need to know how big a plushie is on this screen.
+  function measure() {
+    const size = tray.querySelector(".claw-toy-body")?.offsetHeight;
+    if (size && glass.clientWidth) body = { width: size / glass.clientWidth * 100, height: size / glass.clientHeight * 100 };
+  }
+
   function draw() {
+    const boost = boosts();
     for (const toy of toys) {
       const style = toy.element.style;
       style.setProperty("--toy-x", toy.x + "%");
-      style.setProperty("--toy-height", toy.height);
-      style.setProperty("--toy-lift", toy.lift);
+      style.setProperty("--toy-y", toy.y + "%");
       style.setProperty("--toy-tilt", toy.tilt + "deg");
       style.setProperty("--toy-face", toy.face);
-      style.opacity = Math.max(0, Math.min(1, toy.x / 9, (100 - toy.x) / 9));
+      style.opacity = toy.held ? 1 : Math.max(0, Math.min(1, toy.x / 7, (100 - toy.x) / 7));
+      toy.element.classList.toggle("is-held", toy.held);
       toy.element.classList.toggle("is-gold", toy.gold);
       if (toy.moodLabel.textContent !== (moods[toy.mood] ?? "")) toy.moodLabel.textContent = moods[toy.mood] ?? "";
+      if (showRange) {
+        const size = clawRules.zone(toy, body, record.level, boost);
+        toy.range.style.setProperty("--zone-width", size.x * 2 / body.width * 100 + "%");
+        toy.range.style.setProperty("--zone-height", size.y * 2 / body.height * 100 + "%");
+      }
     }
-    glass.style.setProperty("--claw-x", claw.x + "%");
-    // The cable hangs from the carriage: lean it so the claw lands where the rules say.
-    const depth = aimLine.offsetTop + aimLine.offsetHeight;
-    glass.style.setProperty("--claw-lean", -Math.atan2(claw.sway / 100 * glass.clientWidth, depth) + "rad");
-    glass.dataset.row = claw.row;
+    const width = glass.clientWidth;
+    const height = glass.clientHeight;
+    const style = glass.style;
+    style.setProperty("--claw-x", claw.x + "%");
+    style.setProperty("--claw-y", claw.y / 100 * height + "px");
+    style.setProperty("--claw-grip", claw.grip);
+    // The whole cable leans from the carriage, so the tips are where the rules say.
+    style.setProperty("--claw-lean", -Math.atan2(claw.sway / 100 * width, claw.y / 100 * height) + "rad");
+    style.setProperty("--claw-mark", clawRules.depth(claw.hold) + "%");
+    glass.dataset.phase = claw.phase;
+    grabButton.style.setProperty("--charge", claw.phase === "charge" ? claw.hold / clawRules.MAX_HOLD : 0);
     glass.classList.toggle("is-fever", phase === "play" && feverish());
     const second = Math.max(0, Math.ceil(remaining));
     if (second !== shownSecond) {
@@ -272,7 +307,17 @@ const clawMachine = (() => {
     if (!(paused && mode === "free")) {
       for (const toy of toys) if (!toy.held) clawRules.stepToy(toy, dt, { level: record.level, claw, toys, calm });
     }
-    clawRules.stepClaw(claw, dt, { level: record.level, locked: busy, calm });
+    const happened = clawRules.stepClaw(claw, dt, { level: record.level, calm });
+    const tip = clawRules.tip(claw);
+    for (const toy of toys) {
+      if (!toy.held) continue;
+      if (claw.phase === "release") toy.y += 1700 * claw.clock * dt;
+      else {
+        toy.x = tip.x + toy.grip.x;
+        toy.y = tip.y + toy.grip.y;
+      }
+    }
+    if (happened) onClaw(happened);
     const due = tasks.filter(task => task.at <= clock);
     tasks = tasks.filter(task => task.at > clock);
     for (const task of due) task.action();
@@ -286,7 +331,7 @@ const clawMachine = (() => {
         flash("金色玩偶来了！", "Golden plushie!");
       }
     }
-    if (remaining <= 0 && !busy) finishRound();
+    if (remaining <= 0 && claw.phase === "idle") finishRound();
   }
 
   function tick(now) {
@@ -327,9 +372,10 @@ const clawMachine = (() => {
 
   function syncControls() {
     const playing = phase === "play";
-    grabButton.setAttribute("aria-disabled", String(!ready() && !rescue));
-    grabButton.classList.toggle("is-rescue", Boolean(rescue));
-    say(grabLabel, rescue ? "抓紧！" : "抓取", rescue ? "Hold on!" : "Grab");
+    grabButton.setAttribute("aria-disabled", String(!ready() && claw.phase !== "charge"));
+    grabButton.classList.toggle("is-pressed", claw.phase === "charge");
+    cabinet.classList.toggle("is-playing", playing && !frozen());
+    cabinet.dataset.level = record.level;
     moveButtons.forEach(button => { button.disabled = !playing || frozen(); });
     menu.hidden = phase !== "menu";
     result.hidden = phase !== "over";
@@ -342,9 +388,9 @@ const clawMachine = (() => {
     motionButton.setAttribute("aria-pressed", String(paused));
     levelButton.disabled = !playing;
     customizeButton.disabled = playing && mode === "challenge";
-    glass.classList.toggle("is-paused", frozen());
     levelButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.clawLevel === record.level)));
-    glass.dataset.level = record.level;
+    glass.classList.toggle("shows-range", showRange);
+    rangeButton.setAttribute("aria-pressed", String(showRange));
     soundButton.setAttribute("aria-pressed", String(record.muted));
   }
 
@@ -387,9 +433,9 @@ const clawMachine = (() => {
   function setPaused(next) {
     if (phase !== "play" || paused === next) return;
     paused = next;
-    if (paused && mode === "free") toys.forEach(clawRules.settle);
     if (paused) {
       stopMoving();
+      stopCharging();
       say(status, mode === "free" ? "玩偶停下了，可以慢慢瞄准。" : "游戏已暂停。",
         mode === "free" ? "The plushies stopped. Take your time to aim." : "Game paused.");
     } else say(status, "继续！", "Go!");
@@ -404,15 +450,8 @@ const clawMachine = (() => {
 
   /* ---------- rounds ---------- */
 
-  function clearGrab() {
-    busy = false;
-    rescue = null;
-    glass.classList.remove("is-dropping", "is-retracting", "is-slipping", "is-wobbling", "is-swatted", "has-catch");
-    held.forEach(image => { image.hidden = true; });
-  }
-
   function resetGame() {
-    clearGrab();
+    stopCharging();
     tasks = [];
     paused = false;
     pressed = null;
@@ -424,6 +463,7 @@ const clawMachine = (() => {
     earned = new Set();
     toast.hidden = true;
     fillTray();
+    measure();
   }
 
   function openMenu() {
@@ -440,16 +480,15 @@ const clawMachine = (() => {
     resetGame();
     phase = "play";
     // Free play keeps the still window that reduced motion asks for; the button starts it.
-    if (mode === "free" && motionPreference.matches) {
-      paused = true;
-      toys.forEach(clawRules.settle);
-    }
+    paused = mode === "free" && motionPreference.matches;
     sounds.start();
     if (mode === "challenge") announce("60 秒，能抓几只？", "60 seconds. How many can you catch?");
     else announce("慢慢玩，不计时。", "Take your time. No clock.");
     syncControls();
     syncClock();
     glass.focus({ preventScroll: true });
+    // The window and the Play button have to be on screen together.
+    cabinet.scrollIntoView({ block: "nearest" });
   }
 
   function finishRound() {
@@ -486,9 +525,11 @@ const clawMachine = (() => {
 
   /* ---------- grabbing ---------- */
 
-  function celebrate() {
+  function celebrate(x, y) {
     if (motionPreference.matches) return;
     const burst = projectElement("div", "claw-confetti");
+    burst.style.left = x + "%";
+    burst.style.top = y + "%";
     burst.setAttribute("aria-hidden", "true");
     for (let index = 0; index < 16; index++) {
       const piece = projectElement("i");
@@ -501,31 +542,6 @@ const clawMachine = (() => {
     setTimeout(() => burst.remove(), 900);
   }
 
-  function lift(outcome, done) {
-    glass.classList.remove("is-dropping", "is-wobbling");
-    glass.classList.add("is-retracting");
-    if (outcome) glass.classList.add(outcome);
-    after(LIFT, () => {
-      clearGrab();
-      done();
-      syncControls();
-    });
-  }
-
-  function letGo(caught, zh, en, sound) {
-    streak = 0;
-    misses++;
-    sound();
-    announce(zh, en, "miss");
-    lift(caught.length ? "is-slipping" : "", () => {
-      for (const toy of caught) {
-        toy.held = false;
-        toy.element.classList.remove("is-picked");
-      }
-    });
-    syncControls();
-  }
-
   function collect(caught) {
     const { level } = record;
     for (const toy of caught) {
@@ -536,112 +552,135 @@ const clawMachine = (() => {
       if (toy.gold) entry.gold++;
       haul.push(id);
       removeToy(toy);
-      after(.5, () => refill(toy.row));
+      after(.3, refill);
     }
     saveRecord();
     renderWall();
   }
 
-  function secure(caught, grip) {
+  const misaims = {
+    over: ["按太久，爪子伸出去了！", "Too long! The claw went right out."],
+    longer: ["抓空了，再按久一点！", "Missed! Hold a little longer."],
+    shorter: ["抓空了，早一点松手！", "Missed! Let go a little sooner."],
+    aside: ["抓空了，左右没对准！", "Missed! Line it up left and right."]
+  };
+
+  function shutOn(point) {
+    const spot = projectElement("span", "claw-spot");
+    spot.style.left = point.x + "%";
+    spot.style.top = point.y + "%";
+    glass.append(spot);
+    setTimeout(() => spot.remove(), 500);
+
+    const { ring, holds, toys: caught } = clawRules.grab(toys, point, body, record.level, boosts());
+    if (!ring) {
+      const [zh, en] = misaims[clawRules.advice(toys, point, body)];
+      streak = 0;
+      misses++;
+      sounds.miss();
+      announce(zh, en, "miss");
+      return;
+    }
+    sounds.grip();
+    for (const toy of caught) {
+      toy.held = true;
+      toy.mood = "";
+      toy.grip = { x: toy.x - point.x, y: toy.y - point.y };
+    }
+    claw.cargo = true;
+    if (!holds) {
+      claw.slipAt = clawRules.TOP + (claw.y - clawRules.TOP) * .45;
+      return;
+    }
     streak++;
     misses = 0;
-    sounds[grip === "perfect" ? "perfect" : "caught"]();
+    sounds[ring === "inner" ? "perfect" : "caught"]();
     const zh = caught.map(toy => toy.doll.name_zh).join("和");
     const en = caught.map(toy => toy.doll.name_en).join(" and ");
-    const cheer = { perfect: ["完美！", "Perfect! "], steady: ["抓到了！", "Got it! "], saved: ["救回来了！", "Saved! "] }[grip];
-    announce(cheer[0] + zh, cheer[1] + en, "catch");
-    celebrate();
-    lift("has-catch", () => {
-      collect(caught);
+    announce((ring === "inner" ? "完美！" : "抓到了！") + zh, (ring === "inner" ? "Perfect! " : "Got it! ") + en, "catch");
+    celebrate(point.x, point.y);
+  }
+
+  function onClaw(happened) {
+    const carried = toys.filter(toy => toy.held);
+    if (happened === "full") {
+      charging = null;
+      quiet();
+      sounds.drop(claw.hold);
+    } else if (happened === "stop") {
+      sounds.open();
+    } else if (happened === "grab") {
+      shutOn(clawRules.tip(claw));
+    } else if (happened === "slip") {
+      for (const toy of carried) {
+        toy.held = false;
+        toy.above = clawRules.shelves[toy.row] - toy.y;
+      }
+      streak = 0;
+      misses++;
+      sounds.slip();
+      announce("差一点，滑掉了！", "So close! It slipped.", "miss");
+    } else if (happened === "release") {
+      sounds.open();
+    } else if (happened === "delivered") {
+      collect(carried);
       if (streak && streak % clawRules.FEVER_STREAK === 0) {
         feverUntil = clock + clawRules.FEVER;
         sounds.fever();
-        announce("狂欢时刻！爪子变大了", "Fever time! Bigger claw", "fever");
-        after(clawRules.FEVER, syncControls);
+        announce("狂欢时刻！更容易抓到", "Fever time! Easier to catch", "fever");
       }
-    });
+    }
     syncControls();
   }
 
-  function touchDown() {
-    const help = clawRules.levels[record.level].help;
-    const { grip, toys: caught } = clawRules.grab(toys, clawRules.landing(claw), claw.row, record.level,
-      { fever: feverish(), helped: help > 0 && misses >= help });
-    if (!grip) {
-      letGo([], "抓空了！", "Missed!", sounds.miss);
-      return;
-    }
-    caught.forEach((toy, index) => {
-      toy.held = true;
-      toy.element.classList.add("is-picked");
-      held[index].src = sprite(toy.animal);
-      held[index].hidden = false;
-      held[index].classList.toggle("is-gold", toy.gold);
-    });
-    glass.classList.toggle("has-pair", caught.length > 1);
-    if (grip !== "edge") {
-      sounds.grip();
-      secure(caught, grip);
-      return;
-    }
-    // Loose grip: one more press in time saves it.
-    const attempt = rescue = { caught };
-    glass.classList.replace("is-dropping", "is-wobbling");
-    sounds.edge();
-    announce("快滑掉了，再按一次！", "Slipping! Press again!", "edge");
-    syncControls();
-    after(clawRules.levels[record.level].rescue, () => {
-      if (rescue !== attempt) return;
-      rescue = null;
-      letGo(caught, "差一点，滑掉了！", "So close! It slipped.", sounds.slip);
-    });
+  /* ---------- the Play button: hold to charge, let go to drop ---------- */
+
+  let hum;
+  function quiet() {
+    for (const tone of hum ?? []) tone.stop();
+    hum = null;
   }
 
-  function grab() {
-    if (dialog.open || frozen()) return;
-    if (rescue) {
-      const { caught } = rescue;
-      rescue = null;
-      secure(caught, "saved");
-      return;
-    }
-    if (!ready()) return;
-    const swatted = clawRules.swat(claw, toys, record.level);
-    busy = true;
-    claw.target = null;
-    sounds.drop();
-    glass.classList.add("is-dropping");
-    if (swatted) {
-      after(DROP * .5, () => {
-        glass.classList.add("is-swatted");
-        claw.x = Math.max(8, Math.min(92, claw.x + swatted.push));
-        swatted.cat.mood = "alert";
-        flash("小猫拍了一下爪子！", "The cat batted the claw!");
-      });
-    }
-    after(DROP, touchDown);
+  // source names what is holding the button, so only its own release counts.
+  function charge(source) {
+    if (dialog.open || !ready() || !clawRules.press(claw)) return;
+    charging = source;
+    hum = sounds.charge();
     syncControls();
+  }
+
+  function letGo(source) {
+    if (!charging || charging !== source) return;
+    charging = null;
+    quiet();
+    const result = clawRules.release(claw);
+    if (result === "tap") announce("按住 Play，松手下爪", "Hold Play, let go to drop");
+    if (result === "drop") sounds.drop(claw.hold);
+    syncControls();
+  }
+
+  // Pausing, leaving or losing focus while holding does not use up a try.
+  function stopCharging() {
+    charging = null;
+    quiet();
+    clawRules.cancel(claw);
   }
 
   /* ---------- moving the claw ---------- */
 
-  function changeRow(row) {
-    if (!busy) claw.row = row;
-  }
-
   function press(key) {
     if (phase !== "play" || frozen()) return;
-    if (key === "ArrowUp" || key === "ArrowDown") { changeRow(key === "ArrowUp" ? 0 : 1); return; }
-    const direction = key === "ArrowLeft" ? -1 : 1;
     pressed = { key, at: performance.now(), from: claw.x };
     claw.target = null;
-    claw.direction = direction;
+    claw.direction = key === "ArrowLeft" ? -1 : 1;
   }
 
   function release(key) {
     if (pressed?.key !== key) return;
     // A tap moves one step; holding keeps going until let go.
-    if (performance.now() - pressed.at < 160 && !busy) claw.target = Math.max(8, Math.min(92, pressed.from + claw.direction * 5));
+    if (performance.now() - pressed.at < 160 && claw.phase === "idle") {
+      claw.target = Math.max(8, Math.min(92, pressed.from + claw.direction * 4));
+    }
     stopMoving();
   }
 
@@ -711,13 +750,29 @@ const clawMachine = (() => {
   }
   glass.addEventListener("click", event => {
     if (event.target.closest("[data-claw-menu], [data-claw-result]")) return;
-    if (rescue) { grab(); return; }
     if (!ready()) return;
     const bounds = glass.getBoundingClientRect();
     claw.target = Math.max(8, Math.min(92, (event.clientX - bounds.left) / bounds.width * 100));
-    changeRow(event.clientY - bounds.top > bounds.height * .5 ? 1 : 0);
   });
-  grabButton.addEventListener("click", grab);
+  grabButton.addEventListener("pointerdown", event => {
+    if (event.button) return;
+    grabButton.setPointerCapture(event.pointerId);
+    charge("pointer");
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) grabButton.addEventListener(type, () => letGo("pointer"));
+  grabButton.addEventListener("contextmenu", event => event.preventDefault());
+  // Enter and assistive technology cannot hold: one press starts, the next lets go.
+  grabButton.addEventListener("click", event => {
+    if (event.detail) return;
+    if (charging === "click") letGo("click");
+    else charge("click");
+  });
+  rangeButton.addEventListener("click", () => {
+    showRange = !showRange;
+    syncControls();
+    draw();
+  });
+  new ResizeObserver(measure).observe(glass);
   motionButton.addEventListener("click", () => setPaused(!paused));
   levelButton.addEventListener("click", () => {
     openMenu();
@@ -745,10 +800,15 @@ const clawMachine = (() => {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && mode === "challenge") setPaused(true);
   });
-  window.addEventListener("blur", stopMoving);
+  window.addEventListener("blur", () => {
+    stopMoving();
+    if (!charging) return;
+    stopCharging();
+    syncControls();
+  });
 
   customizeButton.addEventListener("click", () => {
-    if (busy || phase === "play" && mode === "challenge" && !paused) return;
+    if (claw.phase !== "idle") return;
     fillEditor();
     dialog.showModal();
   });
@@ -780,13 +840,15 @@ const clawMachine = (() => {
     } else if (event.code === "Space" &&
       (!event.target.closest("button, a, input, textarea, select, [contenteditable]") || event.target === grabButton)) {
       event.preventDefault();
-      if (!event.repeat) grab();
+      if (!event.repeat) charge("space");
     }
   });
   view.addEventListener("keyup", event => {
     release(event.key);
-    // The press already grabbed; keep the button from clicking again.
-    if (event.code === "Space" && event.target === grabButton) event.preventDefault();
+    if (event.code !== "Space") return;
+    letGo("space");
+    // Keep the browser from turning the key into a click as well.
+    if (event.target === grabButton) event.preventDefault();
   });
 
   function init() {
@@ -803,7 +865,7 @@ const clawMachine = (() => {
         // Keep the round going; only plushies this account can no longer see leave.
         for (const toy of toys.filter(toy => !toy.held && !dolls.some(doll => doll.id === toy.doll.id))) {
           removeToy(toy);
-          refill(toy.row);
+          refill();
         }
       } else openMenu();
     }
