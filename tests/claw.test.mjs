@@ -90,20 +90,41 @@ test("The claw cannot move sideways once Play is held", () => {
   assert.equal(claw.x, x);
 });
 
-test("A catch goes to the hatch and the claw returns; a slip lets go on the way up", () => {
+test("A catch is lifted, shown and tossed out on the right, then the claw returns; a slip lets go on the way up", () => {
   const claw = rules.createClaw();
   hold(claw, .6);
   rules.release(claw);
   runClaw(claw, "grab");
   claw.cargo = true;
-  assert.deepEqual(runClaw(claw, "ready").map(([name]) => name), ["top", "release", "delivered", "ready"]);
+  const ceremony = runClaw(claw, "release");
+  assert.deepEqual(ceremony.map(([name]) => name), ["show", "release"]);
+  assert.ok(claw.x > 75 && claw.y > rules.TOP, "it lets go on the right, below the rail");
+  assert.ok(rules.celebrating(claw));
+  const from = claw.x;
+  const start = claw.clock;
+  const end = runClaw(claw, "delivered");
+  assert.ok(from + rules.toss(start + end[0][1]).x > 110, "the plushie is out of the window by then");
+  assert.ok(!rules.celebrating(claw));
+  assert.deepEqual(runClaw(claw, "ready").map(([name]) => name), ["ready"]);
   assert.equal(claw.x, 50);
+  assert.equal(claw.y, rules.TOP);
+
+  // A catch right of the exit is not carried back.
+  claw.x = 92;
+  hold(claw, .6);
+  rules.release(claw);
+  runClaw(claw, "grab");
+  claw.cargo = true;
+  runClaw(claw, "release");
+  assert.equal(claw.x, 92);
+  runClaw(claw, "ready");
+  claw.x = 50;
 
   hold(claw, .6);
   rules.release(claw);
   runClaw(claw, "grab");
   claw.cargo = true;
-  claw.slipAt = 30;
+  claw.slipAt = 40;
   assert.deepEqual(runClaw(claw, "ready").map(([name]) => name), ["slip", "ready"]);
 });
 

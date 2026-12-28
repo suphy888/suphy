@@ -20,6 +20,7 @@ const createClawEffects = (glass, { back, front }) => {
   let hold = 0;
   let shake = 0;
   let dark = 0;
+  let spotlight = 0;   // how dark the window stays during the ceremony
   let age = 0;
   let squash = 0;
   let bounce = 0;
@@ -27,6 +28,7 @@ const createClawEffects = (glass, { back, front }) => {
   let doll = { x: 0, y: 0 };
   let scale = 1;
   let shown = false;
+  let shade = "#1d0a3f";
 
   const random = (from, to) => from + Math.random() * (to - from);
   const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -193,13 +195,14 @@ const createClawEffects = (glass, { back, front }) => {
     } });
   }
 
-  function beams(colors, gold) {
-    add({ max: 1.5, front: false, paint(pen, part, t) {
-      const strength = Math.min(1, t * 8) * (1 - t) ** .8;
+  function beams(colors, gold, max = 1.5) {
+    add({ max, front: false, paint(pen, part) {
+      // Quick to appear, then fading over the last second and a half.
+      const strength = Math.min(1, part.life * 5) * Math.min(1, (max - part.life) / 1.5) ** .8;
       pen.globalCompositeOperation = "lighter";
       pen.translate(doll.x, doll.y);
       for (const [length, speed, alpha] of [[140, 1.2, .5], [190, -.9, .3]]) {
-        const reach = length * easeOut(t * 5);
+        const reach = length * easeOut(part.life * 3.3);
         pen.globalAlpha = strength * alpha;
         for (let index = 0; index < 10; index++) {
           const turn = index / 10 * TAU + part.life * speed;
@@ -216,6 +219,7 @@ const createClawEffects = (glass, { back, front }) => {
         }
       }
       light(pen, 0, 0, 110, gold ? "#ffb83d" : "#f07fd6", strength * .8);
+      light(pen, 0, 0, 78, "#fff1c9", strength * .7);
     } });
   }
 
@@ -323,7 +327,7 @@ const createClawEffects = (glass, { back, front }) => {
 
   function clear() {
     parts = [];
-    hold = shake = dark = squash = bounce = 0;
+    hold = shake = dark = spotlight = squash = bounce = 0;
     trail = null;
   }
 
@@ -355,6 +359,7 @@ const createClawEffects = (glass, { back, front }) => {
     clear();
     fit(plushHeight);
     age = 0;
+    shade = getComputedStyle(glass).getPropertyValue("--glass-night").trim() || shade;
     const { x, y } = doll = place(point);
     const caught = style !== "bubbles";
     ({ hold, shake, dark } = styles[style]);
@@ -371,6 +376,25 @@ const createClawEffects = (glass, { back, front }) => {
     ({ sparks, magic, bubbles })[style](x, y, { gold, perfect, floor: place({ x: 0, y: floor }).y });
   }
 
+  // The prize ceremony: light turns behind the plushie and stars circle it until it is out of the window.
+  function present({ gold }) {
+    const colors = gold ? GOLD : CANDY;
+    spotlight = .8;
+    beams(colors, gold, 4.5);
+    trail = { colors, left: 3.6, wait: 0 };
+  }
+
+  // Stars blow back in over the right edge as the plushie leaves.
+  function farewell(height) {
+    trail = null;
+    spotlight = 0;
+    const { x, y } = place({ x: 100, y: Math.max(20, Math.min(70, height)) });
+    for (let index = 0; index < 26; index++) {
+      twinkle({ x, y: y + random(-24, 24), vx: random(-420, -60), vy: random(-190, 130), drag: 2.8, pull: 60,
+        max: random(.5, 1.1), size: random(4, 10), color: pick(CANDY) });
+    }
+  }
+
   // Returns true while the picture holds still at the moment of contact; the game waits with it.
   function step(dt, held) {
     if (hold > 0) {
@@ -384,7 +408,7 @@ const createClawEffects = (glass, { back, front }) => {
     bounce += (-420 * squash - 11 * bounce) * dt;
     squash += bounce * dt;
     shake *= Math.exp(-9 * dt);
-    if (age > .55) dark = Math.max(0, dark - 1.1 * dt);
+    if (age > .55) dark = Math.max(spotlight, dark - 1.1 * dt);
     return false;
   }
 
@@ -399,7 +423,7 @@ const createClawEffects = (glass, { back, front }) => {
       const density = canvas.width / glass.clientWidth * scale;
       if (canvas === back && dark) {
         pen.globalAlpha = dark;
-        pen.fillStyle = "#1d0a3f";
+        pen.fillStyle = shade;
         pen.fillRect(0, 0, canvas.width, canvas.height);
         pen.globalAlpha = 1;
       }
@@ -414,7 +438,7 @@ const createClawEffects = (glass, { back, front }) => {
   }
 
   return {
-    gather, burst, step, draw, clear,
+    gather, burst, present, farewell, step, draw, clear,
     get holding() { return hold > 0; },
     get squash() { return squash; },
     get dark() { return dark; },

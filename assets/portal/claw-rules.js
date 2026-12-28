@@ -35,9 +35,14 @@ const clawRules = (() => {
   const OPEN = .2;
   const SHUT = .3;
   const RISE_SPEED = 170;
-  const CARRY_SPEED = 150;
-  const RELEASE = .4;
-  const HATCH = 11;
+  const RETURN_SPEED = 150;
+  // The prize ceremony: lift slowly, show the plushie, carry it to the right and toss it out there.
+  const LIFT = 27;
+  const LIFT_SPEED = 60;
+  const SHOW = .7;
+  const CARRY_SPEED = 50;
+  const EXIT = 78;
+  const RELEASE = 1.45;
   const CLAW_SPEED = 55;
 
   const shelves = [31, 53, 75];
@@ -159,7 +164,7 @@ const clawRules = (() => {
 
   /* ---------- the claw ---------- */
 
-  // phase: idle → charge → down → open → shut → up → (carry → release → return →) idle
+  // phase: idle → charge → down → open → shut → up → (show → carry → release → return →) idle
   function createClaw() {
     return { phase: "idle", clock: 0, hold: 0, x: 50, y: TOP, grip: 0, home: 50, cargo: false, slipAt: null,
       speed: 0, direction: 0, target: null, sway: 0, swing: 0 };
@@ -227,7 +232,7 @@ const clawRules = (() => {
 
   const toward = (from, to, step) => from < to ? Math.min(to, from + step) : Math.max(to, from - step);
 
-  // Moves the claw on and names what just happened: "full", "stop", "grab", "slip", "top", "release", "delivered" or "ready".
+  // Moves the claw on and names what just happened: "full", "stop", "grab", "slip", "show", "release", "delivered" or "ready".
   function stepClaw(claw, dt, options) {
     stepCarriage(claw, dt, options);
     claw.clock += dt;
@@ -255,19 +260,24 @@ const clawRules = (() => {
       return "grab";
     }
     if (claw.phase === "up") {
-      claw.y = toward(claw.y, TOP, RISE_SPEED * dt);
+      claw.y = claw.cargo ? toward(claw.y, LIFT, LIFT_SPEED * dt) : toward(claw.y, TOP, RISE_SPEED * dt);
       if (claw.slipAt !== null && claw.y <= claw.slipAt) {
         claw.slipAt = null;
         claw.cargo = false;
         return "slip";
       }
-      if (claw.y > TOP) return null;
-      enter(claw, claw.cargo ? "carry" : "idle");
-      return claw.cargo ? "top" : "ready";
+      if (claw.y !== (claw.cargo ? LIFT : TOP)) return null;
+      enter(claw, claw.cargo ? "show" : "idle");
+      return claw.cargo ? "show" : "ready";
+    }
+    if (claw.phase === "show") {
+      if (claw.clock >= SHOW) enter(claw, "carry");
+      return null;
     }
     if (claw.phase === "carry") {
-      claw.x = toward(claw.x, HATCH, CARRY_SPEED * dt);
-      if (claw.x !== HATCH) return null;
+      // Starts gently. A catch further right than the exit is tossed from where it is.
+      claw.x = Math.max(claw.x, toward(claw.x, EXIT, CARRY_SPEED * Math.min(1, claw.clock / .4) * dt));
+      if (claw.x < EXIT) return null;
       enter(claw, "release");
       return "release";
     }
@@ -280,13 +290,23 @@ const clawRules = (() => {
     }
     if (claw.phase === "return") {
       claw.grip = Math.max(0, claw.grip - dt / OPEN);
-      claw.x = toward(claw.x, claw.home, CARRY_SPEED * dt);
-      if (claw.x !== claw.home || claw.grip > 0) return null;
+      claw.x = toward(claw.x, claw.home, RETURN_SPEED * dt);
+      claw.y = toward(claw.y, TOP, RISE_SPEED * dt);
+      if (claw.x !== claw.home || claw.y !== TOP || claw.grip > 0) return null;
       enter(claw, "idle");
       return "ready";
     }
     return null;
   }
+
+  // Where a tossed plushie is, against where the claw let go: a small hop, then out over the right edge.
+  function toss(clock) {
+    const t = Math.max(0, clock - OPEN * .6);
+    return { x: 30 * t, y: -50 * t + 46 * t * t, tilt: 280 * t };
+  }
+
+  // The round's clock waits during the ceremony, so taking its time costs the player nothing.
+  const celebrating = claw => ["show", "carry", "release"].includes(claw.phase);
 
   /* ---------- catching ---------- */
 
@@ -323,6 +343,6 @@ const clawRules = (() => {
     return near.y > point.y ? "longer" : "shorter";
   }
 
-  return { levels, rings, shelves, ROUND, FEVER, FEVER_STREAK, GOLD_AT, MAX_HOLD, MIN_HOLD, TOP, OUT, createToy, stepToy,
-    createClaw, press, release, cancel, stepClaw, depth, tip, zone, grab, advice };
+  return { levels, rings, shelves, ROUND, FEVER, FEVER_STREAK, GOLD_AT, MAX_HOLD, MIN_HOLD, TOP, OUT, LIFT, createToy, stepToy,
+    createClaw, press, release, cancel, stepClaw, depth, tip, toss, celebrating, zone, grab, advice };
 })();

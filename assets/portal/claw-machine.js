@@ -74,6 +74,8 @@ const clawMachine = (() => {
   let shownSecond;
   let pressed = null;
   let charging = null;
+  // The pointer is held down in the window and the claw is still on its way to it.
+  let aiming = false;
   let body = { width: 20, height: 24 };
   const effects = createClawEffects(glass, {
     back: glass.querySelector("[data-claw-behind]"),
@@ -193,6 +195,9 @@ const clawMachine = (() => {
     perfect: () => play([1568, .34, .4, "triangle", .08]),
     gold: () => play([1568, .34, .4, "triangle", .08], [2093, .42, .4, "triangle", .08], [2637, .5, .5, "triangle", .08]),
     bubbles: () => play(...[420, 560, 700, 880].map((pitch, index) => [pitch, index * .09, .1, "sine", .12, pitch * 1.7])),
+    show: () => play([523, 0, .14], [659, .13, .14], [784, .26, .14], [1047, .39, .5], [784, .39, .5, "triangle", .07]),
+    toss: () => play([320, 0, .09, "square", .04, 480], [380, .1, .45, "sine", .1, 1100]),
+    delivered: () => play([1319, 0, .12, "triangle", .09], [1760, .1, .4, "triangle", .09]),
     open: () => play([320, 0, .09, "square", .04, 480]),
     slip: () => play([600, 0, .4, "sine", .1, 140]),
     fever: () => play([523, 0, .09], [659, .08, .09], [784, .16, .09], [1047, .24, .09], [1319, .32, .35]),
@@ -356,8 +361,12 @@ const clawMachine = (() => {
     const tip = clawRules.tip(claw);
     for (const toy of toys) {
       if (!toy.held) continue;
-      if (claw.phase === "release") toy.y += 1700 * claw.clock * dt;
-      else {
+      if (claw.phase === "release" && toy.tossed) {
+        const { x, y, tilt } = clawRules.toss(claw.clock);
+        toy.x = toy.tossed.x + x;
+        toy.y = toy.tossed.y + y;
+        toy.tilt = calm ? 0 : toy.tossed.tilt + tilt;
+      } else {
         toy.x = tip.x + toy.grip.x;
         toy.y = tip.y + toy.grip.y;
       }
@@ -366,8 +375,13 @@ const clawMachine = (() => {
     const due = tasks.filter(task => task.at <= clock);
     tasks = tasks.filter(task => task.at > clock);
     for (const task of due) task.action();
+    if (aiming && claw.phase === "idle" && claw.target === null) {
+      // Arrived under the pointer, which is still down.
+      aiming = false;
+      charge("glass");
+    }
     if (phase !== "play" || mode !== "challenge") return;
-    remaining -= dt;
+    if (!clawRules.celebrating(claw)) remaining -= dt;
     if (!golden && remaining <= clawRules.GOLD_AT) {
       const candidates = toys.filter(toy => !toy.held);
       if (candidates.length) {
@@ -437,7 +451,8 @@ const clawMachine = (() => {
     soundButton.setAttribute("aria-pressed", String(record.muted));
   }
 
-  function renderWall() {
+  // fresh: ids that just arrived, whose cards light up.
+  function renderWall(fresh = []) {
     wall.replaceChildren();
     let found = 0;
     for (const doll of dolls) {
@@ -448,6 +463,7 @@ const clawMachine = (() => {
       const card = subject ? projectControl(doll.project, "claw-prize", false) : projectElement("div", "claw-prize");
       if (subject) card.type = "button";
       card.classList.toggle("is-missing", !got.length);
+      card.classList.toggle("is-fresh", fresh.includes(doll.id));
       const label = projectElement("span", "claw-prize-label");
       label.append(projectElement("strong", "", doll.name_zh), translated("small", "en", doll.name_en));
       const stars = projectElement("span", "claw-stars", levelIds.map(level => entry?.[level] ? "★" : "☆").join(""));
@@ -582,7 +598,7 @@ const clawMachine = (() => {
       after(.3, refill);
     }
     saveRecord();
-    renderWall();
+    renderWall(caught.map(toy => toy.doll.id));
   }
 
   const misaims = {
@@ -618,7 +634,7 @@ const clawMachine = (() => {
     }
     claw.cargo = true;
     if (!holds) {
-      claw.slipAt = clawRules.TOP + (claw.y - clawRules.TOP) * .45;
+      claw.slipAt = clawRules.LIFT + (claw.y - clawRules.LIFT) * .45;
       return;
     }
     streak++;
@@ -654,9 +670,15 @@ const clawMachine = (() => {
       misses++;
       sounds.slip();
       announce("差一点，滑掉了！", "So close! It slipped.", "miss");
+    } else if (happened === "show") {
+      sounds.show();
+      effects.present({ gold: carried.some(toy => toy.gold) });
     } else if (happened === "release") {
-      sounds.open();
+      sounds.toss();
+      for (const toy of carried) toy.tossed = { x: toy.x, y: toy.y, tilt: toy.tilt };
     } else if (happened === "delivered") {
+      sounds.delivered();
+      effects.farewell(Math.max(...carried.map(toy => toy.y)));
       collect(carried);
       if (streak && streak % clawRules.FEVER_STREAK === 0) {
         feverUntil = clock + clawRules.FEVER;
@@ -684,11 +706,12 @@ const clawMachine = (() => {
   }
 
   function letGo(source) {
+    if (source === "glass") aiming = false;
     if (!charging || charging !== source) return;
     charging = null;
     quiet();
     const result = clawRules.release(claw);
-    if (result === "tap") announce("按住 Play，松手下爪", "Hold Play, let go to drop");
+    if (result === "tap") announce("按住蓄力，松手下爪", "Hold, then let go to drop");
     if (result === "drop") sounds.drop(claw.hold);
     syncControls();
   }
@@ -696,6 +719,7 @@ const clawMachine = (() => {
   // Pausing, leaving or losing focus while holding does not use up a try.
   function stopCharging() {
     charging = null;
+    aiming = false;
     quiet();
     clawRules.cancel(claw);
   }
@@ -782,12 +806,23 @@ const clawMachine = (() => {
       release(key);
     });
   }
-  glass.addEventListener("click", event => {
-    if (event.target.closest("[data-claw-menu], [data-claw-result]")) return;
-    if (!ready()) return;
+  // The window works like the buttons in one: the claw follows the pointer, and holding down is Play.
+  function follow(event) {
     const bounds = glass.getBoundingClientRect();
     claw.target = Math.max(8, Math.min(92, (event.clientX - bounds.left) / bounds.width * 100));
+  }
+  glass.addEventListener("pointermove", event => {
+    // A finger only touches while it holds, so it aims with the first touch. Once charging, the claw stays put.
+    if (phase === "play" && !frozen() && !pressed && !charging && (event.pointerType === "mouse" || aiming)) follow(event);
   });
+  glass.addEventListener("pointerdown", event => {
+    if (event.button || !event.isPrimary || !ready() || charging || pressed) return;
+    glass.setPointerCapture(event.pointerId);
+    follow(event);
+    aiming = true;
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) glass.addEventListener(type, () => letGo("glass"));
+  glass.addEventListener("contextmenu", event => { if (phase === "play") event.preventDefault(); });
   grabButton.addEventListener("pointerdown", event => {
     if (event.button) return;
     grabButton.setPointerCapture(event.pointerId);
