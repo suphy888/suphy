@@ -9,11 +9,10 @@ export const defaultProjects = [
   ["mandarin", "mandarin", "中文", "Mandarin", "认识汉字，跟着笔画一笔一笔写。", "Meet Chinese characters — follow the strokes, one by one.", null],
   ["hanzi", "pencil", "汉字", "Characters", "按主题学常用汉字，听发音、看笔顺，还可以在汉字树里从字库添加新字。", "Learn common characters by topic, practise stroke order, and add characters to the tree.", "mandarin"],
   ["pinyin", "pinyin", "拼音", "Pinyin", "声母、介母、韵母和音调，点一点听发音，再做个小测验。", "Initials, medials, finals and tones — tap to listen, then take the quiz.", "mandarin"],
-  ["buddies", "buddies", "学习伙伴", "Learning Buddies", "和喜欢的伙伴一起学，学什么都更有劲。", "Learn together with your favourite buddies.", null],
-  ["pokemon", "pokeball", "宝可梦", "Pokémon", "最初的伙伴图鉴：9 个地区、27 只最初的伙伴，还有电属性伙伴。", "The first partners field guide — 27 partners from 9 regions, plus Electric friends.", "buddies"],
   ["cube", "cube", "魔方", "Rubik's Cube", "", "", null],
   ["origami", "origami", "折纸", "Origami", "", "", null],
-  ["games", "games", "游戏", "Games", "玩小游戏，发现下一个想学的栏目。", "Play a game and discover what to learn next.", null],
+  ["games", "games", "游戏", "Games", "玩小游戏，认识喜欢的伙伴，发现下一个想学的栏目。", "Play a game, meet your favourite buddies and discover what to learn next.", null],
+  ["pokemon", "pokeball", "宝可梦", "Pokémon", "最初的伙伴图鉴：9 个地区、27 只最初的伙伴，还有电属性伙伴。", "The first partners field guide — 27 partners from 9 regions, plus Electric friends.", "games"],
   ["claw-machine", "claw", "抓娃娃机", "Claw Machine", "瞄准毛绒动物，抓出一个学习栏目。", "Aim for a plush animal and catch a learning section.", "games"]
 ].map(([id, icon, name_zh, name_en, description, description_en, parent_id]) => ({
   id, icon, name_zh, name_en, description, description_en, parent_id
@@ -33,5 +32,5 @@ export const plushAnimals = {
   frog: "青蛙 Frog", bird: "小鸟 Bird", cat: "小猫 Cat", koala: "考拉 Koala", duck: "小鸭 Duck"
 };
 export const defaultPlush = {
-  math: "bear", music: "rabbit", mandarin: "panda", buddies: "fox", cube: "frog", origami: "bird"
+  math: "bear", music: "rabbit", mandarin: "panda", cube: "frog", origami: "bird"
 };

@@ -1,18 +1,31 @@
-/* The portal supplies the same visible project tree used for its navigation. */
+/* The portal supplies the same visible project tree used for its navigation.
+   claw-rules.js decides how plushies and the claw move and what a grab catches,
+   claw-effects.js draws the bursts when it shuts; this file draws the rest. */
 "use strict";
 
 const clawMachine = (() => {
   const view = document.getElementById("view-claw-machine");
   const glass = view.querySelector("[data-claw-glass]");
-  const held = view.querySelector("[data-claw-held]");
   const tray = view.querySelector("[data-claw-toys]");
-  const prizes = view.querySelector("[data-claw-prizes]");
+  const wall = view.querySelector("[data-claw-prizes]");
   const status = view.querySelector("[data-claw-status]");
+  const toast = view.querySelector("[data-claw-toast]");
   const count = view.querySelector("[data-claw-count]");
+  const hud = view.querySelector("[data-claw-hud]");
+  const timeLeft = view.querySelector("[data-claw-time]");
+  const caughtNow = view.querySelector("[data-claw-caught]");
+  const combo = view.querySelector("[data-claw-combo]");
+  const menu = view.querySelector("[data-claw-menu]");
+  const result = view.querySelector("[data-claw-result]");
+  const resultTitle = view.querySelector("[data-claw-result-title]");
+  const resultNote = view.querySelector("[data-claw-result-note]");
+  const resultToys = view.querySelector("[data-claw-result-toys]");
+  const levelButtons = [...view.querySelectorAll("[data-claw-level]")];
   const grabButton = view.querySelector("[data-claw-grab]");
-  const nextButton = view.querySelector("[data-claw-next]");
-  const resetButton = view.querySelector("[data-claw-reset]");
+  const cabinet = view.querySelector("[data-claw-cabinet]");
+  const levelButton = view.querySelector("[data-claw-change]");
   const motionButton = view.querySelector("[data-claw-motion]");
+  const soundButton = view.querySelector("[data-claw-sound]");
   const moveButtons = [...view.querySelectorAll("[data-claw-move]")];
   const customizeButton = view.querySelector("[data-claw-customize]");
   const dialog = view.querySelector("[data-claw-dialog]");
@@ -32,25 +45,44 @@ const clawMachine = (() => {
   const customAnimals = ["cat", "koala", "duck"];
   const customFields = ["name_zh", "name_en", "meaning_zh", "meaning_en"];
   const storageKey = "suphy.claw.plushies.v1";
+  const recordKey = "suphy.claw.record.v1";
+  const levelNames = { easy: ["轻松", "Easy"], normal: ["普通", "Normal"], hard: ["高手", "Expert"] };
+  const levelIds = Object.keys(clawRules.levels);
+  const moods = { sleep: "Zzz", alert: "!", hug: "♥", look: "?" };
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const lanes = [50 / 3, 50, 250 / 3];
-  const traySize = lanes.length * 2;
-  const caught = new Set();
   let custom = readCustom();
-  let learning = [];
-  let projects = [];
+  const record = readRecord();
+  let dolls = [];
   let signature = "";
-  let visibleSlots = [];
-  let trayIndex = 0;
-  let x = 50;
-  let row = 0;
-  let timer;
+  let phase = "menu";
+  let mode = "challenge";
   let active = false;
-  let paused = motionPreference.matches;
+  let paused = false;
+  let toys = [];
+  let claw = clawRules.createClaw();
+  let clock = 0;
+  let tasks = [];
+  let remaining = 0;
+  let golden = false;
+  let streak = 0;
+  let misses = 0;
+  let feverUntil = 0;
+  let haul = [];
+  let earned = new Set();
   let frame;
   let lastFrame;
-  let rotation = 0;
-  let picked;
+  let shownSecond;
+  let pressed = null;
+  let charging = null;
+  // The pointer is held down in the window and the claw is still on its way to it.
+  let aiming = false;
+  let body = { width: 20, height: 24 };
+  const effects = createClawEffects(glass, {
+    back: glass.querySelector("[data-claw-behind]"),
+    front: glass.querySelector("[data-claw-before]")
+  });
+  // Catches take turns between the two bursts.
+  let nextBurst = "sparks";
 
   function readCustom() {
     try {
@@ -67,6 +99,24 @@ const clawMachine = (() => {
     }
   }
 
+  function readRecord() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(recordKey)); } catch { /* Start a new record. */ }
+    const whole = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
+    const tally = (source, keys) => Object.fromEntries(keys.map(key => [key, whole(source?.[key])]));
+    return {
+      level: levelNames[saved?.level] ? saved.level : "easy",
+      muted: saved?.muted === true,
+      best: tally(saved?.best, levelIds),
+      dolls: Object.fromEntries(Object.entries(saved?.dolls ?? {}).map(([id, entry]) => [id, tally(entry, [...levelIds, "gold"])]))
+    };
+  }
+
+  // The game still works when the browser refuses to store the record.
+  function saveRecord() {
+    try { localStorage.setItem(recordKey, JSON.stringify(record)); } catch { /* Kept until the page closes. */ }
+  }
+
   function translated(tag, className, text) {
     const node = projectElement(tag, className, text);
     node.lang = "en";
@@ -78,193 +128,639 @@ const clawMachine = (() => {
     container.hidden = false;
   }
 
+  // Sound effects are synthesized, like the piano. They start with the first press of a game button.
+  let audio;
+  function listen() {
+    if (record.muted) return false;
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return false;
+    if (!audio) {
+      setPlaybackSession();
+      audio = new Context();
+    }
+    if (audio.state === "suspended") audio.resume();
+    return true;
+  }
+  function play(...notes) {
+    if (!listen()) return;
+    return notes.map(([pitch, at, length, type = "triangle", volume = .13, end = pitch]) => {
+      const from = audio.currentTime + at;
+      const tone = audio.createOscillator();
+      const gain = audio.createGain();
+      tone.type = type;
+      tone.frequency.setValueAtTime(pitch, from);
+      tone.frequency.exponentialRampToValueAtTime(end, from + length);
+      gain.gain.setValueAtTime(volume, from);
+      gain.gain.exponentialRampToValueAtTime(.001, from + length);
+      tone.connect(gain).connect(audio.destination);
+      tone.start(from);
+      tone.stop(from + length);
+      return tone;
+    });
+  }
+  // A rush of filtered noise: the bang of the sparks, the shimmer of the stars.
+  function rush(length, volume, pitch, end) {
+    if (!listen()) return;
+    const from = audio.currentTime;
+    const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1;
+    const source = audio.createBufferSource();
+    const filter = audio.createBiquadFilter();
+    const gain = audio.createGain();
+    source.buffer = buffer;
+    filter.type = "bandpass";
+    filter.Q.value = .8;
+    filter.frequency.setValueAtTime(pitch, from);
+    filter.frequency.exponentialRampToValueAtTime(end, from + length);
+    gain.gain.setValueAtTime(volume, from);
+    gain.gain.exponentialRampToValueAtTime(.001, from + length);
+    source.connect(filter).connect(gain).connect(audio.destination);
+    source.start(from);
+  }
+  const sounds = {
+    start: () => play([523, 0, .12], [659, .12, .12], [784, .24, .25]),
+    charge: () => play([170, 0, clawRules.MAX_HOLD, "triangle", .1, 760]),
+    drop: length => play([420, 0, Math.max(.1, length), "sine", .08, 150]),
+    grip: () => play([180, 0, .07, "square", .05], [260, .07, .08, "square", .05]),
+    sparks: () => {
+      rush(.3, .4, 3500, 500);
+      play([150, 0, .22, "sine", .4, 45], [784, .1, .3, "triangle", .1], [988, .17, .3, "triangle", .1], [1319, .24, .3, "triangle", .1]);
+    },
+    magic: () => {
+      rush(.6, .05, 5000, 9000);
+      play(...[659, 831, 988, 1319, 1661].map((pitch, index) => [pitch, index * .055, .7, "sine", .08]));
+    },
+    // Added to either burst.
+    perfect: () => play([1568, .34, .4, "triangle", .08]),
+    gold: () => play([1568, .34, .4, "triangle", .08], [2093, .42, .4, "triangle", .08], [2637, .5, .5, "triangle", .08]),
+    bubbles: () => play(...[420, 560, 700, 880].map((pitch, index) => [pitch, index * .09, .1, "sine", .12, pitch * 1.7])),
+    show: () => play([523, 0, .14], [659, .13, .14], [784, .26, .14], [1047, .39, .5], [784, .39, .5, "triangle", .07]),
+    toss: () => play([320, 0, .09, "square", .04, 480], [380, .1, .45, "sine", .1, 1100]),
+    delivered: () => play([1319, 0, .12, "triangle", .09], [1760, .1, .4, "triangle", .09]),
+    open: () => play([320, 0, .09, "square", .04, 480]),
+    slip: () => play([600, 0, .4, "sine", .1, 140]),
+    fever: () => play([523, 0, .09], [659, .08, .09], [784, .16, .09], [1047, .24, .09], [1319, .32, .35]),
+    tick: () => play([1000, 0, .05, "square", .035]),
+    end: () => play([784, 0, .16], [659, .16, .16], [1047, .32, .45])
+  };
+
   function sprite(animal) {
     return "/assets/portal/plush/" + animal + ".webp";
   }
 
-  function plush(project) {
+  function plush(doll) {
     const image = projectElement("img");
     image.alt = "";
     image.draggable = false;
-    image.src = sprite(project.animal);
+    image.src = sprite(doll.animal);
     return image;
   }
 
-  function position(slot) {
-    const distance = slot.lane + rotation * (slot.row === 0 ? 1 : -1);
-    return ((distance % 100) + 100) % 100;
+  // Everything timed runs on the game clock, so pausing or leaving the tab stops it.
+  function after(seconds, action) {
+    tasks.push({ at: clock + seconds, action });
   }
 
-  function drawCarousel() {
-    for (const slot of visibleSlots) {
-      const center = position(slot);
-      slot.element.style.setProperty("--toy-x", center + "%");
-      slot.element.style.opacity = Math.min(1, center / 9, (100 - center) / 9);
+  const frozen = () => paused && mode === "challenge";
+  const ready = () => phase === "play" && claw.phase === "idle" && !frozen() && (mode === "free" || remaining > 0);
+  const feverish = () => clock < feverUntil;
+
+  /* ---------- plushies in the window ---------- */
+
+  function addToy(doll, row, x) {
+    const toy = clawRules.createToy(doll, row, x);
+    const element = projectElement("div", "claw-toy");
+    element.dataset.toy = doll.id;
+    element.dataset.animal = doll.animal;
+    const figure = projectElement("div", "claw-toy-body");
+    figure.append(plush(doll));
+    if (doll.animal === "duck") {
+      const family = projectElement("span", "claw-family");
+      family.append(plush(doll), plush(doll));
+      figure.append(family);
+    }
+    const mood = projectElement("span", "claw-mood");
+    const label = projectElement("span", "claw-toy-label");
+    label.append(projectElement("span", "", doll.name_zh), translated("span", "", doll.name_en));
+    const range = projectElement("span", "claw-range");
+    range.append(projectElement("i"), projectElement("i"));
+    figure.append(range);
+    element.append(mood, figure, label);
+    Object.assign(toy, { element, moodLabel: mood, range });
+    toys.push(toy);
+    tray.append(element);
+    return toy;
+  }
+
+  // Plushies not in the window come first, so all of them turn up in a round.
+  function nextDoll() {
+    const shown = new Set(toys.map(toy => toy.doll.id));
+    const waiting = dolls.filter(doll => !shown.has(doll.id));
+    const fewest = Math.min(...waiting.map(doll => haul.filter(id => id === doll.id).length));
+    const pool = waiting.filter(doll => haul.filter(id => id === doll.id).length === fewest);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // New plushies walk in on the emptiest shelf.
+  function refill() {
+    const doll = nextDoll();
+    if (!doll) return;
+    const crowd = clawRules.shelves.map((_, row) => toys.filter(toy => toy.row === row).length);
+    const row = crowd.indexOf(Math.min(...crowd));
+    addToy(doll, row, row === 1 ? 99.9 : 0);
+  }
+
+  function fillTray() {
+    toys = [];
+    tray.replaceChildren();
+    for (const [row, places] of [[22, 72], [42, 90], [12, 60]].entries()) {
+      for (const x of places) {
+        const doll = nextDoll();
+        if (doll) addToy(doll, row, x);
+      }
     }
   }
 
-  function moveCarousel(now) {
-    if (lastFrame !== undefined) rotation = (rotation + Math.min(now - lastFrame, 50) * .013) % 100;
+  function removeToy(toy) {
+    toys = toys.filter(other => other !== toy);
+    toy.element.remove();
+  }
+
+  const boosts = () => {
+    const { help } = clawRules.levels[record.level];
+    return { fever: feverish(), helped: help > 0 && misses >= help };
+  };
+
+  // The rules work in window percentages, so they need to know how big a plushie is on this screen.
+  function measure() {
+    const size = tray.querySelector(".claw-toy-body")?.offsetHeight;
+    if (size && glass.clientWidth) body = { width: size / glass.clientWidth * 100, height: size / glass.clientHeight * 100 };
+  }
+
+  const plushHeight = () => body.height / 100 * glass.clientHeight;
+
+  function draw() {
+    const boost = boosts();
+    for (const toy of toys) {
+      const style = toy.element.style;
+      style.setProperty("--toy-x", toy.x + "%");
+      style.setProperty("--toy-y", toy.y + "%");
+      style.setProperty("--toy-tilt", toy.tilt + "deg");
+      style.setProperty("--toy-face", toy.face);
+      style.setProperty("--toy-squash", toy.held ? effects.squash : 0);
+      style.opacity = toy.held ? 1 : Math.max(0, Math.min(1, toy.x / 7, (100 - toy.x) / 7));
+      toy.element.classList.toggle("is-held", toy.held);
+      toy.element.classList.toggle("is-gold", toy.gold);
+      if (toy.moodLabel.textContent !== (moods[toy.mood] ?? "")) toy.moodLabel.textContent = moods[toy.mood] ?? "";
+      // The glow is the catch zone itself, so it grows in a fever. Expert keeps it secret.
+      if (record.level !== "hard") {
+        const size = clawRules.zone(toy, body, record.level, boost);
+        toy.range.style.setProperty("--zone-width", size.x * 2 / body.width * 100 + "%");
+        toy.range.style.setProperty("--zone-height", size.y * 2 / body.height * 100 + "%");
+      }
+    }
+    const width = glass.clientWidth;
+    const height = glass.clientHeight;
+    const style = glass.style;
+    style.setProperty("--claw-x", claw.x + "%");
+    style.setProperty("--claw-y", claw.y / 100 * height + "px");
+    style.setProperty("--claw-grip", claw.grip);
+    // The whole cable leans from the carriage, so the tips are where the rules say.
+    style.setProperty("--claw-lean", -Math.atan2(claw.sway / 100 * width, claw.y / 100 * height) + "rad");
+    style.setProperty("--claw-mark", clawRules.depth(claw.hold) + "%");
+    glass.dataset.phase = claw.phase;
+    glass.classList.toggle("is-struck", effects.holding);
+    const [joltX, joltY] = effects.jolt;
+    style.setProperty("--dark", effects.dark);
+    style.setProperty("--jolt-x", joltX + "px");
+    style.setProperty("--jolt-y", joltY + "px");
+    effects.draw();
+    grabButton.style.setProperty("--charge", claw.phase === "charge" ? claw.hold / clawRules.MAX_HOLD : 0);
+    glass.classList.toggle("is-fever", phase === "play" && feverish());
+    const second = Math.max(0, Math.ceil(remaining));
+    if (second !== shownSecond) {
+      shownSecond = second;
+      timeLeft.textContent = second;
+      timeLeft.parentElement.classList.toggle("is-ending", second <= 10);
+      if (phase === "play" && mode === "challenge" && second > 0 && second <= 5) sounds.tick();
+    }
+  }
+
+  /* ---------- clock ---------- */
+
+  function advance(dt) {
+    // The whole game holds still for an instant when the claw hits.
+    if (effects.step(dt, toys.find(toy => toy.held))) return;
+    clock += dt;
+    const calm = motionPreference.matches;
+    if (!(paused && mode === "free")) {
+      for (const toy of toys) if (!toy.held) clawRules.stepToy(toy, dt, { level: record.level, claw, toys, calm });
+    }
+    const happened = clawRules.stepClaw(claw, dt, { level: record.level, calm });
+    const tip = clawRules.tip(claw);
+    for (const toy of toys) {
+      if (!toy.held) continue;
+      if (claw.phase === "release" && toy.tossed) {
+        const { x, y, tilt } = clawRules.toss(claw.clock);
+        toy.x = toy.tossed.x + x;
+        toy.y = toy.tossed.y + y;
+        toy.tilt = calm ? 0 : toy.tossed.tilt + tilt;
+      } else {
+        toy.x = tip.x + toy.grip.x;
+        toy.y = tip.y + toy.grip.y;
+      }
+    }
+    if (happened) onClaw(happened);
+    const due = tasks.filter(task => task.at <= clock);
+    tasks = tasks.filter(task => task.at > clock);
+    for (const task of due) task.action();
+    if (aiming && claw.phase === "idle" && claw.target === null) {
+      // Arrived under the pointer, which is still down.
+      aiming = false;
+      charge("glass");
+    }
+    if (phase !== "play" || mode !== "challenge") return;
+    if (!clawRules.celebrating(claw)) remaining -= dt;
+    if (!golden && remaining <= clawRules.GOLD_AT) {
+      const candidates = toys.filter(toy => !toy.held);
+      if (candidates.length) {
+        golden = true;
+        candidates[Math.floor(Math.random() * candidates.length)].gold = true;
+        flash("金色玩偶来了！", "Golden plushie!");
+      }
+    }
+    if (remaining <= 0 && claw.phase === "idle") finishRound();
+  }
+
+  function tick(now) {
+    // Small steps keep the swing and the jumps the same on slow devices.
+    let elapsed = lastFrame === undefined ? 0 : Math.min((now - lastFrame) / 1000, .1);
     lastFrame = now;
-    drawCarousel();
-    frame = requestAnimationFrame(moveCarousel);
+    for (; elapsed > 0 && !frozen(); elapsed -= 1 / 60) advance(Math.min(elapsed, 1 / 60));
+    draw();
+    frame = requestAnimationFrame(tick);
   }
 
-  function syncCarousel() {
-    cancelAnimationFrame(frame);
-    frame = undefined;
-    lastFrame = undefined;
-    if (active && !paused && visibleSlots.length) frame = requestAnimationFrame(moveCarousel);
-    motionButton.setAttribute("aria-pressed", String(paused));
-    motionButton.disabled = !visibleSlots.length;
-  }
-
-  function aim(nextX, nextRow) {
-    x = Math.max(8, Math.min(92, nextX));
-    row = nextRow;
-    glass.style.setProperty("--claw-x", x + "%");
-    glass.dataset.row = row;
-    if (!visibleSlots.length) {
-      say(status, "这一批没有玩偶了。", "This tray is empty.");
-    } else if (paused) {
-      say(status, row === 0 ? "转盘已暂停。抓爪在上排。" : "转盘已暂停。抓爪在下排。",
-        row === 0 ? "Carousel paused. The claw is on the upper row." : "Carousel paused. The claw is on the lower row.");
-    } else if (row === 0) {
-      say(status, "抓爪在上排。等玩偶转到下方再抓取！", "The claw is on the upper row. Grab when a plushie passes underneath!");
-    } else {
-      say(status, "抓爪在下排。等玩偶转到下方再抓取！", "The claw is on the lower row. Grab when a plushie passes underneath!");
+  function syncClock() {
+    const run = active && !frozen();
+    if (run && frame === undefined) {
+      lastFrame = undefined;
+      frame = requestAnimationFrame(tick);
+    } else if (!run && frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+      draw();
     }
+  }
+
+  /* ---------- messages and controls ---------- */
+
+  let toastTimer;
+  function flash(zh, en, kind = "") {
+    say(toast, zh, en);
+    toast.dataset.kind = kind;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 1700);
+  }
+
+  function announce(zh, en, kind) {
+    say(status, zh, en);
+    flash(zh, en, kind);
   }
 
   function syncControls() {
-    const busy = timer !== undefined;
-    const ready = !busy && visibleSlots.length > 0;
-    grabButton.setAttribute("aria-disabled", String(!ready));
-    moveButtons.forEach(button => { button.disabled = !ready; });
-    nextButton.disabled = busy;
-    customizeButton.disabled = busy;
-    resetButton.disabled = busy;
-    nextButton.hidden = projects.length <= traySize;
-    resetButton.hidden = caught.size === 0;
+    const playing = phase === "play";
+    grabButton.setAttribute("aria-disabled", String(!ready() && claw.phase !== "charge"));
+    grabButton.classList.toggle("is-pressed", claw.phase === "charge");
+    cabinet.classList.toggle("is-playing", playing && !frozen());
+    cabinet.dataset.level = record.level;
+    moveButtons.forEach(button => { button.disabled = !playing || frozen(); });
+    menu.hidden = phase !== "menu";
+    result.hidden = phase !== "over";
+    hud.hidden = !playing;
+    timeLeft.parentElement.hidden = mode !== "challenge";
+    caughtNow.textContent = haul.length;
+    say(combo, "连击 " + streak, "Combo " + streak);
+    combo.hidden = !playing || streak < 2;
+    motionButton.disabled = !playing;
+    motionButton.setAttribute("aria-pressed", String(paused));
+    levelButton.disabled = !playing;
+    customizeButton.disabled = playing && mode === "challenge";
+    levelButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.clawLevel === record.level)));
+    soundButton.setAttribute("aria-pressed", String(record.muted));
   }
 
-  function render() {
-    visibleSlots = [];
-    tray.replaceChildren();
-    for (const [index, project] of projects.slice(trayIndex * traySize, (trayIndex + 1) * traySize).entries()) {
-      if (caught.has(project.id)) continue;
-      const toy = projectElement("div", "claw-toy");
-      const slotRow = Math.floor(index / lanes.length);
-      toy.dataset.toy = project.id;
-      toy.dataset.row = slotRow;
-      const label = projectElement("span", "claw-toy-label");
-      label.append(projectElement("span", "", project.name_zh), translated("span", "", project.name_en));
-      toy.append(plush(project), label);
-      visibleSlots.push({ project, lane: lanes[index % lanes.length], row: slotRow, element: toy });
-      tray.append(toy);
-    }
-    drawCarousel();
-    syncCarousel();
-
-    prizes.replaceChildren();
-    for (const project of projects) {
-      if (!caught.has(project.id)) continue;
-      const item = projectElement("li");
-      const card = project.custom ? projectElement("div", "claw-prize claw-custom-prize")
-        : projectControl(project, "claw-prize", false);
+  // fresh: ids that just arrived, whose cards light up.
+  function renderWall(fresh = []) {
+    wall.replaceChildren();
+    let found = 0;
+    for (const doll of dolls) {
+      const entry = record.dolls[doll.id];
+      const got = levelIds.filter(level => entry?.[level]);
+      if (got.length) found++;
+      const subject = got.length && doll.project;
+      const card = subject ? projectControl(doll.project, "claw-prize", false) : projectElement("div", "claw-prize");
+      if (subject) card.type = "button";
+      card.classList.toggle("is-missing", !got.length);
+      card.classList.toggle("is-fresh", fresh.includes(doll.id));
       const label = projectElement("span", "claw-prize-label");
-      label.append(projectElement("strong", "", project.name_zh), translated("small", "en", project.name_en));
-      card.append(plush(project), label);
-      if (project.custom) {
-        const meaning = projectElement("p", "claw-copy claw-meaning");
-        meaning.append(projectElement("span", "", project.meaning_zh), translated("span", "en", project.meaning_en));
+      label.append(projectElement("strong", "", doll.name_zh), translated("small", "en", doll.name_en));
+      const stars = projectElement("span", "claw-stars", levelIds.map(level => entry?.[level] ? "★" : "☆").join(""));
+      stars.setAttribute("role", "img");
+      stars.setAttribute("aria-label", got.length
+        ? "抓到过的难度 Caught on: " + got.map(level => levelNames[level].join(" ")).join(", ")
+        : "还没抓到 Not caught yet");
+      card.append(plush(doll), label, stars);
+      if (entry?.gold) {
+        const gold = projectElement("span", "claw-gold", "金色 ");
+        gold.append(translated("span", "", "Gold"));
+        card.append(gold);
+      }
+      if (doll.custom && got.length) {
+        const meaning = projectElement("span", "claw-copy claw-meaning");
+        meaning.append(projectElement("span", "", doll.meaning_zh), translated("span", "en", doll.meaning_en));
         card.append(meaning);
-      } else {
-        card.type = "button";
-        const arrow = projectElement("span", "claw-prize-arrow", "›");
-        arrow.setAttribute("aria-hidden", "true");
-        card.append(arrow);
       }
+      const item = projectElement("li");
       item.append(card);
-      prizes.append(item);
+      wall.append(item);
     }
-    count.textContent = caught.size + " / " + projects.length;
-    syncControls();
+    count.textContent = found + " / " + dolls.length;
   }
 
-  function cancelGrab() {
-    clearTimeout(timer);
-    timer = undefined;
-    glass.classList.remove("is-dropping", "is-retracting", "is-slipping", "has-catch");
-    held.hidden = true;
-    picked?.classList.remove("is-picked");
-    picked = undefined;
+  function setPaused(next) {
+    if (phase !== "play" || paused === next) return;
+    paused = next;
+    if (paused) {
+      stopMoving();
+      stopCharging();
+      say(status, mode === "free" ? "玩偶停下了，可以慢慢瞄准。" : "游戏已暂停。",
+        mode === "free" ? "The plushies stopped. Take your time to aim." : "Game paused.");
+    } else say(status, "继续！", "Go!");
+    if (frozen()) {
+      clearTimeout(toastTimer);
+      say(toast, "已暂停", "Paused");
+      toast.dataset.kind = "";
+    } else toast.hidden = true;
     syncControls();
+    syncClock();
   }
 
-  function finishGrab(slot, slipped) {
-    const project = slot?.project;
-    cancelGrab();
-    if (slipped) {
-      say(status, "差一点！玩偶从抓爪里滑掉了。", "So close! The plushie slipped out of the claw.");
-    } else if (!project) {
-      say(status, "抓空了。试着提早一点下爪！", "Missed! Try dropping the claw a little earlier.");
-    } else {
-      caught.add(project.id);
-      render();
-      if (caught.size === projects.length) {
-        say(status, "抓到了「" + project.name_zh + "」！全部收集完成。", "You caught " + project.name_en + "! Collection complete.");
-      } else if (!visibleSlots.length) {
-        say(status, "抓到了「" + project.name_zh + "」！这一批已抓完。", "You caught " + project.name_en + "! This tray is complete.");
-      } else {
-        say(status, "抓到了「" + project.name_zh + "」！", "You caught " + project.name_en + "!");
+  /* ---------- rounds ---------- */
+
+  function resetGame() {
+    stopCharging();
+    tasks = [];
+    paused = false;
+    pressed = null;
+    effects.clear();
+    claw = clawRules.createClaw();
+    remaining = clawRules.ROUND;
+    golden = false;
+    streak = misses = feverUntil = 0;
+    haul = [];
+    earned = new Set();
+    toast.hidden = true;
+    fillTray();
+    measure();
+  }
+
+  function openMenu() {
+    phase = "menu";
+    resetGame();
+    say(status, "选一个难度，然后开始。", "Pick a level, then start.");
+    syncControls();
+    syncClock();
+    draw();
+  }
+
+  function startRound(nextMode) {
+    mode = nextMode;
+    resetGame();
+    phase = "play";
+    // Free play keeps the still window that reduced motion asks for; the button starts it.
+    paused = mode === "free" && motionPreference.matches;
+    sounds.start();
+    if (mode === "challenge") announce("60 秒，能抓几只？", "60 seconds. How many can you catch?");
+    else announce("慢慢玩，不计时。", "Take your time. No clock.");
+    syncControls();
+    syncClock();
+    glass.focus({ preventScroll: true });
+    // The window and the Play button have to be on screen together.
+    cabinet.scrollIntoView({ block: "nearest" });
+  }
+
+  function finishRound() {
+    phase = "over";
+    stopMoving();
+    const best = record.best[record.level];
+    const better = haul.length > best;
+    if (better) record.best[record.level] = haul.length;
+    saveRecord();
+    toast.hidden = true;
+    say(resultTitle, "抓到 " + haul.length + " 只！", "You caught " + haul.length + "!");
+    const [zh, en] = levelNames[record.level];
+    if (better && best) say(resultNote, "新纪录！之前最多 " + best + " 只。", "New record! Your best was " + best + ".");
+    else if (earned.size) say(resultNote, "新成就 " + earned.size + " 个（" + zh + "）", earned.size + " new on " + en);
+    else say(resultNote, zh + "最多抓到 " + record.best[record.level] + " 只", "Best on " + en + ": " + record.best[record.level]);
+    resultToys.replaceChildren();
+    for (const id of new Set(haul)) {
+      const doll = dolls.find(candidate => candidate.id === id);
+      if (!doll) continue;
+      const item = projectElement("li", earned.has(id) ? "is-new" : "");
+      const times = haul.filter(other => other === id).length;
+      const image = plush(doll);
+      image.alt = doll.name_zh + " " + doll.name_en;
+      item.append(image);
+      if (times > 1) item.append(projectElement("span", "", "×" + times));
+      resultToys.append(item);
+    }
+    say(status, "时间到！抓到 " + haul.length + " 只。", "Time is up! You caught " + haul.length + ".");
+    sounds.end();
+    syncControls();
+    // Not on a button: a last press of Space must not start the next round.
+    result.focus({ preventScroll: true });
+  }
+
+  /* ---------- grabbing ---------- */
+
+  function collect(caught) {
+    const { level } = record;
+    for (const toy of caught) {
+      const { id } = toy.doll;
+      const entry = record.dolls[id] ??= { easy: 0, normal: 0, hard: 0, gold: 0 };
+      if (!entry[level]) earned.add(id);
+      entry[level]++;
+      if (toy.gold) entry.gold++;
+      haul.push(id);
+      removeToy(toy);
+      after(.3, refill);
+    }
+    saveRecord();
+    renderWall(caught.map(toy => toy.doll.id));
+  }
+
+  const misaims = {
+    over: ["按太久，爪子伸出去了！", "Too long! The claw went right out."],
+    longer: ["抓空了，再按久一点！", "Missed! Hold a little longer."],
+    shorter: ["抓空了，早一点松手！", "Missed! Let go a little sooner."],
+    aside: ["抓空了，左右没对准！", "Missed! Line it up left and right."]
+  };
+
+  function shutOn(point) {
+    const { ring, holds, toys: caught } = clawRules.grab(toys, point, body, record.level, boosts());
+    const calm = motionPreference.matches;
+    if (!ring) {
+      // Too deep is below the window: the bubbles then start just above the message there.
+      effects.burst("bubbles", { x: point.x, y: Math.min(82, point.y) }, { plushHeight: plushHeight(), calm });
+      const [zh, en] = misaims[clawRules.advice(toys, point, body)];
+      streak = 0;
+      misses++;
+      sounds.bubbles();
+      announce(zh, en, "miss");
+      return;
+    }
+    const style = nextBurst;
+    nextBurst = style === "sparks" ? "magic" : "sparks";
+    const gold = caught.some(toy => toy.gold);
+    effects.burst(style, point, { plushHeight: plushHeight(), floor: clawRules.shelves[caught[0].row] + body.height / 2,
+      gold, perfect: ring === "inner", calm });
+    sounds.grip();
+    for (const toy of caught) {
+      toy.held = true;
+      toy.mood = "";
+      toy.grip = { x: toy.x - point.x, y: toy.y - point.y };
+    }
+    claw.cargo = true;
+    if (!holds) {
+      claw.slipAt = clawRules.LIFT + (claw.y - clawRules.LIFT) * .45;
+      return;
+    }
+    streak++;
+    misses = 0;
+    sounds[style]();
+    if (gold) sounds.gold();
+    else if (ring === "inner") sounds.perfect();
+    const zh = caught.map(toy => toy.doll.name_zh).join("和");
+    const en = caught.map(toy => toy.doll.name_en).join(" and ");
+    announce((ring === "inner" ? "完美！" : "抓到了！") + zh, (ring === "inner" ? "Perfect! " : "Got it! ") + en, "catch");
+  }
+
+  function onClaw(happened) {
+    const carried = toys.filter(toy => toy.held);
+    if (happened === "full") {
+      charging = null;
+      quiet();
+      sounds.drop(claw.hold);
+    } else if (happened === "stop") {
+      sounds.open();
+      const tip = clawRules.tip(claw);
+      if (nextBurst === "magic" && clawRules.grab(toys, tip, body, record.level, boosts()).ring) {
+        effects.gather(tip, plushHeight());
+      }
+    } else if (happened === "grab") {
+      shutOn(clawRules.tip(claw));
+    } else if (happened === "slip") {
+      for (const toy of carried) {
+        toy.held = false;
+        toy.above = clawRules.shelves[toy.row] - toy.y;
+      }
+      streak = 0;
+      misses++;
+      sounds.slip();
+      announce("差一点，滑掉了！", "So close! It slipped.", "miss");
+    } else if (happened === "show") {
+      sounds.show();
+      effects.present({ gold: carried.some(toy => toy.gold) });
+    } else if (happened === "release") {
+      sounds.toss();
+      for (const toy of carried) toy.tossed = { x: toy.x, y: toy.y, tilt: toy.tilt };
+    } else if (happened === "delivered") {
+      sounds.delivered();
+      effects.farewell(Math.max(...carried.map(toy => toy.y)));
+      collect(carried);
+      if (streak && streak % clawRules.FEVER_STREAK === 0) {
+        feverUntil = clock + clawRules.FEVER;
+        sounds.fever();
+        announce("狂欢时刻！更容易抓到", "Fever time! Easier to catch", "fever");
       }
     }
-  }
-
-  function grab() {
-    if (grabButton.getAttribute("aria-disabled") === "true" || dialog.open) return;
-    say(status, "抓爪正在下降……", "The claw is lowering…");
-    glass.classList.add("is-dropping");
-    const reducedMotion = motionPreference.matches;
-    // Resolve against the positions on the screen at contact, not when the button was pressed.
-    timer = window.setTimeout(() => {
-      const slot = visibleSlots.find(toy => toy.row === row && Math.abs(position(toy) - x) <= 8);
-      const slipped = Boolean(slot && Math.random() < .22);
-      if (slot) {
-        held.src = sprite(slot.project.animal);
-        held.hidden = false;
-        picked = slot.element;
-        picked.classList.add("is-picked");
-        glass.classList.add(slipped ? "is-slipping" : "has-catch");
-      }
-      glass.classList.replace("is-dropping", "is-retracting");
-      timer = window.setTimeout(() => finishGrab(slot, slipped), reducedMotion ? 100 : 1200);
-    }, reducedMotion ? 150 : 550);
     syncControls();
   }
 
-  function move(key) {
-    if (grabButton.getAttribute("aria-disabled") === "true") return;
-    if (key === "ArrowUp" || key === "ArrowDown") aim(x, key === "ArrowUp" ? 0 : 1);
-    else aim(x + (key === "ArrowLeft" ? -7 : 7), row);
+  /* ---------- the Play button: hold to charge, let go to drop ---------- */
+
+  let hum;
+  function quiet() {
+    for (const tone of hum ?? []) tone.stop();
+    hum = null;
   }
 
-  function openTray(index) {
-    trayIndex = index;
-    rotation = paused ? 0 : Math.random() * 100;
-    render();
-    aim(50, 0);
+  // source names what is holding the button, so only its own release counts.
+  function charge(source) {
+    if (dialog.open || !ready() || !clawRules.press(claw)) return;
+    charging = source;
+    hum = sounds.charge();
+    syncControls();
   }
 
-  function updateProjects() {
-    projects = [
-      ...learning,
-      ...customAnimals.filter(animal => custom[animal]).map(animal => ({
-        ...custom[animal], id: "custom:" + animal, animal, custom: true
-      }))
-    ];
-    for (const id of caught) if (!projects.some(project => project.id === id)) caught.delete(id);
+  function letGo(source) {
+    if (source === "glass") aiming = false;
+    if (!charging || charging !== source) return;
+    charging = null;
+    quiet();
+    const result = clawRules.release(claw);
+    if (result === "tap") announce("按住蓄力，松手下爪", "Hold, then let go to drop");
+    if (result === "drop") sounds.drop(claw.hold);
+    syncControls();
+  }
+
+  // Pausing, leaving or losing focus while holding does not use up a try.
+  function stopCharging() {
+    charging = null;
+    aiming = false;
+    quiet();
+    clawRules.cancel(claw);
+  }
+
+  /* ---------- moving the claw ---------- */
+
+  function press(key) {
+    if (phase !== "play" || frozen()) return;
+    pressed = { key, at: performance.now(), from: claw.x };
+    claw.target = null;
+    claw.direction = key === "ArrowLeft" ? -1 : 1;
+  }
+
+  function release(key) {
+    if (pressed?.key !== key) return;
+    // A tap moves one step; holding keeps going until let go.
+    if (performance.now() - pressed.at < 160 && claw.phase === "idle") {
+      claw.target = Math.max(8, Math.min(92, pressed.from + claw.direction * 4));
+    }
+    stopMoving();
+  }
+
+  function stopMoving() {
+    claw.direction = 0;
+    pressed = null;
+  }
+
+  /* ---------- dolls and custom names ---------- */
+
+  function updateDolls() {
+    const visible = [...projectsById.values()].filter(project => !project.parent_id
+      && project.id !== "games" && project.id !== "claw-machine");
+    const learning = visible.map((project, index) => ({ id: project.id, project, animal: boundAnimal(project, index),
+      name_zh: project.name_zh, name_en: project.name_en }));
+    const used = new Set(learning.map(doll => doll.animal));
+    // Animals no subject uses play under their own name, or the name the family gave them.
+    const extra = animals.filter(animal => custom[animal] || !used.has(animal)).map(animal => {
+      const [name_zh, ...name_en] = window.suphyPlushAnimals[animal].split(" ");
+      return { name_zh, name_en: name_en.join(" "), ...custom[animal], id: "plush:" + animal, animal, custom: Boolean(custom[animal]) };
+    });
+    dolls = [...learning, ...extra];
   }
 
   function fillEditor() {
@@ -284,38 +780,104 @@ const clawMachine = (() => {
       return;
     }
     custom = next;
-    updateProjects();
-    const index = projects.findIndex(project => project.id === "custom:" + animal);
-    openTray(index >= 0 ? Math.floor(index / traySize) : Math.min(trayIndex, Math.max(0, Math.ceil(projects.length / traySize) - 1)));
+    updateDolls();
+    renderWall();
+    openMenu();
     dialog.close();
-    say(status, index >= 0 ? "自定义玩偶已保存。" : "自定义玩偶已移除。",
-      index >= 0 ? "Custom plushie saved." : "Custom plushie removed.");
+    say(status, custom[animal] ? "自定义玩偶已保存。" : "自定义玩偶已移除。",
+      custom[animal] ? "Custom plushie saved." : "Custom plushie removed.");
   }
 
-  moveButtons.forEach(button => button.addEventListener("click", () => move(button.dataset.clawMove)));
-  glass.addEventListener("click", event => {
-    if (grabButton.getAttribute("aria-disabled") === "true") return;
+  /* ---------- events ---------- */
+
+  for (const button of moveButtons) {
+    const key = button.dataset.clawMove;
+    button.addEventListener("pointerdown", event => {
+      if (event.button) return;
+      button.setPointerCapture(event.pointerId);
+      press(key);
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(type, () => release(key));
+    button.addEventListener("contextmenu", event => event.preventDefault());
+    // Enter, Space and assistive technology send a click without a pointer.
+    button.addEventListener("click", event => {
+      if (event.detail) return;
+      press(key);
+      release(key);
+    });
+  }
+  // The window works like the buttons in one: the claw follows the pointer, and holding down is Play.
+  function follow(event) {
     const bounds = glass.getBoundingClientRect();
-    aim((event.clientX - bounds.left) / bounds.width * 100, event.clientY - bounds.top > bounds.height * .5 ? 1 : 0);
+    claw.target = Math.max(8, Math.min(92, (event.clientX - bounds.left) / bounds.width * 100));
+  }
+  glass.addEventListener("pointermove", event => {
+    // A finger only touches while it holds, so it aims with the first touch. Once charging, the claw stays put.
+    if (phase === "play" && !frozen() && !pressed && !charging && (event.pointerType === "mouse" || aiming)) follow(event);
   });
-  grabButton.addEventListener("click", grab);
-  nextButton.addEventListener("click", () => openTray((trayIndex + 1) % Math.ceil(projects.length / traySize)));
-  motionButton.addEventListener("click", () => {
-    paused = !paused;
-    syncCarousel();
-    if (timer === undefined) aim(x, row);
+  glass.addEventListener("pointerdown", event => {
+    if (event.button || !event.isPrimary || !ready() || charging || pressed) return;
+    glass.setPointerCapture(event.pointerId);
+    follow(event);
+    aiming = true;
   });
-  motionPreference.addEventListener("change", event => {
-    paused = event.matches;
-    syncCarousel();
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) glass.addEventListener(type, () => letGo("glass"));
+  glass.addEventListener("contextmenu", event => { if (phase === "play") event.preventDefault(); });
+  grabButton.addEventListener("pointerdown", event => {
+    if (event.button) return;
+    grabButton.setPointerCapture(event.pointerId);
+    charge("pointer");
   });
-  resetButton.addEventListener("click", () => {
-    caught.clear();
-    openTray(0);
-    grabButton.focus();
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) grabButton.addEventListener(type, () => letGo("pointer"));
+  grabButton.addEventListener("contextmenu", event => event.preventDefault());
+  // Assistive technology clicks and cannot hold: one press starts, the next lets go.
+  grabButton.addEventListener("click", event => {
+    if (event.detail) return;
+    if (charging === "click") letGo("click");
+    else charge("click");
+  });
+  new ResizeObserver(measure).observe(glass);
+  motionButton.addEventListener("click", () => setPaused(!paused));
+  levelButton.addEventListener("click", () => {
+    openMenu();
+    levelButtons.find(button => button.dataset.clawLevel === record.level).focus();
+  });
+  soundButton.addEventListener("click", () => {
+    record.muted = !record.muted;
+    saveRecord();
+    syncControls();
+    sounds.grip();
+  });
+  for (const button of levelButtons) button.addEventListener("click", () => {
+    record.level = button.dataset.clawLevel;
+    saveRecord();
+    syncControls();
+  });
+  for (const button of view.querySelectorAll("[data-claw-start]")) {
+    button.addEventListener("click", () => startRound(button.dataset.clawStart));
+  }
+  view.querySelector("[data-claw-again]").addEventListener("click", () => startRound(mode));
+  view.querySelector("[data-claw-menu-open]").addEventListener("click", () => {
+    openMenu();
+    levelButtons.find(button => button.dataset.clawLevel === record.level).focus();
+  });
+  // A mouse click leaves the keyboard with the game, so Enter means Play and not that button again.
+  for (const button of [...moveButtons, grabButton]) button.addEventListener("mousedown", event => event.preventDefault());
+  for (const button of [motionButton, soundButton]) button.addEventListener("click", event => {
+    if (event.detail && phase === "play") glass.focus({ preventScroll: true });
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && mode === "challenge") setPaused(true);
+  });
+  window.addEventListener("blur", () => {
+    stopMoving();
+    if (!charging) return;
+    stopCharging();
+    syncControls();
   });
 
   customizeButton.addEventListener("click", () => {
+    if (claw.phase !== "idle") return;
     fillEditor();
     dialog.showModal();
   });
@@ -339,42 +901,54 @@ const clawMachine = (() => {
   });
   form.querySelector("[data-claw-close]").addEventListener("click", () => dialog.close());
 
-  view.addEventListener("keydown", event => {
-    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  // On the whole page, so the keys keep working after a click anywhere else.
+  document.addEventListener("keydown", event => {
+    if (!active || dialog.open || phase !== "play" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
     if (moveButtons.some(button => button.dataset.clawMove === event.key)) {
       event.preventDefault();
-      move(event.key);
-    } else if (event.code === "Space" &&
-      (!event.target.closest("button, a, input, textarea, select, [contenteditable]") || event.target === grabButton)) {
+      if (!event.repeat) press(event.key);
+    } else if ((event.key === "Enter" || event.code === "Space") &&
+      (event.target === grabButton || !event.target.closest("button, a, summary"))) {
+      // Other buttons reached with Tab keep their own Enter and Space.
       event.preventDefault();
-      if (!event.repeat) grab();
+      if (!event.repeat) charge(event.code);
     }
   });
+  document.addEventListener("keyup", event => {
+    if (!active) return;
+    release(event.key);
+    letGo(event.code);
+    // Keep the browser from turning Space into a click as well.
+    if (event.code === "Space" && event.target === grabButton) event.preventDefault();
+  });
+
   function init() {
     const entering = !active;
     active = true;
-    const visible = [...projectsById.values()].filter(project => !project.parent_id
-      && project.id !== "games" && project.id !== "claw-machine");
-    const current = JSON.stringify(visible.map(({ id, name_zh, name_en, plush }) => [id, name_zh, name_en, plush]));
+    // The first project list brings the plush names and calls this again.
+    if (!window.suphyPlushAnimals) return;
+    const current = JSON.stringify([...projectsById.values()].map(({ id, parent_id, name_zh, name_en, plush }) => [id, parent_id, name_zh, name_en, plush]));
     if (current !== signature) {
-      cancelGrab();
       signature = current;
-      learning = visible.map((project, index) => ({ ...project, animal: boundAnimal(project, index) }));
-      updateProjects();
-      openTray(0);
-    } else {
-      syncCarousel();
+      updateDolls();
+      renderWall();
+      if (phase === "play") {
+        // Keep the round going; only plushies this account can no longer see leave.
+        for (const toy of toys.filter(toy => !toy.held && !dolls.some(doll => doll.id === toy.doll.id))) {
+          removeToy(toy);
+          refill();
+        }
+      } else openMenu();
     }
-    if (!projects.length) say(status, "当前没有可抓取的玩偶。可以添加自定义玩偶。", "There are no plushies to catch yet. Add a custom plushie to play.");
+    syncClock();
     if (entering) glass.focus({ preventScroll: true });
   }
 
   function stop() {
     active = false;
-    const wasGrabbing = timer !== undefined;
-    cancelGrab();
-    if (wasGrabbing) aim(x, row);
-    syncCarousel();
+    if (phase === "play") openMenu();
+    syncClock();
     if (dialog.open) dialog.close();
   }
 

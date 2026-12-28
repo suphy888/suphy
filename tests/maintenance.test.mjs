@@ -220,3 +220,15 @@ test("Scored rounds need a minimum time and stop at the daily limit", async () =
   assert.equal((await student(account)).user.balance, 24);
   assert.equal((await student(account)).rules.daily_rounds, 2);
 });
+
+test("Migration 13 merges Learning Buddies into Games and keeps hidden contents hidden", async () => {
+  const { env } = setup(12);
+  const find = id => env.db.prepare("SELECT * FROM projects WHERE id=?").get(id);
+  assert.equal(find("pokemon").parent_id, "buddies");
+  env.db.exec(`INSERT INTO members(id,name,learn_salt,learn_hash,manage_salt,manage_hash) VALUES ('kid','小朋友01','','','','');
+    INSERT INTO member_hidden_projects VALUES ('kid','buddies','self')`);
+  await ensureSchema(env.SUPHY_DB);
+  assert.equal(find("buddies"), undefined);
+  assert.equal(find("pokemon").parent_id, "games");
+  assert.ok(env.db.prepare("SELECT 1 FROM member_hidden_projects WHERE member='kid' AND project='pokemon' AND layer='self'").get());
+});
