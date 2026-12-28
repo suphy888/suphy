@@ -1,5 +1,6 @@
 /* The portal supplies the same visible project tree used for its navigation.
-   claw-rules.js decides how plushies and the claw move and what a grab catches; this file draws it. */
+   claw-rules.js decides how plushies and the claw move and what a grab catches,
+   claw-effects.js draws the bursts when it shuts; this file draws the rest. */
 "use strict";
 
 const clawMachine = (() => {
@@ -74,6 +75,12 @@ const clawMachine = (() => {
   let pressed = null;
   let charging = null;
   let body = { width: 20, height: 24 };
+  const effects = createClawEffects(glass, {
+    back: glass.querySelector("[data-claw-behind]"),
+    front: glass.querySelector("[data-claw-before]")
+  });
+  // Catches take turns between the two bursts.
+  let nextBurst = "sparks";
 
   function readCustom() {
     try {
@@ -121,15 +128,19 @@ const clawMachine = (() => {
 
   // Sound effects are synthesized, like the piano. They start with the first press of a game button.
   let audio;
-  function play(...notes) {
-    if (record.muted) return;
+  function listen() {
+    if (record.muted) return false;
     const Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) return;
+    if (!Context) return false;
     if (!audio) {
       setPlaybackSession();
       audio = new Context();
     }
     if (audio.state === "suspended") audio.resume();
+    return true;
+  }
+  function play(...notes) {
+    if (!listen()) return;
     return notes.map(([pitch, at, length, type = "triangle", volume = .13, end = pitch]) => {
       const from = audio.currentTime + at;
       const tone = audio.createOscillator();
@@ -145,14 +156,43 @@ const clawMachine = (() => {
       return tone;
     });
   }
+  // A rush of filtered noise: the bang of the sparks, the shimmer of the stars.
+  function rush(length, volume, pitch, end) {
+    if (!listen()) return;
+    const from = audio.currentTime;
+    const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1;
+    const source = audio.createBufferSource();
+    const filter = audio.createBiquadFilter();
+    const gain = audio.createGain();
+    source.buffer = buffer;
+    filter.type = "bandpass";
+    filter.Q.value = .8;
+    filter.frequency.setValueAtTime(pitch, from);
+    filter.frequency.exponentialRampToValueAtTime(end, from + length);
+    gain.gain.setValueAtTime(volume, from);
+    gain.gain.exponentialRampToValueAtTime(.001, from + length);
+    source.connect(filter).connect(gain).connect(audio.destination);
+    source.start(from);
+  }
   const sounds = {
     start: () => play([523, 0, .12], [659, .12, .12], [784, .24, .25]),
     charge: () => play([170, 0, clawRules.MAX_HOLD, "triangle", .1, 760]),
     drop: length => play([420, 0, Math.max(.1, length), "sine", .08, 150]),
     grip: () => play([180, 0, .07, "square", .05], [260, .07, .08, "square", .05]),
-    caught: () => play([659, 0, .1], [784, .1, .1], [1047, .2, .3]),
-    perfect: () => play([784, 0, .08], [988, .08, .08], [1175, .16, .08], [1568, .24, .35]),
-    miss: () => play([240, 0, .22, "sine", .12, 130]),
+    sparks: () => {
+      rush(.3, .4, 3500, 500);
+      play([150, 0, .22, "sine", .4, 45], [784, .1, .3, "triangle", .1], [988, .17, .3, "triangle", .1], [1319, .24, .3, "triangle", .1]);
+    },
+    magic: () => {
+      rush(.6, .05, 5000, 9000);
+      play(...[659, 831, 988, 1319, 1661].map((pitch, index) => [pitch, index * .055, .7, "sine", .08]));
+    },
+    // Added to either burst.
+    perfect: () => play([1568, .34, .4, "triangle", .08]),
+    gold: () => play([1568, .34, .4, "triangle", .08], [2093, .42, .4, "triangle", .08], [2637, .5, .5, "triangle", .08]),
+    bubbles: () => play(...[420, 560, 700, 880].map((pitch, index) => [pitch, index * .09, .1, "sine", .12, pitch * 1.7])),
     open: () => play([320, 0, .09, "square", .04, 480]),
     slip: () => play([600, 0, .4, "sine", .1, 140]),
     fever: () => play([523, 0, .09], [659, .08, .09], [784, .16, .09], [1047, .24, .09], [1319, .32, .35]),
@@ -253,6 +293,8 @@ const clawMachine = (() => {
     if (size && glass.clientWidth) body = { width: size / glass.clientWidth * 100, height: size / glass.clientHeight * 100 };
   }
 
+  const plushHeight = () => body.height / 100 * glass.clientHeight;
+
   function draw() {
     const boost = boosts();
     for (const toy of toys) {
@@ -261,6 +303,7 @@ const clawMachine = (() => {
       style.setProperty("--toy-y", toy.y + "%");
       style.setProperty("--toy-tilt", toy.tilt + "deg");
       style.setProperty("--toy-face", toy.face);
+      style.setProperty("--toy-squash", toy.held ? effects.squash : 0);
       style.opacity = toy.held ? 1 : Math.max(0, Math.min(1, toy.x / 7, (100 - toy.x) / 7));
       toy.element.classList.toggle("is-held", toy.held);
       toy.element.classList.toggle("is-gold", toy.gold);
@@ -282,6 +325,12 @@ const clawMachine = (() => {
     style.setProperty("--claw-lean", -Math.atan2(claw.sway / 100 * width, claw.y / 100 * height) + "rad");
     style.setProperty("--claw-mark", clawRules.depth(claw.hold) + "%");
     glass.dataset.phase = claw.phase;
+    glass.classList.toggle("is-struck", effects.holding);
+    const [joltX, joltY] = effects.jolt;
+    style.setProperty("--dark", effects.dark);
+    style.setProperty("--jolt-x", joltX + "px");
+    style.setProperty("--jolt-y", joltY + "px");
+    effects.draw();
     grabButton.style.setProperty("--charge", claw.phase === "charge" ? claw.hold / clawRules.MAX_HOLD : 0);
     glass.classList.toggle("is-fever", phase === "play" && feverish());
     const second = Math.max(0, Math.ceil(remaining));
@@ -296,6 +345,8 @@ const clawMachine = (() => {
   /* ---------- clock ---------- */
 
   function advance(dt) {
+    // The whole game holds still for an instant when the claw hits.
+    if (effects.step(dt, toys.find(toy => toy.held))) return;
     clock += dt;
     const calm = motionPreference.matches;
     if (!(paused && mode === "free")) {
@@ -447,6 +498,7 @@ const clawMachine = (() => {
     tasks = [];
     paused = false;
     pressed = null;
+    effects.clear();
     claw = clawRules.createClaw();
     remaining = clawRules.ROUND;
     golden = false;
@@ -517,54 +569,6 @@ const clawMachine = (() => {
 
   /* ---------- grabbing ---------- */
 
-  function celebrate(x, y) {
-    if (motionPreference.matches) return;
-    const burst = projectElement("div", "claw-confetti");
-    burst.style.left = x + "%";
-    burst.style.top = y + "%";
-    burst.setAttribute("aria-hidden", "true");
-    for (let index = 0; index < 16; index++) {
-      const piece = projectElement("i");
-      piece.style.setProperty("--turn", index / 16 + "turn");
-      piece.style.setProperty("--far", 2.5 + Math.random() * 3 + "rem");
-      piece.dataset.tone = index % 4;
-      burst.append(piece);
-    }
-    glass.append(burst);
-    setTimeout(() => burst.remove(), 900);
-  }
-
-  // Where the tips met: golden sparks on a plushie, a splash of water on nothing.
-  function impact(point, kind) {
-    const burst = projectElement("div", "claw-impact");
-    burst.dataset.kind = kind;
-    burst.setAttribute("aria-hidden", "true");
-    burst.style.left = point.x + "%";
-    burst.style.top = point.y + "%";
-    burst.append(projectElement("b"), projectElement("b"), projectElement("em"));
-    const calm = motionPreference.matches;
-    for (let index = 0; index < (calm ? 0 : kind === "sparks" ? 18 : 18); index++) {
-      const piece = projectElement("i");
-      const { style } = piece;
-      if (kind === "sparks") {
-        style.setProperty("--turn", (index + Math.random() * .7) / 18 + "turn");
-        style.setProperty("--far", (index % 2 ? 2.6 : 4.4) + Math.random() * 1.6 + "em");
-      } else {
-        // Drops leave upwards in a fan, then fall.
-        const side = index / 17 * 2 - 1;
-        style.setProperty("--dx", side * (2.8 + Math.random() * 2.4) + "em");
-        style.setProperty("--up", -(1.8 + (1 - Math.abs(side)) * 2.6 + Math.random() * 1.4) + "em");
-        style.setProperty("--size", .35 + Math.random() * .5 + "em");
-      }
-      burst.append(piece);
-    }
-    glass.append(burst);
-    setTimeout(() => burst.remove(), 750);
-    if (kind !== "sparks" || calm) return;
-    glass.classList.add("is-hit");
-    setTimeout(() => glass.classList.remove("is-hit"), 260);
-  }
-
   function collect(caught) {
     const { level } = record;
     for (const toy of caught) {
@@ -590,15 +594,22 @@ const clawMachine = (() => {
 
   function shutOn(point) {
     const { ring, holds, toys: caught } = clawRules.grab(toys, point, body, record.level, boosts());
-    impact(point, ring ? "sparks" : "splash");
+    const calm = motionPreference.matches;
     if (!ring) {
+      // Too deep is below the window: the bubbles then start just above the message there.
+      effects.burst("bubbles", { x: point.x, y: Math.min(82, point.y) }, { plushHeight: plushHeight(), calm });
       const [zh, en] = misaims[clawRules.advice(toys, point, body)];
       streak = 0;
       misses++;
-      sounds.miss();
+      sounds.bubbles();
       announce(zh, en, "miss");
       return;
     }
+    const style = nextBurst;
+    nextBurst = style === "sparks" ? "magic" : "sparks";
+    const gold = caught.some(toy => toy.gold);
+    effects.burst(style, point, { plushHeight: plushHeight(), floor: clawRules.shelves[caught[0].row] + body.height / 2,
+      gold, perfect: ring === "inner", calm });
     sounds.grip();
     for (const toy of caught) {
       toy.held = true;
@@ -612,11 +623,12 @@ const clawMachine = (() => {
     }
     streak++;
     misses = 0;
-    sounds[ring === "inner" ? "perfect" : "caught"]();
+    sounds[style]();
+    if (gold) sounds.gold();
+    else if (ring === "inner") sounds.perfect();
     const zh = caught.map(toy => toy.doll.name_zh).join("和");
     const en = caught.map(toy => toy.doll.name_en).join(" and ");
     announce((ring === "inner" ? "完美！" : "抓到了！") + zh, (ring === "inner" ? "Perfect! " : "Got it! ") + en, "catch");
-    if (ring === "inner") celebrate(point.x, point.y);
   }
 
   function onClaw(happened) {
@@ -627,6 +639,10 @@ const clawMachine = (() => {
       sounds.drop(claw.hold);
     } else if (happened === "stop") {
       sounds.open();
+      const tip = clawRules.tip(claw);
+      if (nextBurst === "magic" && !motionPreference.matches && clawRules.grab(toys, tip, body, record.level, boosts()).ring) {
+        effects.gather(tip, plushHeight());
+      }
     } else if (happened === "grab") {
       shutOn(clawRules.tip(claw));
     } else if (happened === "slip") {

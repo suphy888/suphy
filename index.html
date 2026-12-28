@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/assets/portal/portal.css">
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
-    <link rel="stylesheet" href="/assets/portal/claw-machine.css?v=5">
+    <link rel="stylesheet" href="/assets/portal/claw-machine.css?v=6">
     <link rel="stylesheet" href="/assets/settings/settings.css">
     <link rel="stylesheet" href="/assets/account/profile.css">
     <link rel="stylesheet" href="./assets/theme.css">
@@ -59,6 +59,7 @@
               <div class="claw-shelf" aria-hidden="true"></div>
               <div class="claw-shelf" aria-hidden="true"></div>
               <div class="claw-shelf" aria-hidden="true"></div>
+              <canvas class="claw-effects" data-claw-behind aria-hidden="true"></canvas>
               <div class="claw-toys" data-claw-toys></div>
               <div class="claw-aim" aria-hidden="true"></div>
               <div class="claw-mark" aria-hidden="true"></div>
@@ -67,6 +68,7 @@
                 <span class="claw-cable"></span>
                 <span class="claw-gripper"><i></i><i></i></span>
               </div>
+              <canvas class="claw-effects" data-claw-before aria-hidden="true"></canvas>
               <div class="claw-hud" data-claw-hud hidden>
                 <span class="claw-pill claw-time"><span data-claw-time>60</span> 秒 <span lang="en">s</span></span>
                 <span class="claw-pill claw-combo" data-claw-combo hidden></span>
@@ -1238,8 +1240,9 @@
     <script src="/assets/portal/pinyin.js"></script>
     <script src="/assets/portal/pokemon.js"></script>
     <script src="/assets/portal/logic.js"></script>
-    <script src="/assets/portal/claw-rules.js?v=5"></script>
-    <script src="/assets/portal/claw-machine.js?v=5"></script>
+    <script src="/assets/portal/claw-rules.js?v=6"></script>
+    <script src="/assets/portal/claw-effects.js?v=6"></script>
+    <script src="/assets/portal/claw-machine.js?v=6"></script>
     <script src="/assets/portal/multiplication.js"></script>
     <script type="module" src="/assets/shell/shell.js?v=ee2017f478"></script>
   </body>

@@ -90,7 +90,7 @@
   pointer-events: none;
 }
 /* Sized, so plushies keep their place when the whole layer shakes. */
-.claw-toys { position: absolute; inset: 0; pointer-events: none; }
+.claw-toys { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .claw-shelf:nth-child(1) { top: 39%; }
 .claw-shelf:nth-child(2) { top: 61%; }
 .claw-shelf:nth-child(3) { top: 83%; }
@@ -113,7 +113,8 @@
   position: relative;
   width: var(--toy-size);
   height: var(--toy-size);
-  transform: rotate(var(--toy-tilt, 0deg));
+  /* Turns about its middle, but squashes down onto its feet. */
+  transform: translateY(calc(var(--toy-squash, 0) * -50%)) rotate(var(--toy-tilt, 0deg)) scale(calc(1 - var(--toy-squash, 0) * .8), calc(1 + var(--toy-squash, 0)));
 }
 .claw-toy-body > img { display: block; transform: scaleX(var(--toy-face, 1)); }
 .claw-toy.is-gold img {
@@ -264,80 +265,14 @@
 }
 .claw-gripper i + i { --flip: -1; }
 .is-fever .claw-gripper { background: linear-gradient(#fff, #ffc83d); }
-/* Where the claw shut: sparks for a catch, a splash for a miss. */
-.claw-impact {
-  --tone: #ffb400;
-  position: absolute;
-  z-index: 6;
-  width: 0;
-  font-size: clamp(1rem, 1.9vw, 1.45rem);
-  height: 0;
-  pointer-events: none;
-}
-.claw-impact[data-kind="splash"] { --tone: #2f9fe0; }
-.claw-impact > * { position: absolute; }
-/* Two shock waves, one after the other. */
-.claw-impact b {
-  width: 6.5em;
-  height: 6.5em;
-  margin: -3.25em;
-  border: .4em solid var(--tone);
-  border-radius: 50%;
-  animation: claw-wave .5s cubic-bezier(.1, .7, .3, 1) both;
-}
-.claw-impact b + b { border-width: .2em; border-color: #fff; animation-delay: .1s; }
-.claw-impact[data-kind="splash"] b { height: 2.6em; margin-block: -1.3em; }
-/* The flash: a many-pointed star, or the crown of the splash. */
-.claw-impact em {
-  width: 5.5em;
-  height: 5.5em;
-  margin: -2.75em;
-  background: radial-gradient(circle, #fff 22%, #ffe36e 45%, #ff7a1a);
-  clip-path: polygon(50% 0, 57% 30%, 79% 10%, 69% 37%, 100% 35%, 73% 51%, 96% 72%, 66% 66%, 68% 98%, 50% 72%, 32% 98%, 34% 66%, 4% 72%, 27% 51%, 0 35%, 31% 37%, 21% 10%, 43% 30%);
-  animation: claw-flash .34s ease-out both;
-}
-.claw-impact[data-kind="splash"] em {
-  width: 5em;
-  height: 3em;
-  margin: -2.6em -2.5em;
-  background: linear-gradient(#e9fbff, #4db8f0);
-  transform-origin: 50% 85%;
-  animation-name: claw-crown;
-  clip-path: polygon(0 10%, 18% 55%, 30% 0, 42% 50%, 52% 5%, 62% 50%, 74% 0, 83% 55%, 100% 10%, 84% 100%, 16% 100%);
-}
-.claw-impact[data-kind="sparks"] i {
-  width: .22em;
-  height: 1.1em;
-  margin: -.55em -.11em;
-  border-radius: 1em;
-  background: linear-gradient(#fff, #ffcf33 40%, #ff6a00);
-  animation: claw-spark .55s cubic-bezier(.1, .8, .4, 1) both;
-}
-.claw-impact[data-kind="splash"] i {
-  width: var(--size);
-  height: calc(var(--size) * 1.25);
-  border: 1px solid #1c7dbb;
-  border-radius: 50% 50% 50% 50% / 65% 65% 40% 40%;
-  background: radial-gradient(circle at 35% 30%, #fff, #63c6f5 55%, #2f9fe0);
-  animation: claw-drop-x .7s cubic-bezier(.1, .7, .5, 1) both, claw-drop-y .7s both;
-}
-@keyframes claw-appear { from { opacity: 1; } to { opacity: 0; } }
-@keyframes claw-wave { from { opacity: 1; transform: scale(.1); } 60% { opacity: .9; } to { opacity: 0; transform: scale(1); } }
-@keyframes claw-flash { from { opacity: 1; transform: scale(.3); } 45% { opacity: 1; transform: scale(1.15) rotate(12deg); } to { opacity: 0; transform: scale(.8) rotate(20deg); } }
-@keyframes claw-crown { from { opacity: 1; transform: scale(.3, 0); } 40% { opacity: 1; transform: scale(1, 1.2); } to { opacity: 0; transform: scale(1.2, .1); } }
-@keyframes claw-spark {
-  from { opacity: 1; transform: rotate(var(--turn)) translateY(-.6em) scaleY(.6); }
-  60% { opacity: 1; }
-  to { opacity: 0; transform: rotate(var(--turn)) translateY(calc(var(--far) * -1)) scaleY(1.2); }
-}
-@keyframes claw-drop-x { to { translate: var(--dx) 0; } }
-@keyframes claw-drop-y {
-  0% { transform: translateY(0); animation-timing-function: ease-out; }
-  45% { opacity: 1; transform: translateY(var(--up)); animation-timing-function: ease-in; }
-  100% { opacity: 0; transform: translateY(3em); }
-}
-.is-hit .claw-toys, .is-hit .claw-assembly { animation: claw-jolt .24s linear; }
-@keyframes claw-jolt { 20% { translate: -3px 2px; } 45% { translate: 3px -2px; } 70% { translate: -2px 1px; } }
+/* The bursts when the claw shuts: one canvas behind the plushies, one in front of the claw. */
+.claw-effects { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.claw-effects[data-claw-before] { z-index: 6; }
+.claw-toys, .claw-assembly { translate: var(--jolt-x, 0) var(--jolt-y, 0); }
+/* Names and catch zones step back with the light, so the burst stands out. */
+.claw-toy-label, .claw-range { opacity: calc(1 - var(--dark, 0) * .7); }
+/* The caught plushie turns white for the instant the picture holds still. */
+.claw-glass.is-struck .claw-toy.is-held img { filter: brightness(0) invert(1); }
 
 /* Round information, messages and the start and result screens, all inside the window. */
 .claw-hud {
@@ -431,22 +366,6 @@
 .claw-result-toys img { display: block; width: 3rem; aspect-ratio: 1; object-fit: contain; }
 .claw-result-toys .is-new img { border-radius: 50%; background: #ffda8f; }
 .claw-result-toys span { position: absolute; right: -.2rem; bottom: 0; padding: 0 .25rem; border-radius: .5rem; color: #fff6ff; background: #573e7b; font-size: .75rem; }
-.claw-confetti { position: absolute; z-index: 6; pointer-events: none; }
-.claw-confetti i {
-  position: absolute;
-  width: .5rem;
-  height: .5rem;
-  border-radius: .12rem;
-  background: #ffc83d;
-  animation: claw-confetti .85s ease-out both;
-}
-.claw-confetti [data-tone="1"] { background: #ef7fa9; }
-.claw-confetti [data-tone="2"] { background: #6fc7b4; }
-.claw-confetti [data-tone="3"] { background: #8d6fd1; }
-@keyframes claw-confetti {
-  from { opacity: 1; transform: rotate(var(--turn)) translateY(0); }
-  to { opacity: 0; transform: rotate(var(--turn)) translateY(calc(var(--far) * -1)) rotate(270deg); }
-}
 .claw-glass.is-fever { border-color: #ffc83d; box-shadow: inset 0 0 2.2rem #ffb52e99, 0 0 1rem #ffc83d; }
 
 .claw-console {
@@ -620,6 +539,4 @@ button.claw-prize:hover { background: var(--accent-tint); }
 }
 @media (prefers-reduced-motion: reduce) {
   .is-playing .claw-marquee::before, .is-playing .claw-marquee::after { animation: none; }
-  .claw-impact b + b { display: none; }
-  .claw-impact :is(b, em) { animation: claw-appear .6s steps(1) both; }
 }
