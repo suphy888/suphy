@@ -1,0 +1,30 @@
+/* Science section: article pages (frustum drainage, spring paradox). */
+.sci-article { display: grid; gap: 18px; max-width: 880px; }
+.sci-article h2 { margin: 10px 0 0; font-size: 20px; color: var(--ink); }
+.sci-article h2 .en { font-size: 14px; color: var(--muted); font-weight: 600; margin-left: 8px; }
+.sci-article p { margin: 0; line-height: 1.75; color: var(--ink); }
+.sci-article p.en, .sci-article .en-block { color: var(--muted); }
+.sci-article ul, .sci-article ol { margin: 0; padding-left: 22px; line-height: 1.75; color: var(--ink); display: grid; gap: 6px; }
+.sci-answer { background: var(--accent-tint); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+.sci-answer p { font-size: 17px; }
+.sci-formula { text-align: center; font-size: 18px; padding: 6px 0; font-family: Georgia, "Times New Roman", serif; color: var(--ink); overflow-x: auto; white-space: nowrap; }
+.sci-formula .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 2px; }
+.sci-formula .frac > span { display: block; padding: 0 6px; line-height: 1.35; }
+.sci-formula .frac > span:first-child { border-bottom: 1.5px solid currentColor; }
+.sci-figure { margin: 0; text-align: center; }
+.sci-figure img { max-width: min(560px, 100%); border-radius: 14px; background: #fff; }
+.sci-figure figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.sci-table { border-collapse: collapse; width: 100%; color: var(--ink); }
+.sci-table th, .sci-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; line-height: 1.5; }
+.sci-table th { background: var(--surface-2); }
+.sci-flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.sci-flow .step { flex: 1 1 150px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; line-height: 1.55; color: var(--ink); }
+.sci-flow .step b { display: block; margin-bottom: 2px; }
+.sci-flow .arrow { align-self: center; color: var(--muted); font-weight: 700; }
+.sci-demo { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.sci-demo iframe { display: block; width: 100%; height: 820px; border: 0; }
+.sci-demo-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.sci-demo-bar a { color: var(--accent); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.sci-source { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.sci-source a { color: var(--accent); }
+@media (max-width: 720px) { .sci-demo iframe { height: 640px; } }

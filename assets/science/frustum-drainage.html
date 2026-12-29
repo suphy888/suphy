@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>截圆锥排水演示</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #eef3f6;
+        --panel: #ffffff;
+        --panel-2: #f4f8fa;
+        --ink: #14242e;
+        --muted: #5b7180;
+        --line: #d7e2e9;
+        --left: #0b7d8c;
+        --left-soft: #e0f2f4;
+        --right: #c26a08;
+        --right-soft: #fdf0dd;
+        --accent: #0b7d8c;
+        --btn-ink: #ffffff;
+        --shadow: 0 10px 30px rgba(20, 52, 68, .10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c151b;
+          --panel: #14222b;
+          --panel-2: #182933;
+          --ink: #e8f2f6;
+          --muted: #9db4c0;
+          --line: #263d4a;
+          --left: #2fc3d4;
+          --left-soft: #12333b;
+          --right: #f0a13e;
+          --right-soft: #3a2a12;
+          --accent: #1599ab;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+        }
+      }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      main { max-width: 1080px; margin: 0 auto; padding: 18px 16px 40px; }
+      .intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; margin: 2px 2px 14px; }
+      .intro h1 { font-size: clamp(21px, 4.6vw, 30px); line-height: 1.25; margin: 0; letter-spacing: .01em; }
+      .intro p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; flex: 1 1 320px; }
+      .intro b.l { color: var(--left); } .intro b.r { color: var(--right); }
+
+      .scene-wrap {
+        position: relative; border-radius: 18px; overflow: hidden;
+        background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow);
+        height: min(58vh, 560px); min-height: 380px;
+      }
+      .scene-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+      .scene-wrap canvas:active { cursor: grabbing; }
+      .tag {
+        position: absolute; top: 12px; z-index: 2; pointer-events: none;
+        padding: 7px 12px; border-radius: 999px; font-size: 14px; font-weight: 700;
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      }
+      .tag.left { left: 12px; color: var(--left); background: color-mix(in srgb, var(--left-soft) 82%, transparent); border: 1px solid color-mix(in srgb, var(--left) 45%, transparent); }
+      .tag.right { right: 12px; color: var(--right); background: color-mix(in srgb, var(--right-soft) 82%, transparent); border: 1px solid color-mix(in srgb, var(--right) 45%, transparent); }
+      .hint {
+        position: absolute; right: 12px; bottom: 10px; z-index: 2; pointer-events: none;
+        color: var(--muted); font-size: 12.5px; background: color-mix(in srgb, var(--panel) 72%, transparent);
+        padding: 4px 9px; border-radius: 999px;
+      }
+      .verdict {
+        position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 8px); z-index: 3;
+        background: var(--left); color: #fff; font-weight: 800; font-size: 15px;
+        padding: 10px 18px; border-radius: 999px; box-shadow: 0 8px 22px rgba(11,125,140,.4);
+        opacity: 0; pointer-events: none; transition: opacity .35s ease, transform .35s ease;
+        white-space: nowrap; max-width: 94%;
+      }
+      .verdict.show { opacity: 1; transform: translate(-50%, 0); }
+      @media (prefers-reduced-motion: reduce) { .verdict { transition: none; } }
+
+      .transport {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+        margin-top: 14px; padding: 12px 14px; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+      }
+      button {
+        font: inherit; font-weight: 700; border-radius: 12px; border: 1px solid var(--line);
+        background: var(--panel-2); color: var(--ink); padding: 0 18px; min-height: 44px; cursor: pointer;
+      }
+      button.primary { background: var(--accent); border-color: var(--accent); color: var(--btn-ink); min-width: 112px; }
+      button:active { transform: translateY(1px); }
+      .clock { font-variant-numeric: tabular-nums; }
+      .clock .t { font-size: 26px; font-weight: 800; letter-spacing: .01em; }
+      .clock .unit { color: var(--muted); font-size: 13px; margin-left: 3px; }
+      .clock .cap { display: block; color: var(--muted); font-size: 12px; margin-top: -2px; }
+      .speed { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 14px; color: var(--muted); }
+      .speed output { font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 44px; }
+      input[type="range"] { accent-color: var(--accent); min-height: 36px; cursor: pointer; }
+      .speed input { width: 150px; }
+
+      .readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); }
+      .card h2 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+      .card.left .dot { background: var(--left); } .card.right .dot { background: var(--right); }
+      .card.left h2 { color: var(--left); } .card.right h2 { color: var(--right); }
+      .finish { margin-left: auto; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 999px; display: none; }
+      .card.left .finish { background: var(--left-soft); } .card.right .finish { background: var(--right-soft); }
+      .finish.show { display: inline-block; }
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .stat .v { font-size: clamp(17px, 3.4vw, 22px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .stat .v small { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-left: 2px; }
+      .stat .k { color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+      .bar { height: 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); margin-top: 12px; overflow: hidden; }
+      .bar i { display: block; height: 100%; width: 100%; border-radius: 99px; transition: width .12s linear; }
+      .card.left .bar i { background: var(--left); } .card.right .bar i { background: var(--right); }
+      .total { color: var(--muted); font-size: 13.5px; margin-top: 9px; font-variant-numeric: tabular-nums; }
+      .total b { color: var(--ink); }
+
+      .grid2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+      .card h3 { margin: 0 0 4px; font-size: 16px; }
+      .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 8px; line-height: 1.5; }
+      #chart { width: 100%; height: 270px; display: block; }
+      .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); margin-top: 6px; }
+      .legend span { display: inline-flex; align-items: center; gap: 6px; }
+      .swatch { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+
+      .param { padding: 9px 0; border-top: 1px solid var(--line); }
+      .param:first-of-type { border-top: 0; }
+      .param label { display: flex; justify-content: space-between; align-items: baseline; font-size: 14.5px; font-weight: 600; }
+      .param output { font-weight: 800; font-variant-numeric: tabular-nums; }
+      .param input { width: 100%; margin: 2px 0 0; }
+      .param .note { color: var(--muted); font-size: 12.5px; }
+
+      .explain { margin-top: 14px; }
+      .explain p { line-height: 1.75; margin: 8px 0; font-size: 15px; }
+      .formula {
+        background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px;
+        padding: 12px 16px; margin: 12px 0; font-size: 15.5px; line-height: 2;
+        font-family: "Times New Roman", "Songti SC", serif; overflow-wrap: break-word;
+      }
+      .explain .assume { color: var(--muted); font-size: 13.5px; }
+      .explain a { color: var(--accent); font-weight: 600; padding: 6px 0; display: inline-block; }
+      .err {
+        display: none; margin-top: 14px; padding: 12px 16px; border-radius: 12px;
+        background: #fde8e8; color: #8c1d1d; font-size: 14px; line-height: 1.6;
+      }
+      @media (prefers-color-scheme: dark) { .err { background: #3d1717; color: #ffb4b4; } }
+
+      @media (max-width: 720px) {
+        main { padding: 14px 12px 34px; }
+        .scene-wrap { height: 52vh; min-height: 350px; }
+        .readouts { grid-template-columns: 1fr; }
+        .grid2 { grid-template-columns: 1fr; }
+        .speed { margin-left: 0; width: 100%; }
+        .speed input { flex: 1; width: auto; }
+        .clock { margin-left: auto; text-align: right; }
+        #chart { height: 230px; }
+        .tag { font-size: 13px; padding: 6px 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="intro">
+        <h1>截圆锥容器，哪种朝向排空更快？</h1>
+        <p>同一只截头圆锥、装满相同体积的水、出水孔都在底部中央且大小相同：左边<b class="l">大端在上</b>，右边<b class="r">大端在下</b>。按托里拆利定律实时模拟，看谁先流干。</p>
+      </div>
+
+      <section class="scene-wrap" id="sceneWrap" aria-label="三维演示：两个截圆锥容器排水">
+        <span class="tag left">大端在上（小端在下）</span>
+        <span class="tag right">大端在下（小端在上）</span>
+        <span class="hint">拖动可旋转视角 · 双指缩放</span>
+        <div class="verdict" id="verdict"></div>
+      </section>
+
+      <section class="transport" aria-label="播放控制">
+        <button class="primary" id="playBtn" type="button">暂停</button>
+        <button id="resetBtn" type="button">重置</button>
+        <div class="clock">
+          <span class="t" id="clockT">0.0</span><span class="unit">秒</span>
+          <span class="cap">已用时间（模拟）</span>
+        </div>
+        <div class="speed">
+          <label for="speedRange">播放速度</label>
+          <input id="speedRange" type="range" min="1" max="40" step="1" value="10" />
+          <output id="speedOut">10×</output>
+        </div>
+      </section>
+
+      <section class="readouts">
+        <article class="card left">
+          <h2><span class="dot"></span>大端在上<span class="finish" id="finishL"></span></h2>
+          <div class="stats">
+            <div class="stat"><div class="v"><span id="hL">40.0</span><small>cm</small></div><div class="k">水位高度 h</div></div>
+            <div class="stat"><div class="v"><span id="vL">66.0</span><small>L</small></div><div class="k">剩余体积</div></div>
+            <div class="stat"><div class="v"><span id="qL">0</span><small>mL/s</small></div><div class="k">出水流量 Q</div></div>
+          </div>
+          <div class="bar"><i id="barL"></i></div>
+          <div class="total">预计排空总时间 <b id="totalL">—</b></div>
+        </article>
+        <article class="card right">
+          <h2><span class="dot"></span>大端在下<span class="finish" id="finishR"></span></h2>
+          <div class="stats">
+            <div class="stat"><div class="v"><span id="hR">40.0</span><small>cm</small></div><div class="k">水位高度 h</div></div>
+            <div class="stat"><div class="v"><span id="vR">66.0</span><small>L</small></div><div class="k">剩余体积</div></div>
+            <div class="stat"><div class="v"><span id="qR">0</span><small>mL/s</small></div><div class="k">出水流量 Q</div></div>
+          </div>
+          <div class="bar"><i id="barR"></i></div>
+          <div class="total">预计排空总时间 <b id="totalR">—</b></div>
+        </article>
+      </section>
+
+      <section class="grid2">
+        <article class="card">
+          <h3>水位—时间曲线 h–t</h3>
+          <p class="sub">两条曲线由微分方程数值积分得到，圆点为当前时刻。曲线越早触到横轴，排空越快。</p>
+          <canvas id="chart" aria-label="水位随时间变化曲线图"></canvas>
+          <div class="legend">
+            <span><i class="swatch" style="background:var(--left)"></i>大端在上</span>
+            <span><i class="swatch" style="background:var(--right)"></i>大端在下</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>参数</h3>
+          <p class="sub">改动后自动重置并重算；两边始终同体积、同出水口。</p>
+          <div class="param">
+            <label for="pR">大半径 R <output id="oR">30 cm</output></label>
+            <input id="pR" type="range" min="0.18" max="0.45" step="0.01" value="0.30" />
+          </div>
+          <div class="param">
+            <label for="pr">小半径 r <output id="or">15 cm</output></label>
+            <input id="pr" type="range" min="0.05" max="0.40" step="0.01" value="0.15" />
+            <div class="note">须小于大半径，超出时自动收紧。</div>
+          </div>
+          <div class="param">
+            <label for="pH">高度 H <output id="oH">40 cm</output></label>
+            <input id="pH" type="range" min="0.20" max="0.70" step="0.01" value="0.40" />
+          </div>
+          <div class="param">
+            <label for="pa">出水口半径 <output id="oa">10 mm</output></label>
+            <input id="pa" type="range" min="0.004" max="0.025" step="0.001" value="0.010" />
+          </div>
+          <div class="param">
+            <label>装满体积（两边相同） <output id="oVol">66.0 L</output></label>
+          </div>
+        </article>
+      </section>
+
+      <article class="card explain">
+        <h3>为什么大端在上更快？</h3>
+        <div class="formula">
+          Q = a·√(2gh)　·　dh/dt = −a·√(2gh) / A(h)　·　t = ∫₀<sup>h₀</sup> A(h) / (a·√(2gh)) dh
+        </div>
+        <p>排空时间正比于 Σ A(h)/√h：每一层水停留的时间由该层横截面积 A(h) 决定，又被 1/√h 加权——水位越低、流速越慢，低处的水层「单价」越贵。所以应让横截面积随高度增大，即<b>大端在上</b>：开始时水压最高、流速最快，此时正好排掉体积最大的上层；等水位降下来流速变慢，剩下的只是小截面的下层。反过来大端在下，最宽的一层被压在最底部，要在流速最慢时慢慢排，自然更久。</p>
+        <p class="assume">假设：出水口面积固定且两边相同，水面流速可忽略；忽略黏性、涡流与表面张力（理想托里拆利模型，g = 9.81 m/s²）。默认参数 R = 0.30 m、r = 0.15 m、H = 0.40 m、出水口半径 0.01 m、装满约 66.0 L：大端在上约 119.9 秒排空，大端在下约 184.2 秒。</p>
+        <a href="https://physics.stackexchange.com/questions/863904/which-orientation-of-a-truncated-cone-will-drain-faster" target="_blank" rel="noopener">出处：Physics Stack Exchange — Which orientation of a truncated cone will drain faster?</a>
+      </article>
+
+      <div class="err" id="errBox" role="alert"></div>
+    </main>
+
+    <script src="lib/three-bundle.js"></script>
+    <script>
+      (function () {
+        'use strict';
+        var errBox = document.getElementById('errBox');
+        window.addEventListener('error', function (e) {
+          errBox.style.display = 'block';
+          errBox.textContent = '页面脚本出错：' + (e.message || '未知错误') + '。可尝试刷新页面。';
+        });
+
+        var G = 9.81;
+        var params = { R: 0.30, r: 0.15, H: 0.40, a: 0.010 };
+        var speed = 10;
+        var simTime = 0;
+        var playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // ---------- 物理：两边各一张 t-h 表（数值积分） ----------
+        // side: rb = 底半径, rt = 顶半径。左：大端在上 rb=r, rt=R；右：rb=R, rt=r
+        function radiusAt(side, h) { return side.rb + (side.rt - side.rb) * (h / params.H); }
+        function areaAt(side, h) { var rad = radiusAt(side, h); return Math.PI * rad * rad; }
+        function volumeAt(side, h) {
+          if (h <= 0) return 0;
+          var rb = side.rb, rh = radiusAt(side, h);
+          return Math.PI * h / 3 * (rb * rb + rb * rh + rh * rh);
+        }
+        // t(h) = 从水位 H 降到 h 的时间 = ∫_h^H A(s)/(a√(2gs)) ds
+        // 换元 s=u² 消去 s=0 处奇异：被积函数 = 2A(u²)/(a√(2g))
+        function buildSide(rb, rt) {
+          var side = { rb: rb, rt: rt, table: [], total: 0, h: params.H, done: false };
+          var aArea = Math.PI * params.a * params.a;
+          var N = 600, uMax = Math.sqrt(params.H);
+          var cum = [0]; // cum[i] = ∫_0^{u_i} 2A(u²)/(a√(2g)) du
+          var prev = null;
+          for (var i = 0; i <= N; i++) {
+            var u = uMax * i / N;
+            var f = 2 * areaAt(side, u * u) / (aArea * Math.sqrt(2 * G));
+            if (i > 0) cum.push(cum[i - 1] + (prev + f) / 2 * (uMax / N));
+            prev = f;
+          }
+          side.total = cum[N];
+          for (var j = 0; j <= N; j++) {
+            var uu = uMax * j / N;
+            side.table.push({ t: side.total - cum[j], h: uu * uu });
+          }
+          side.table.sort(function (p, q) { return p.t - q.t; });
+          return side;
+        }
+        function heightAtTime(side, t) {
+          if (t <= 0) return params.H;
+          if (t >= side.total) return 0;
+          var tb = side.table, lo = 0, hi = tb.length - 1;
+          while (lo < hi - 1) { var mid = (lo + hi) >> 1; if (tb[mid].t <= t) lo = mid; else hi = mid; }
+          var p = tb[lo], q = tb[hi];
+          var f = (t - p.t) / Math.max(q.t - p.t, 1e-9);
+          return p.h + (q.h - p.h) * f;
+        }
+
+        var left, right, fullVolume;
+        function recompute() {
+          left = buildSide(params.r, params.R);
+          right = buildSide(params.R, params.r);
+          fullVolume = volumeAt(left, params.H);
+        }
+        recompute();
+
+        // ---------- DOM ----------
+        var $ = function (id) { return document.getElementById(id); };
+        var playBtn = $('playBtn'), verdict = $('verdict');
+        function fmt(n, d) { return n.toFixed(d); }
+
+        function updateReadouts() {
+          $('clockT').textContent = fmt(simTime, 1);
+          var sides = [
+            { s: left, h: 'hL', v: 'vL', q: 'qL', bar: 'barL', total: 'totalL', fin: 'finishL' },
+            { s: right, h: 'hR', v: 'vR', q: 'qR', bar: 'barR', total: 'totalR', fin: 'finishR' }
+          ];
+          sides.forEach(function (o) {
+            var h = o.s.h, vol = volumeAt(o.s, h);
+            var q = h > 0 ? Math.PI * params.a * params.a * Math.sqrt(2 * G * h) : 0;
+            $(o.h).textContent = fmt(h * 100, 1);
+            $(o.v).textContent = fmt(vol * 1000, 1);
+            $(o.q).textContent = fmt(q * 1e6, 0);
+            $(o.bar).style.width = (fullVolume > 0 ? vol / fullVolume * 100 : 0) + '%';
+            $(o.total).textContent = fmt(o.s.total, 1) + ' 秒';
+            var fin = $(o.fin);
+            if (o.s.done) { fin.textContent = '已排空 · ' + fmt(o.s.total, 1) + ' 秒'; fin.classList.add('show'); }
+            else fin.classList.remove('show');
+          });
+          $('oVol').textContent = fmt(fullVolume * 1000, 1) + ' L';
+          if (left.done && right.done) {
+            verdict.textContent = '大端在上先排空，快了 ' + fmt(right.total - left.total, 1) + ' 秒';
+            verdict.classList.add('show');
+          } else if (left.done) {
+            verdict.textContent = '大端在上已排空（' + fmt(left.total, 1) + ' 秒），大端在下还在流…';
+            verdict.classList.add('show');
+          } else if (right.done) {
+            verdict.textContent = '大端在下已排空（' + fmt(right.total, 1) + ' 秒）';
+            verdict.classList.add('show');
+          } else {
+            verdict.classList.remove('show');
+          }
+        }
+
+        // ---------- three.js 场景 ----------
+        var wrap = $('sceneWrap');
+        var darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+        var renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+        var scene = new THREE.Scene();
+        var camera = new THREE.PerspectiveCamera(42, 1.6, 0.05, 50);
+        var controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 0.7;
+        controls.maxDistance = 6;
+        controls.maxPolarAngle = Math.PI * 0.55;
+
+
+        var hemi = new THREE.HemisphereLight(0xeaf6ff, 0x8a97a0, 0.75);
+        scene.add(hemi);
+        var key = new THREE.DirectionalLight(0xffffff, 2.0);
+        key.position.set(1.6, 2.4, 1.8);
+        key.castShadow = true;
+        key.shadow.mapSize.set(512, 512);
+        key.shadow.camera.left = -1.4; key.shadow.camera.right = 1.4;
+        key.shadow.camera.top = 1.4; key.shadow.camera.bottom = -1.4;
+        key.shadow.camera.far = 8;
+        scene.add(key);
+        var rim = new THREE.DirectionalLight(0xbfe3ff, 0.8);
+        rim.position.set(-2, 1.2, -1.6);
+        scene.add(rim);
+
+        function applyTheme() {
+          var dark = darkMq.matches;
+          scene.background = new THREE.Color(dark ? 0x101e27 : 0xe8f1f5);
+          scene.fog = new THREE.Fog(dark ? 0x101e27 : 0xe8f1f5, 4.5, 9);
+          hemi.intensity = dark ? 0.5 : 0.75;
+        }
+        applyTheme();
+        if (darkMq.addEventListener) darkMq.addEventListener('change', applyTheme);
+
+        // 可更新半径/高度的截锥几何（侧面 + 上下盖）
+        var SEG = 72;
+        function makeFrustumGeometry() {
+          var vertsPerRing = SEG + 1;
+          var total = vertsPerRing * 2 + (vertsPerRing + 1) * 2;
+          var pos = new Float32Array(total * 3);
+          var idx = [];
+          var i, a0, b0;
+          for (i = 0; i < SEG; i++) {
+            a0 = i; b0 = vertsPerRing + i;
+            idx.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+          }
+          var topC = vertsPerRing * 2, topR = topC + 1;
+          var botC = topR + vertsPerRing, botR = botC + 1;
+          for (i = 0; i < SEG; i++) {
+            idx.push(topC, topR + i + 1, topR + i);
+            idx.push(botC, botR + i, botR + i + 1);
+          }
+          var geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          geo.setIndex(idx);
+          geo.userData = { vertsPerRing: vertsPerRing, topC: topC, topR: topR, botC: botC, botR: botR };
+          return geo;
+        }
+        function updateFrustum(geo, rBot, rTop, yBot, yTop) {
+          var pos = geo.attributes.position.array;
+          var u = geo.userData, vpr = u.vertsPerRing;
+          function setRing(start, rad, y) {
+            for (var i = 0; i < vpr; i++) {
+              var th = i / SEG * Math.PI * 2;
+              pos[(start + i) * 3] = Math.cos(th) * rad;
+              pos[(start + i) * 3 + 1] = y;
+              pos[(start + i) * 3 + 2] = Math.sin(th) * rad;
+            }
+          }
+          setRing(0, rBot, yBot);
+          setRing(vpr, rTop, yTop);
+          pos[u.topC * 3] = 0; pos[u.topC * 3 + 1] = yTop; pos[u.topC * 3 + 2] = 0;
+          setRing(u.topR, rTop, yTop);
+          pos[u.botC * 3] = 0; pos[u.botC * 3 + 1] = yBot; pos[u.botC * 3 + 2] = 0;
+          setRing(u.botR, rBot, yBot);
+          geo.attributes.position.needsUpdate = true;
+          geo.computeVertexNormals();
+          geo.computeBoundingSphere();
+        }
+
+        function softDotTexture() {
+          var c = document.createElement('canvas'); c.width = c.height = 64;
+          var ctx = c.getContext('2d');
+          var grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+          grad.addColorStop(0, 'rgba(255,255,255,1)');
+          grad.addColorStop(0.5, 'rgba(190,230,255,.85)');
+          grad.addColorStop(1, 'rgba(160,215,255,0)');
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, 64, 64);
+          return new THREE.CanvasTexture(c);
+        }
+        var dropTex = softDotTexture();
+
+        var BENCH_Y = -0.44;
+        var world = null;      // 随参数重建的组
+        var rigs = [];         // 每侧的动态部件
+
+        function disposeGroup(g) {
+          g.traverse(function (o) {
+            if (o.geometry) o.geometry.dispose();
+            if (o.material) {
+              if (Array.isArray(o.material)) o.material.forEach(function (m) { m.dispose(); });
+              else o.material.dispose();
+            }
+          });
+        }
+
+        function buildRig(side, accentHex) {
+          var H = params.H;
+          var group = new THREE.Group();
+
+          var glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xcfe6ee, transparent: true, opacity: 0.14, roughness: 0.08,
+            metalness: 0, side: THREE.DoubleSide, depthWrite: false
+          });
+          var glassGeo = makeFrustumGeometry();
+          updateFrustum(glassGeo, side.rb, side.rt, 0, H);
+          var glass = new THREE.Mesh(glassGeo, glassMat);
+          glass.renderOrder = 4;
+          group.add(glass);
+
+          // 顶部/底部玻璃圈边
+          var rimMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.35, metalness: 0.55 });
+          [[side.rt, H], [side.rb, 0]].forEach(function (p) {
+            var torus = new THREE.Mesh(new THREE.TorusGeometry(p[0], 0.006, 12, 72), rimMat);
+            torus.rotation.x = Math.PI / 2;
+            torus.position.y = p[1];
+            group.add(torus);
+          });
+
+          // 刻度环（每 1/4 高度一道细环）
+          var tickMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 });
+          for (var k = 1; k < 4; k++) {
+            var hh = H * k / 4;
+            var ring = new THREE.Mesh(new THREE.TorusGeometry(radiusAt(side, hh) + 0.0015, 0.0012, 6, 72), tickMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = hh;
+            group.add(ring);
+          }
+
+          // 水体
+          var waterGeo = makeFrustumGeometry();
+          var waterMat = new THREE.MeshPhysicalMaterial({
+            color: 0x0d7cc2, transparent: true, opacity: 0.78, roughness: 0.12,
+            metalness: 0, depthWrite: false
+          });
+          var water = new THREE.Mesh(waterGeo, waterMat);
+          water.renderOrder = 2;
+          group.add(water);
+
+          var surface = new THREE.Mesh(
+            new THREE.CircleGeometry(1, 72),
+            new THREE.MeshStandardMaterial({ color: 0x4db8ea, transparent: true, opacity: 0.95, roughness: 0.15, metalness: 0 })
+          );
+          surface.rotation.x = -Math.PI / 2;
+          surface.renderOrder = 3;
+          group.add(surface);
+
+          // 出水口短管
+          var steel = new THREE.MeshStandardMaterial({ color: 0x9fb2bd, roughness: 0.3, metalness: 0.9 });
+          var nozzle = new THREE.Mesh(new THREE.CylinderGeometry(params.a + 0.004, params.a + 0.004, 0.07, 32), steel);
+          nozzle.position.y = -0.035;
+          nozzle.castShadow = true;
+          group.add(nozzle);
+          var flange = new THREE.Mesh(new THREE.CylinderGeometry(params.a + 0.02, params.a + 0.02, 0.012, 32), steel);
+          flange.position.y = -0.004;
+          group.add(flange);
+
+          // 水流柱
+          var streamTop = -0.07, streamBot = BENCH_Y + 0.085;
+          var stream = new THREE.Mesh(
+            new THREE.CylinderGeometry(1, 0.82, streamTop - streamBot, 24, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0x54b9ec, transparent: true, opacity: 0.55, depthWrite: false })
+          );
+          stream.position.y = (streamTop + streamBot) / 2;
+          stream.renderOrder = 3;
+          group.add(stream);
+
+          // 水滴粒子
+          var DROPS = 70;
+          var dropPos = new Float32Array(DROPS * 3);
+          var dropSeed = [];
+          for (var d = 0; d < DROPS; d++) {
+            dropSeed.push({ f: Math.random(), ang: Math.random() * Math.PI * 2, rad: Math.sqrt(Math.random()) });
+          }
+          var dropGeo = new THREE.BufferGeometry();
+          dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
+          var drops = new THREE.Points(dropGeo, new THREE.PointsMaterial({
+            size: 0.016, map: dropTex, transparent: true, opacity: 0.9,
+            color: 0x9fdcff, depthWrite: false, sizeAttenuation: true
+          }));
+          drops.renderOrder = 5;
+          group.add(drops);
+
+          // 接水盆
+          var basinR = Math.max(params.R * 0.85, 0.24);
+          var basinMat = new THREE.MeshStandardMaterial({ color: 0x5d7684, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide });
+          var basinWall = new THREE.Mesh(new THREE.CylinderGeometry(basinR, basinR * 0.9, 0.085, 64, 1, true), basinMat);
+          basinWall.position.y = BENCH_Y + 0.0425;
+          basinWall.castShadow = true;
+          group.add(basinWall);
+          var basinFloor = new THREE.Mesh(new THREE.CircleGeometry(basinR * 0.9, 64), basinMat);
+          basinFloor.rotation.x = -Math.PI / 2;
+          basinFloor.position.y = BENCH_Y + 0.002;
+          group.add(basinFloor);
+          var basinRim = new THREE.Mesh(new THREE.TorusGeometry(basinR, 0.005, 10, 72), rimMat);
+          basinRim.rotation.x = Math.PI / 2;
+          basinRim.position.y = BENCH_Y + 0.085;
+          group.add(basinRim);
+
+          var puddle = new THREE.Mesh(
+            new THREE.CircleGeometry(1, 64),
+            new THREE.MeshStandardMaterial({ color: 0x1d9bd8, transparent: true, opacity: 0.85, roughness: 0.1 })
+          );
+          puddle.rotation.x = -Math.PI / 2;
+          puddle.position.y = BENCH_Y + 0.012;
+          group.add(puddle);
+
+          // 铁架台：底座 + 立杆 + 夹环
+          var rMid = radiusAt(side, H * 0.55);
+          var rodZ = -(rMid + 0.09);
+          var iron = new THREE.MeshStandardMaterial({ color: 0x3c4c57, roughness: 0.5, metalness: 0.7 });
+          var base = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.16), iron);
+          base.position.set(0, BENCH_Y + 0.01, rodZ);
+          base.castShadow = true;
+          group.add(base);
+          var rodH = H + 0.16 - BENCH_Y;
+          var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, rodH, 16), iron);
+          rod.position.set(0, BENCH_Y + rodH / 2, rodZ);
+          rod.castShadow = true;
+          group.add(rod);
+          var clampY = H * 0.55;
+          var arm = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, Math.abs(rodZ) - rMid + 0.03), iron);
+          arm.position.set(0, clampY, (rodZ - rMid) / 2 - 0.01);
+          group.add(arm);
+          var clamp = new THREE.Mesh(new THREE.TorusGeometry(rMid + 0.008, 0.007, 10, 72), iron);
+          clamp.rotation.x = Math.PI / 2;
+          clamp.position.y = clampY;
+          group.add(clamp);
+
+          return {
+            side: side, group: group, water: water, waterGeo: waterGeo,
+            surface: surface, stream: stream, drops: drops, dropPos: dropPos,
+            dropSeed: dropSeed, streamTop: streamTop, streamBot: streamBot,
+            puddle: puddle, basinR: basinR
+          };
+        }
+
+        var userOrbited = false;
+        controls.addEventListener('start', function () { userOrbited = true; });
+        function frameCamera() {
+          var targetY = (params.H + BENCH_Y) / 2 + 0.03;
+          controls.target.set(0, targetY, 0);
+          var offset = params.R + 0.17;
+          var span = (offset + params.R) * 2 + 0.06;
+          var extent = params.H + 0.66;
+          var aspect = wrap.clientWidth / Math.max(wrap.clientHeight, 1);
+          var tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          var fitH = (span / 2) / (tanV * Math.max(aspect, 0.3));
+          var fitV = (extent / 2) / tanV;
+          var dist = Math.max(fitH, fitV) * 1.22;
+          camera.position.set(dist * 0.28, targetY + dist * 0.30, dist * 0.93);
+          camera.lookAt(controls.target);
+        }
+
+        function rebuildWorld() {
+          if (world) { scene.remove(world); disposeGroup(world); }
+          world = new THREE.Group();
+          rigs = [];
+
+          var dark = darkMq.matches;
+          var bench = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 0.05, 1.7),
+            new THREE.MeshStandardMaterial({ color: dark ? 0x22333f : 0xc9d8df, roughness: 0.75, metalness: 0.05 })
+          );
+          bench.position.y = BENCH_Y - 0.025;
+          bench.receiveShadow = true;
+          world.add(bench);
+          var floor = new THREE.Mesh(
+            new THREE.CircleGeometry(7, 48),
+            new THREE.MeshStandardMaterial({ color: dark ? 0x0e1a22 : 0xdfeaf0, roughness: 1 })
+          );
+          floor.rotation.x = -Math.PI / 2;
+          floor.position.y = BENCH_Y - 0.051;
+          floor.receiveShadow = true;
+          world.add(floor);
+
+          var offset = params.R + 0.17;
+          var rigL = buildRig(left, 0x0b7d8c);
+          rigL.group.position.x = -offset;
+          world.add(rigL.group);
+          var rigR = buildRig(right, 0xc26a08);
+          rigR.group.position.x = offset;
+          world.add(rigR.group);
+          rigs = [rigL, rigR];
+          scene.add(world);
+
+          frameCamera();
+        }
+
+        function updateRig(rig, dtReal) {
+          var side = rig.side, h = side.h;
+          var rTop = radiusAt(side, Math.max(h, 0.0001));
+          if (h > 0.0015) {
+            rig.water.visible = true;
+            rig.surface.visible = true;
+            updateFrustum(rig.waterGeo, side.rb, rTop, 0.001, h);
+            rig.surface.scale.set(rTop, rTop, 1);
+            rig.surface.position.y = h + 0.0006;
+          } else {
+            rig.water.visible = false;
+            rig.surface.visible = false;
+          }
+          // 水流粗细/流速随 √h
+          var flow = h > 0 ? Math.sqrt(h / params.H) : 0;
+          var streamR = params.a * (0.35 + 0.75 * flow);
+          rig.stream.visible = h > 0.0015;
+          rig.stream.scale.set(streamR, 1, streamR);
+          rig.stream.material.opacity = 0.25 + 0.4 * flow;
+
+          var drained = fullVolume > 0 ? 1 - volumeAt(side, h) / fullVolume : 0;
+          var pr = rig.basinR * 0.88 * Math.sqrt(Math.max(drained, 0));
+          rig.puddle.visible = drained > 0.003;
+          rig.puddle.scale.set(Math.max(pr, 0.001), Math.max(pr, 0.001), 1);
+          rig.puddle.position.y = BENCH_Y + 0.012 + drained * 0.045;
+
+          // 水滴下落（真实时间，速度随 √h）
+          var fallSpan = rig.streamTop - rig.streamBot;
+          var speedFall = 0.55 + 1.5 * flow;
+          rig.drops.visible = h > 0.0015;
+          if (rig.drops.visible) {
+            for (var i = 0; i < rig.dropSeed.length; i++) {
+              var s = rig.dropSeed[i];
+              if (playing) s.f += dtReal * speedFall / fallSpan * (0.8 + 0.4 * ((i * 37) % 10) / 10);
+              if (s.f > 1) s.f -= 1;
+              var rr = streamR * 0.85 * s.rad;
+              rig.dropPos[i * 3] = Math.cos(s.ang) * rr;
+              rig.dropPos[i * 3 + 1] = rig.streamTop - s.f * fallSpan;
+              rig.dropPos[i * 3 + 2] = Math.sin(s.ang) * rr;
+            }
+            rig.drops.geometry.attributes.position.needsUpdate = true;
+          }
+        }
+
+        // ---------- 曲线图 ----------
+        var chart = $('chart');
+        function drawChart() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var w = chart.clientWidth, hgt = chart.clientHeight;
+          if (!w || !hgt) return;
+          if (chart.width !== Math.round(w * dpr) || chart.height !== Math.round(hgt * dpr)) {
+            chart.width = Math.round(w * dpr); chart.height = Math.round(hgt * dpr);
+          }
+          var ctx = chart.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, hgt);
+          var dark = darkMq.matches;
+          var ink = dark ? '#9db4c0' : '#5b7180';
+          var grid = dark ? '#263d4a' : '#e2ebf0';
+          var colL = dark ? '#2fc3d4' : '#0b7d8c';
+          var colR = dark ? '#f0a13e' : '#c26a08';
+          var padL = 44, padR = 40, padT = 14, padB = 30;
+          var pw = w - padL - padR, ph = hgt - padT - padB;
+          var tMax = Math.max(left.total, right.total) * 1.04;
+          var hMax = params.H * 1.08;
+          var X = function (t) { return padL + t / tMax * pw; };
+          var Y = function (h) { return padT + ph - h / hMax * ph; };
+
+          ctx.font = '11.5px system-ui, sans-serif';
+          ctx.lineWidth = 1;
+          for (var gy = 0; gy <= 4; gy++) {
+            var hv = params.H * gy / 4;
+            ctx.strokeStyle = grid;
+            ctx.beginPath(); ctx.moveTo(padL, Y(hv)); ctx.lineTo(padL + pw, Y(hv)); ctx.stroke();
+            ctx.fillStyle = ink; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+            ctx.fillText(fmt(hv * 100, 0), padL - 6, Y(hv));
+          }
+          var tStep = tMax > 240 ? 60 : tMax > 120 ? 30 : 15;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          for (var tv = 0; tv <= tMax; tv += tStep) {
+            ctx.strokeStyle = grid;
+            ctx.beginPath(); ctx.moveTo(X(tv), padT); ctx.lineTo(X(tv), padT + ph); ctx.stroke();
+            ctx.fillStyle = ink;
+            ctx.fillText(fmt(tv, 0), X(tv), padT + ph + 6);
+          }
+          ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          ctx.fillText('h (cm)', 2, padT - 3);
+          ctx.textAlign = 'right';
+          ctx.fillText('t (秒)', padL + pw, hgt - 2);
+
+          function curve(side, color) {
+            ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            side.table.forEach(function (p, i) {
+              if (i === 0) ctx.moveTo(X(p.t), Y(p.h)); else ctx.lineTo(X(p.t), Y(p.h));
+            });
+            ctx.stroke();
+            // 排空终点标记
+            ctx.fillStyle = color;
+            ctx.beginPath(); ctx.arc(X(side.total), Y(0), 3.4, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '700 11.5px system-ui, sans-serif';
+            ctx.textAlign = side === left ? 'right' : 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(fmt(side.total, 1) + 's', X(side.total) + (side === left ? -6 : 6), Y(0) - 4);
+            ctx.font = '11.5px system-ui, sans-serif';
+          }
+          curve(right, colR);
+          curve(left, colL);
+
+          // 当前时刻
+          var tc = Math.min(simTime, tMax);
+          ctx.strokeStyle = dark ? 'rgba(232,242,246,.45)' : 'rgba(20,36,46,.35)';
+          ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(X(tc), padT); ctx.lineTo(X(tc), padT + ph); ctx.stroke();
+          ctx.setLineDash([]);
+          [[left, colL], [right, colR]].forEach(function (p) {
+            ctx.fillStyle = p[1];
+            ctx.strokeStyle = dark ? '#14222b' : '#ffffff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(X(Math.min(simTime, p[0].total)), Y(p[0].h), 5, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+          });
+        }
+
+        // ---------- 仿真推进 ----------
+        function setTime(t) {
+          simTime = Math.max(0, t);
+          [left, right].forEach(function (s) {
+            s.h = heightAtTime(s, simTime);
+            s.done = simTime >= s.total;
+          });
+        }
+        function reset(autoplay) {
+          setTime(0);
+          playing = !!autoplay;
+          playBtn.textContent = playing ? '暂停' : '开始排水';
+          updateReadouts();
+          drawChart();
+        }
+
+        playBtn.addEventListener('click', function () {
+          if (!playing && left.done && right.done) { setTime(0); }
+          playing = !playing;
+          playBtn.textContent = playing ? '暂停' : '继续';
+        });
+        $('resetBtn').addEventListener('click', function () { reset(true); });
+        $('speedRange').addEventListener('input', function (e) {
+          speed = Number(e.target.value);
+          $('speedOut').textContent = speed + '×';
+        });
+
+        // ---------- 参数滑杆 ----------
+        var rebuildTimer = null;
+        function syncParamLabels() {
+          $('oR').textContent = fmt(params.R * 100, 0) + ' cm';
+          $('or').textContent = fmt(params.r * 100, 0) + ' cm';
+          $('oH').textContent = fmt(params.H * 100, 0) + ' cm';
+          $('oa').textContent = fmt(params.a * 1000, 0) + ' mm';
+        }
+        function onParam() {
+          params.R = Number($('pR').value);
+          params.r = Number($('pr').value);
+          if (params.r > params.R - 0.03) {
+            params.r = Math.max(0.05, params.R - 0.03);
+            $('pr').value = params.r;
+          }
+          params.H = Number($('pH').value);
+          params.a = Number($('pa').value);
+          syncParamLabels();
+          recompute();
+          reset(true);
+          clearTimeout(rebuildTimer);
+          rebuildTimer = setTimeout(rebuildWorld, 90);
+        }
+        ['pR', 'pr', 'pH', 'pa'].forEach(function (id) {
+          $(id).addEventListener('input', onParam);
+        });
+
+        // ---------- 尺寸与主循环 ----------
+        function resize() {
+          var w = wrap.clientWidth, h = wrap.clientHeight;
+          if (!w || !h) return;
+          renderer.setSize(w, h);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          if (!userOrbited && world) frameCamera();
+          drawChart();
+        }
+        if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+        window.addEventListener('resize', resize);
+
+        rebuildWorld();
+        syncParamLabels();
+        resize();
+        reset(playing);
+
+        var lastNow = performance.now();
+        var lastUi = 0;
+        function frame(now) {
+          requestAnimationFrame(frame);
+          var dtReal = Math.min((now - lastNow) / 1000, 0.1);
+          lastNow = now;
+          if (playing) {
+            var tEnd = Math.max(left.total, right.total);
+            setTime(Math.min(simTime + dtReal * speed, tEnd));
+            if (simTime >= tEnd) {
+              playing = false;
+              playBtn.textContent = '再来一次';
+              lastUi = 0;
+            }
+            if (now - lastUi > 90) { lastUi = now; updateReadouts(); drawChart(); }
+          }
+          rigs.forEach(function (rig) { updateRig(rig, dtReal); });
+          controls.update();
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>

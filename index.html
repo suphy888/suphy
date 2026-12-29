@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/assets/portal/portal.css">
     <link rel="stylesheet" href="/assets/portal/multiplication.css">
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
+    <link rel="stylesheet" href="/assets/portal/science.css">
     <link rel="stylesheet" href="/assets/portal/claw-machine.css?v=12">
     <link rel="stylesheet" href="/assets/settings/settings.css">
     <link rel="stylesheet" href="/assets/account/profile.css">
@@ -783,6 +784,157 @@
         <p class="sec-note" style="font-size:12px;opacity:.75">元素发音录音：Audio-CMN (CC BY-SA 4.0, 2015), Chen Wang, Hugo Pierre Lopez；轻声 ma 为 cedict-tts (CC0), Christopher J. Howard。</p>
       </section>
       <!-- ======= POKEMON ======= -->
+      <!-- ======= SCIENCE: FRUSTUM DRAINAGE ======= -->
+      <section class="view" id="view-frustum-drainage">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="project:science">科学 Science</button><span class="sep">›</span>
+          <span class="here">截锥排水 Frustum Drainage</span>
+        </nav>
+        <div class="page-head">
+          <h1>截锥排水方向问题</h1>
+          <p class="sub en">Which orientation of a truncated cone will drain faster?</p>
+        </div>
+        <article class="sci-article">
+          <h2>问题<span class="en">Question</span></h2>
+          <p>一个截头圆锥（frustum）容器，一端半径大、另一端半径小。两种朝向装入相同体积的水，出水孔始终在底部中央、大小固定：<strong>大端在下、小端在上</strong>，还是<strong>小端在下、大端在上</strong>，哪种排空更快？</p>
+          <p class="en-block" lang="en">A frustum-shaped container has one wide end and one narrow end. Both orientations hold the same volume of water, and the drain hole is always at the center of the bottom with a fixed size. Which drains faster: <strong>wide end down, narrow end up</strong>, or <strong>narrow end down, wide end up</strong>?</p>
+          <p>提问者猜测大端在下更快。<span class="en-block" lang="en">The asker guessed the wide-end-down orientation would win.</span></p>
+          <figure class="sci-figure">
+            <img src="/assets/science/frustum-diagram.png" alt="截锥排水示意图：大端在下与大端在上两种朝向">
+            <figcaption>截锥排水示意图</figcaption>
+          </figure>
+          <h2>推导<span class="en">Derivation</span></h2>
+          <p>由托里拆利定律（Torricelli's law），出水口体积流量为</p>
+          <p class="sci-formula">Q = a√(2gh)</p>
+          <p>其中 a 为出水口面积，h 为出水口上方瞬时水柱高度。设 A(h) 为高度 h 处容器的横截面积，则水体积 V(h) = ∫<sub>0</sub><sup>h</sup> A(h′) dh′，且 dV/dt = −Q，于是</p>
+          <p class="sci-formula">A(h)·<span class="frac"><span>dh</span><span>dt</span></span> = −a√(2gh),&emsp;<span class="frac"><span>dh</span><span>dt</span></span> = −<span class="frac"><span>a</span><span>A(h)</span></span>√(2gh)</p>
+          <p>从初始高度 h<sub>0</sub> 积到 0，总排空时间</p>
+          <p class="sci-formula">t = ∫<sub>0</sub><sup>h<sub>0</sub></sup> <span class="frac"><span>A(h)</span><span>a√(2gh)</span></span> dh</p>
+          <p class="en-block" lang="en">By Torricelli's law the volume flow rate is Q = a√(2gh), where a is the hole area and h the instantaneous height of the water column. With A(h) the container's cross-sectional area at height h, the total draining time is the integral above. The derivation is correct — but it does not by itself say which orientation is faster; that depends on how A varies with h.</p>
+          <h2>结论<span class="en">Answer</span></h2>
+          <div class="sci-answer">
+            <p><strong>大端在上排空更快</strong>，与提问者的猜测相反。推导没错，错在最后一步的判断。</p>
+            <p lang="en"><strong>The wide end up drains faster</strong> — the opposite of the asker's guess.</p>
+          </div>
+          <p>把积分离散化为等高薄层（层厚 Δh），排空时间正比于</p>
+          <p class="sci-formula">t ∝ Δh · Σ<sub>j</sub> <span class="frac"><span>A(h<sub>j</sub>)</span><span>√h<sub>j</sub></span></span></p>
+          <p>这是形如 Σ<sub>j</sub> a<sub>j</sub>b<sub>j</sub> 的和，其中 a<sub>j</sub> = A(h<sub>j</sub>)、b<sub>j</sub> = 1/√h<sub>j</sub>。由<strong>重排不等式</strong>（rearrangement inequality）：两列同序配对时和最大，反序配对时和最小。要使时间最小，应让 A(h<sub>j</sub>) 与 1/√h<sub>j</sub> 反序，即让 A(h<sub>j</sub>) 与 h<sub>j</sub> 同序——高度越大处横截面积越大，也就是大端在上。</p>
+          <p class="en-block" lang="en">Discretizing the integral into layers of equal thickness Δh gives t ∝ Δh Σ<sub>j</sub> A(h<sub>j</sub>)/√h<sub>j</sub>. By the rearrangement inequality, this sum is minimized when A(h<sub>j</sub>) is oppositely ordered to 1/√h<sub>j</sub>, i.e. ordered the same way as h<sub>j</sub>: larger cross-section higher up — wide end up.</p>
+          <h2>直觉<span class="en">Intuition</span></h2>
+          <p>排水开始时水压最高、流速最快，此时应排掉最大体积的水。大端在上时，初期排走的正是大横截面部分；到后期水压虽低，剩下的小横截面部分体积也少。反之大端在下，初期高压只对应小体积，后期大体积要在低压下慢慢排出。</p>
+          <p class="en-block" lang="en">Pressure and flow speed are highest at the start, so that is when the largest volume should be removed. Wide-end-up does exactly that; wide-end-down wastes the high-pressure phase on a small volume and leaves the bulk to drain under low pressure.</p>
+          <h2>隐含假设<span class="en">Assumptions</span></h2>
+          <ul>
+            <li>两种朝向下出水口面积 a <strong>相同且固定</strong>，比较的只是横截面积随高度的分布 A(h)；若出水口就是朝下那一端的开口、面积随朝向变化，结论需重新分析。</li>
+            <li>两种朝向下，上端均敞开，水面与大气相通；下端封闭，仅在底部中央留一个出水孔，两种朝向的孔径相同。两种朝向的初始水量相同。</li>
+            <li>托里拆利定律的理想化：忽略黏性、涡流与表面张力等效应。</li>
+          </ul>
+          <p class="en-block" lang="en">In both orientations, the top is open to the atmosphere and the bottom is sealed except for a central drain hole of the same diameter (and thus the same area a). The initial water volume is the same; only the cross-sectional area profile A(h) changes. Torricelli's law is applied in the idealized limit, neglecting viscosity, vortices, and surface tension.</p>
+          <h2>交互演示<span class="en">Interactive demo</span></h2>
+          <p>three.js 3D 演示：两个透明截圆锥并排同步排水，水位按托里拆利定律 dh/dt = −a√(2gh)/A(h) 实时下降，含 h–t 曲线与参数滑杆。默认参数（大半径 0.30 m、小半径 0.15 m、高 0.40 m、出水口半径 0.01 m）下大端在上约 119.9 秒排空、大端在下约 184.2 秒。</p>
+          <div class="sci-demo">
+            <div class="sci-demo-bar"><span>截圆锥排水演示</span><a href="/assets/science/frustum-drainage.html" target="_blank" rel="noopener">全屏打开 Open full page ›</a></div>
+            <iframe src="/assets/science/frustum-drainage.html" title="截圆锥排水演示" loading="lazy"></iframe>
+          </div>
+          <h2>来源<span class="en">Source</span></h2>
+          <p class="sci-source">问题：<a href="https://physics.stackexchange.com/questions/863904/which-orientation-of-a-truncated-cone-will-drain-faster" target="_blank" rel="noopener">Which orientation of a truncated cone will drain faster?</a>，Physics Stack Exchange，提问者 jimbrr，2025-11-05；标签 fluid-dynamics、flow、bernoulli-equation。采纳回答：almost_okay，2025-11-06（重排不等式论证）。另一回答（naturallyInconsistent）结论相同，为定性论证。本页为整理转述；原文内容按 Stack Exchange 的 CC BY-SA 4.0 授权，署名见上。</p>
+        </article>
+      </section>
+
+      <!-- ======= SCIENCE: SPRING PARADOX ======= -->
+      <section class="view" id="view-spring-paradox">
+        <nav class="crumbs" aria-label="面包屑 Breadcrumb">
+          <button data-go="home">首页 Home</button><span class="sep">›</span>
+          <button data-go="project:science">科学 Science</button><span class="sep">›</span>
+          <span class="here">弹簧悖论 Spring Paradox</span>
+        </nav>
+        <div class="page-head">
+          <h1>反直觉的弹簧悖论</h1>
+          <p class="sub en">The counter-intuitive spring paradox</p>
+        </div>
+        <article class="sci-article">
+          <h2>两个问题</h2>
+          <p>装置：天花板下挂一根弹簧，弹簧下端挂一个重物（铁球），另有绳子连接。</p>
+          <ul>
+            <li><strong>问题一</strong>：只有中间一根蓝色绳子连接时，把绳子剪断，重物和弹簧如何运动？</li>
+            <li><strong>问题二</strong>：上面的绳子系着下面的弹簧、下面的（红色）绳子系着上面的弹簧时，剪断中间的绳子，重物如何运动？</li>
+          </ul>
+          <div class="sci-answer">
+            <p>答案都反直觉：问题一中弹簧先快速收缩、重物几乎不动，然后才往下掉；问题二中重物反而<strong>向上</strong>运动。</p>
+          </div>
+          <h2>问题一：为什么弹簧先收缩、重物不动</h2>
+          <ul>
+            <li>重物有惯性，初速度为零，速度不可能突变，必须经历加速过程。</li>
+            <li>在重物来不及加速的短时间里，弹簧已经收缩完了。</li>
+            <li>把大弹簧看成无数段小弹簧串联：最下面一段形状基本不变、提供的拉力不变，上面的部分不断收缩，所以整体收缩非常快；之后重物才开始下落。</li>
+          </ul>
+          <p>本质：弹簧内部的形变传播与重物的整体加速是两个时间尺度，剪断瞬间重物受力虽变，但位移响应滞后。</p>
+          <div class="sci-flow">
+            <div class="step"><b>剪断前（平衡）</b>天花板 — 弹簧（伸长 H）— 重物 mg；另有蓝色绳子相连</div>
+            <span class="arrow">→</span>
+            <div class="step"><b>剪断瞬间</b>弹簧快速收缩 ↑，重物几乎不动（惯性：速度不能突变）</div>
+            <span class="arrow">→</span>
+            <div class="step"><b>之后</b>重物加速下落 ↓</div>
+          </div>
+          <h2>铺垫：弹簧的工作原理</h2>
+          <ul>
+            <li>自然长度 L1，挂重物 mg 后平衡长度 L2，伸长量 H = L2 − L1。</li>
+            <li>胡克定律：拉力与伸长量成正比，kH = mg。</li>
+            <li>延伸一：绳子 + 弹簧 + 铁球串联悬挂，弹簧伸长量仍是 L2 − L1，上面的绳子不起作用（绳子只传力、不改变弹簧受力）。</li>
+            <li>延伸二：<strong>两根相同弹簧</strong>串联挂同一重物。设每根伸长 H1，则每根拉力 kH1，两根串联总伸长 2H1；平衡时 kH1 = mg，与单根时 kH = mg 比较得 H = 2H1，即<strong>每根弹簧的伸长量只有单根时的一半</strong>（串联弹簧等效劲度系数减半）。</li>
+          </ul>
+          <div class="sci-flow">
+            <div class="step"><b>单根弹簧</b>天花板 — 弹簧伸长 H（kH = mg）— 重物 mg</div>
+            <span class="arrow">→</span>
+            <div class="step"><b>两根相同弹簧串联</b>弹簧① 伸长 H/2、弹簧② 伸长 H/2；每根受力相同，总伸长相加</div>
+          </div>
+          <h2>问题二：为什么重物向上动</h2>
+          <ol>
+            <li>剪断中间绳子的瞬间，下面的弹簧向下收缩、上面的弹簧向上收缩，几乎瞬时完成。</li>
+            <li>两根绳子的长度恰好在收缩中被绷直；绷直的一瞬间，两根绳子开始提供拉力，系统变成「弹簧 + 绳子」与「绳子 + 弹簧」共同拉着同一个重物。</li>
+            <li>由延伸一，绳子不影响弹簧受力，所以等效于<strong>两根弹簧共同拉着一个重物</strong>。</li>
+            <li>此时重物向上还是向下，取决于两根弹簧当时的伸长量：若恰为平衡伸长（每根 H/2），重物不动；若伸长量大于 H/2，合拉力大于 mg，重物向上加速；小于则向下。</li>
+            <li>视频中绳子并非完全放松，位置调到伸长量大于平衡值，所以重物向上动。</li>
+          </ol>
+          <div class="sci-flow">
+            <div class="step"><b>剪断中间绳子</b>下弹簧向下收缩、上弹簧向上收缩（瞬时）</div>
+            <span class="arrow">→</span>
+            <div class="step"><b>两根绳子被绷直</b>开始提供拉力</div>
+            <span class="arrow">→</span>
+            <div class="step"><b>等效：两根弹簧共同拉重物</b>绳子只传力，可忽略</div>
+            <span class="arrow">→</span>
+            <div class="step"><b>伸长量 &gt; H/2</b>合拉力 &gt; mg，重物向上加速 ↑（视频中的情况）</div>
+          </div>
+          <h2>受力对比（问题二绷直瞬间）</h2>
+          <table class="sci-table">
+            <thead><tr><th>情形</th><th>每根弹簧伸长</th><th>合拉力</th><th>与 mg 比较</th><th>重物运动</th></tr></thead>
+            <tbody>
+              <tr><td>伸长偏大</td><td>&gt; H/2</td><td>2k·(&gt;H/2)</td><td>&gt; mg</td><td>向上 ↑</td></tr>
+              <tr><td>恰好平衡</td><td>= H/2</td><td>2k·H/2 = kH</td><td>= mg</td><td>不动</td></tr>
+              <tr><td>伸长偏小</td><td>&lt; H/2</td><td>2k·(&lt;H/2)</td><td>&lt; mg</td><td>向下 ↓</td></tr>
+            </tbody>
+          </table>
+          <h2>要点提炼</h2>
+          <ul>
+            <li>剪断/释放瞬间，先看<strong>形变与力的重新分布</strong>（快），再看<strong>质心的加速</strong>（慢，惯性决定）。</li>
+            <li>串联弹簧：每根受力相同，总伸长相加，等效 k 减半（n 根相同弹簧串联，k<sub>eq</sub> = k/n）。</li>
+            <li>绳子在串联中只传力、不储能（理想绳），分析时可忽略其长度对受力的影响，但它决定几何位置与绷直时机。</li>
+            <li>「悖论」来自把系统当刚体直觉处理；拆成弹簧段 + 惯性后并不矛盾。</li>
+          </ul>
+          <h2>视频结尾的悬念</h2>
+          <p>另一个绳子问题：重物上下各一根绳子，用力拉下面那根，哪根先断？UP 主留到下一个视频揭晓（经典结论与拉力快慢有关：猛拉时下绳先断，慢拉时上绳先断，原理同问题一的惯性滞后）。</p>
+          <h2>交互演示<span class="en">Interactive demo</span></h2>
+          <p>three.js 3D 演示：问题一（剪断后弹簧先收缩、重物先不动后下落）与问题二（交叉绳绷直后串联变并联、重物反而上升）两个模式，含剪断慢放、进度拖动、交叉绳松弛量调节（拖过 H/2 临界点看结局翻转）、受力箭头与实时读数。运动由一维动力学数值积分驱动。</p>
+          <div class="sci-demo">
+            <div class="sci-demo-bar"><span>弹簧悖论演示</span><a href="/assets/science/spring-paradox.html" target="_blank" rel="noopener">全屏打开 Open full page ›</a></div>
+            <iframe src="/assets/science/spring-paradox.html" title="弹簧悖论演示" loading="lazy"></iframe>
+          </div>
+          <h2>来源<span class="en">Source</span></h2>
+          <p class="sci-source">B 站视频<a href="https://www.bilibili.com/video/BV1Hv411G7zw" target="_blank" rel="noopener">《反直觉的弹簧悖论！》</a>，UP 主火星课堂，2021-09-30 发布，时长 5:43。本页由视频音频转写整理，公式与结论为转述。</p>
+        </article>
+      </section>
+
       <section class="view" id="view-pokemon">
         <nav class="crumbs" aria-label="面包屑 Breadcrumb">
           <button data-go="home">首页 Home</button><span class="sep">›</span>

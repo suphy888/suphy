@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>弹簧悖论演示</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef1f4;
+        --panel: #ffffff;
+        --panel-2: #f4f7f9;
+        --ink: #17222c;
+        --muted: #5b6b78;
+        --line: #d7e0e7;
+        --accent: #0e7c66;
+        --accent-ink: #ffffff;
+        --green: #22a35a;
+        --red: #d84a42;
+        --amber: #b97a12;
+        --stage: #10161d;
+        --shadow: 0 10px 30px rgba(16, 32, 44, 0.12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0f13;
+          --panel: #151d24;
+          --panel-2: #1a242e;
+          --ink: #e8eff4;
+          --muted: #9db0bd;
+          --line: #2a3742;
+          --accent: #159a7d;
+          --amber: #e0a83e;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+        line-height: 1.55;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { font: inherit; cursor: pointer; min-height: 44px; }
+      button:focus-visible, input:focus-visible, a:focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+        outline-offset: 2px;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 372px;
+        height: 100dvh;
+      }
+      /* ---------- stage ---------- */
+      .stage-wrap {
+        position: relative;
+        background: var(--stage);
+        min-height: 100dvh;
+        overflow: hidden;
+      }
+      #scene { position: absolute; inset: 0; }
+      #scene canvas { display: block; touch-action: none; }
+      .overlay { position: absolute; z-index: 3; pointer-events: none; color: #e9f1f6; }
+      .disp-box { top: 16px; left: 18px; }
+      .disp-box .cap { font-size: 13px; letter-spacing: 0.08em; color: #9fb4c2; }
+      .disp-box .val {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: clamp(30px, 4.4vw, 46px);
+        font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums;
+      }
+      .disp-box .val.up { color: #4ade80; }
+      .disp-box .val.down { color: #f08a80; }
+      .disp-box .sub { font-size: 13px; color: #9fb4c2; font-variant-numeric: tabular-nums; }
+      .legend {
+        top: 16px; right: 16px; font-size: 12.5px; color: #c3d2dc;
+        background: rgba(13, 20, 27, 0.62); border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 10px; padding: 9px 12px; backdrop-filter: blur(6px);
+      }
+      .legend div { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+      .swatch { width: 18px; height: 4px; border-radius: 2px; flex: none; }
+      .phase-bar {
+        left: 16px; right: 16px; bottom: 16px;
+        background: rgba(13, 20, 27, 0.72); border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 12px; padding: 11px 16px; backdrop-filter: blur(6px);
+        font-size: 15px;
+      }
+      .phase-bar b { color: #ffd479; font-weight: 700; }
+      .drag-hint { right: 16px; bottom: 76px; font-size: 12px; color: #7e95a5; }
+      #errbox {
+        position: absolute; z-index: 9; left: 16px; right: 16px; top: 90px;
+        background: #5c1a16; color: #ffd9d4; border-radius: 10px; padding: 12px 16px;
+        font-size: 14px; display: none; white-space: pre-wrap;
+      }
+
+      /* ---------- panel ---------- */
+      .panel {
+        background: var(--panel);
+        border-left: 1px solid var(--line);
+        padding: 22px 22px 28px;
+        overflow-y: auto;
+      }
+      .panel h1 { font-size: 22px; line-height: 1.3; margin: 0 0 6px; letter-spacing: 0.01em; }
+      .panel .lede { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+      .group-label { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; margin: 20px 0 8px; }
+      .group-label:first-of-type { margin-top: 0; }
+      .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .tab {
+        border: 1.5px solid var(--line); background: var(--panel-2); color: var(--ink);
+        border-radius: 12px; padding: 10px 12px; text-align: left; line-height: 1.35;
+      }
+      .tab .t { font-weight: 700; font-size: 15px; display: block; }
+      .tab .d { font-size: 12.5px; color: var(--muted); display: block; margin-top: 2px; }
+      .tab[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+      .tab[aria-pressed="true"] .t { color: var(--accent); }
+      .guess { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .guess button {
+        border: 1.5px solid var(--line); background: var(--panel-2); color: var(--ink);
+        border-radius: 999px; padding: 8px 4px; font-size: 14px;
+      }
+      .guess button[aria-pressed="true"] { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, var(--panel)); font-weight: 700; }
+      .guess-feedback { font-size: 14px; min-height: 22px; margin-top: 8px; }
+      .guess-feedback .ok { color: var(--green); font-weight: 700; }
+      .guess-feedback .no { color: var(--red); font-weight: 700; }
+      .actions { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 6px; }
+      .cut-btn {
+        background: var(--green); color: #fff; border: none; border-radius: 12px;
+        font-size: 17px; font-weight: 700; padding: 12px 10px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      }
+      .cut-btn:hover { background: #1c8f4e; }
+      .ghost-btn {
+        background: var(--panel-2); color: var(--ink); border: 1.5px solid var(--line);
+        border-radius: 12px; padding: 10px 16px; font-size: 15px;
+      }
+      .slider-row { margin-top: 14px; }
+      .slider-row .lab { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+      .slider-row .lab output { font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+      .slider-row .note { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+      input[type="range"] { width: 100%; height: 36px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+      input[type="range"]:disabled { opacity: 0.35; cursor: not-allowed; }
+      .toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+      .toggle {
+        border: 1.5px solid var(--line); background: var(--panel-2); color: var(--muted);
+        border-radius: 999px; padding: 7px 14px; font-size: 14px; min-height: 40px;
+      }
+      .toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); font-weight: 700; background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+      .readouts {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+        background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+      }
+      .readouts .cell { background: var(--panel-2); padding: 10px 14px; }
+      .readouts .k { font-size: 12.5px; color: var(--muted); }
+      .readouts .v { font-family: ui-monospace, Menlo, monospace; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .readouts .v small { font-size: 12px; color: var(--muted); font-weight: 400; }
+      .phase-text {
+        margin-top: 16px; background: var(--panel-2); border: 1px solid var(--line);
+        border-radius: 12px; padding: 13px 16px; font-size: 14.5px;
+      }
+      .phase-text b { color: var(--amber); }
+
+      /* ---------- article ---------- */
+      .article { max-width: 880px; margin: 0 auto; padding: 44px 22px 64px; }
+      .article h2 { font-size: 21px; margin: 34px 0 10px; }
+      .article h2:first-child { margin-top: 0; }
+      .article p { margin: 0 0 12px; font-size: 15.5px; }
+      .article .formula {
+        font-family: ui-monospace, Menlo, monospace; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px;
+        font-size: 15px; margin: 12px 0; white-space: normal; word-break: break-word;
+      }
+      .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+      table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+      th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+      th { background: var(--panel-2); font-size: 13px; color: var(--muted); letter-spacing: 0.04em; }
+      tr:last-child td { border-bottom: none; }
+      td.num, th.num { font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+      .article a { color: var(--accent); }
+      .article .src { font-size: 13.5px; color: var(--muted); }
+      .callout {
+        background: color-mix(in srgb, var(--amber) 10%, var(--panel));
+        border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--line));
+        border-radius: 12px; padding: 14px 18px; font-size: 15px; margin: 16px 0;
+      }
+
+      @media (max-width: 900px) {
+        th, td { padding: 8px 8px; font-size: 13.5px; }
+        .app { grid-template-columns: 1fr; height: auto; }
+        .stage-wrap { min-height: 58dvh; height: 58dvh; }
+        .panel { border-left: none; border-top: 1px solid var(--line); overflow: visible; }
+        .legend { display: none; }
+        .drag-hint { display: none; }
+        .phase-bar { font-size: 14px; bottom: 12px; left: 12px; right: 12px; }
+        .disp-box { top: 12px; left: 14px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <section class="stage-wrap" aria-label="三维演示舞台">
+        <div id="scene"></div>
+        <div id="errbox" role="alert"></div>
+        <div class="overlay disp-box">
+          <div class="cap">重物位移（相对剪断前）</div>
+          <div class="val" id="dispVal">0.0 cm</div>
+          <div class="sub" id="timeVal">尚未剪断</div>
+        </div>
+        <div class="overlay legend" aria-hidden="true">
+          <div><span class="swatch" style="background:#35c759"></span>中间绳（剪这根）</div>
+          <div><span class="swatch" style="background:#e0524d"></span>交叉绳 A（支架→下弹簧）</div>
+          <div><span class="swatch" style="background:#d8dde3"></span>交叉绳 B（上弹簧→重物）</div>
+          <div><span class="swatch" style="background:#9fb4c2"></span>两根相同弹簧</div>
+        </div>
+        <div class="overlay drag-hint">拖动可旋转视角 · 滚轮缩放</div>
+        <div class="overlay phase-bar" id="phaseBar">两根弹簧串联吊着重物，每根被拉长 <b>H</b>。剪断中间那根绿绳，会发生什么？</div>
+      </section>
+
+      <aside class="panel">
+        <h1>剪断中间绳，重物往哪走？</h1>
+        <p class="lede">两根相同的弹簧串联，中间用一根绳连着。问题二再加上两根松弛的交叉绳——它们一开始不受力，却决定了结局。</p>
+
+        <div class="group-label">选择问题</div>
+        <div class="tabs" role="group" aria-label="选择问题">
+          <button class="tab" id="tab1" aria-pressed="true">
+            <span class="t">问题一</span>
+            <span class="d">只有中间绳，剪断后重物先不动、后下落</span>
+          </button>
+          <button class="tab" id="tab2" aria-pressed="false">
+            <span class="t">问题二</span>
+            <span class="d">加上交叉绳，剪断后重物反而上升</span>
+          </button>
+        </div>
+
+        <div class="group-label">先猜一下</div>
+        <div class="guess" role="group" aria-label="预测结果">
+          <button data-guess="fall" aria-pressed="false">立刻下落</button>
+          <button data-guess="stay" aria-pressed="false">先不动</button>
+          <button data-guess="rise" aria-pressed="false">反而上升</button>
+        </div>
+        <div class="guess-feedback" id="guessFeedback" aria-live="polite"></div>
+
+        <div class="actions">
+          <button class="cut-btn" id="cutBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+              <path d="M8.1 7.9 20 20M8.1 16.1 20 4"/>
+            </svg>
+            <span id="cutLabel">剪断中间绳</span>
+          </button>
+          <button class="ghost-btn" id="pauseBtn" disabled>暂停</button>
+          <button class="ghost-btn" id="resetBtn">重置</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="lab"><label for="scrub">慢放进度</label><output id="scrubOut">0.00 s</output></div>
+          <input type="range" id="scrub" min="0" max="1.15" step="0.001" value="0" disabled />
+        </div>
+        <div class="slider-row">
+          <div class="lab"><label for="speed">播放速度</label><output id="speedOut">0.30×</output></div>
+          <input type="range" id="speed" min="0.05" max="1" step="0.05" value="0.3" />
+          <div class="note">真实过程在零点几秒内完成，慢放才能看清弹簧先收缩、重物后动。</div>
+        </div>
+        <div class="slider-row" id="slackRow">
+          <div class="lab"><label for="slack">交叉绳松弛量 s</label><output id="slackOut">3.6 cm</output></div>
+          <input type="range" id="slack" min="0" max="18" step="0.3" value="3.6" disabled />
+          <div class="note" id="slackNote">问题二中可调：s 小于 H/2 = 13.5 cm 时重物上升，超过则反而落得更低。试着拖过临界点再剪一次。</div>
+        </div>
+
+        <div class="group-label">显示</div>
+        <div class="toggles">
+          <button class="toggle" id="forceToggle" aria-pressed="true">受力箭头</button>
+          <button class="toggle" id="refToggle" aria-pressed="true">高度参考线</button>
+          <button class="toggle" id="labelToggle" aria-pressed="true">部件标签</button>
+        </div>
+
+        <div class="group-label">实时数据</div>
+        <div class="readouts">
+          <div class="cell"><div class="k">上弹簧伸长</div><div class="v" id="roE1">27.0 <small>cm</small></div></div>
+          <div class="cell"><div class="k">下弹簧伸长</div><div class="v" id="roE2">27.0 <small>cm</small></div></div>
+          <div class="cell"><div class="k">向上拉力 / mg</div><div class="v" id="roUp">1.00</div></div>
+          <div class="cell"><div class="k">重物速度</div><div class="v" id="roV">0.00 <small>m/s</small></div></div>
+        </div>
+
+        <div class="phase-text" id="phaseText">平衡时每根弹簧的拉力都等于 mg，伸长量都是 <b>H = 27 cm</b>（kH = mg）。注意两根交叉绳是松的——它们现在不受力。</div>
+      </aside>
+    </div>
+
+    <article class="article">
+      <h2>问题一：为什么重物先不动？</h2>
+      <p>剪断中间绳的瞬间，上弹簧的下端失去约束，立刻向上收缩；下弹簧的上端也失去约束，被自身拉力向下拉、迅速收缩。但重物感受到的力来自下弹簧的下端——那里的伸长量在最初一瞬几乎没变，拉力仍约等于 mg，与重力抵消，所以重物加速度近似为零，速度更不能突变。</p>
+      <p>把弹簧想成无数小段串联：收缩的信息要逐段传递，下段还没「知道」上端已经剪断。等下弹簧收缩到接近原长、拉力消失，重物才开始自由下落。慢放里能看到：弹簧已经缩完，重物只挪了几毫米。</p>
+
+      <h2>问题二：为什么反而上升？</h2>
+      <p>加上两根交叉绳后，剪断中间绳，两根弹簧照样先收缩——但收缩一小段后，松弛的交叉绳被绷直，连接方式悄悄变了：上弹簧经交叉绳 B 拉重物，下弹簧经交叉绳 A 挂在支架上。两根弹簧由<strong>串联变成并联</strong>，共同分担重力。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>状态</th><th>连接方式</th><th class="num">每根弹簧拉力</th><th class="num">每根伸长</th><th class="num">重物高度</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>剪断前</td><td>串联</td><td class="num">mg</td><td class="num">H = 27.0 cm</td><td class="num">基准 0</td></tr>
+            <tr><td>剪断后（新平衡）</td><td>并联</td><td class="num">mg / 2</td><td class="num">H/2 = 13.5 cm</td><td class="num" id="tblRise">上升 9.9 cm</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>绷直的那一刻，每根弹簧的伸长仍大于并联平衡值 H/2，合拉力超过 mg，于是重物获得向上的加速度，最终停在比原来更高的位置。上升量由交叉绳的松弛量 s 决定：</p>
+      <div class="formula">上升量 = H/2 − s = 13.5 cm − <span id="formulaSlack">3.6</span> cm = <span id="formulaRise">9.9</span> cm</div>
+      <div class="callout">临界条件：s 必须小于 H/2。交叉绳太松，弹簧收缩带来的缩短被松弛量吃掉，重物最终反而比原来低——在演示里把松弛量拖到 13.5 cm 以上再剪一次，就能看到结局翻转。</div>
+      <p>这正是 1991 年 Cohen 与 Horowitz 在《Nature》上发表的「弹簧悖论」：剪断一根受力的绳，平衡位置反而升高。它与交通网络中的 Braess 悖论同源——去掉一条连接，整个网络的拓扑变了，结果可以与直觉相反。</p>
+
+      <h2>模型说明</h2>
+      <p>演示按一维动力学数值积分（弹簧端点带小质量，绳索只受拉、不可伸长，含少量阻尼），比例为示意：H 取 27 cm。真实实验中弹簧自身质量与阻尼会让瞬态更柔和，但「先不动」与「反而上升」的结论不变。</p>
+      <p class="src">来源：火星课堂《反直觉的弹簧悖论！》<a href="https://www.bilibili.com/video/BV1Hv411G7zw" target="_blank" rel="noopener">bilibili.com/video/BV1Hv411G7zw</a>；MIT 演示说明 <a href="https://pirl.mit.edu/demo/B_17.html" target="_blank" rel="noopener">pirl.mit.edu/demo/B_17.html</a>。</p>
+    </article>
+
+    <script src="lib/three-bundle.js"></script>
+    <script>
+      window.addEventListener('error', function (e) {
+        var b = document.getElementById('errbox');
+        b.style.display = 'block';
+        b.textContent = '演示出错：' + (e.message || '未知错误');
+      });
+
+      function init() {
+      /* ================= physics ================= */
+      var P = {
+        g: 9.8, M: 10, H: 0.9, l0: 1.0, c: 0.35, mn: 0.18,
+        cs: 5, Kr: 6000, cr: 6, cmPerUnit: 30
+      };
+      P.k = P.M * P.g / P.H;
+      var M0 = -2 * (P.l0 + P.H) - P.c;           // mass top y before cut
+      var A0 = -(P.l0 + P.H), B0 = A0 - P.c;
+
+      function simulate(mode, slackUnits) {
+        var Lb = P.l0 + P.H + P.c + slackUnits;
+        var T = mode === 1 ? 1.15 : 5.0;
+        var dt = 1 / 960, sampleEvery = 4;
+        var y = [A0, B0, M0], v = [0, 0, 0], m = [P.mn, P.mn, P.M];
+        var frames = [];
+        var steps = Math.round(T / dt);
+        for (var i = 0; i <= steps; i++) {
+          var e1 = -y[0] - P.l0, e2 = (y[1] - y[2]) - P.l0;
+          var up = P.k * e2; // upward force on mass: lower spring
+          if (mode === 2) {
+            var d2 = y[0] - y[2];
+            if (d2 > Lb) up += Math.max(P.Kr * (d2 - Lb) + P.cr * (v[0] - v[2]), 0);
+          }
+          if (i % sampleEvery === 0) {
+            frames.push({ t: i * dt, A: y[0], B: y[1], M: y[2], e1: e1, e2: e2, up: up / (P.M * P.g), vM: v[2] });
+          }
+          var F = [-P.mn * P.g, -P.mn * P.g, -P.M * P.g];
+          var T1 = P.k * e1 - P.cs * v[0];
+          F[0] += T1;
+          var T2 = P.k * e2 + P.cs * (v[1] - v[2]);
+          F[1] -= T2; F[2] += T2;
+          if (mode === 2) {
+            var d1 = -y[1];
+            if (d1 > Lb) F[1] += Math.max(P.Kr * (d1 - Lb) - P.cr * v[1], 0);
+            var dd2 = y[0] - y[2];
+            if (dd2 > Lb) {
+              var Tr = Math.max(P.Kr * (dd2 - Lb) + P.cr * (v[0] - v[2]), 0);
+              F[0] -= Tr; F[2] += Tr;
+            }
+          }
+          for (var j = 0; j < 3; j++) { v[j] += F[j] / m[j] * dt; y[j] += v[j] * dt; }
+        }
+        return { frames: frames, duration: T, Lb: Lb };
+      }
+
+      /* ================= state ================= */
+      var state = {
+        mode: 1, slackCm: 3.6, guess: null,
+        cut: false, playing: false, t: 0, speed: 0.3,
+        showForce: true, showRef: true, showLabels: true,
+        sim: null
+      };
+      function recompute() {
+        state.sim = simulate(state.mode, state.slackCm / P.cmPerUnit);
+        document.getElementById('scrub').max = state.sim.duration;
+      }
+      function frameAt(t) {
+        var f = state.sim.frames;
+        var idx = Math.min(f.length - 1, Math.max(0, t / state.sim.duration * (f.length - 1)));
+        var i0 = Math.floor(idx), i1 = Math.min(f.length - 1, i0 + 1), a = idx - i0;
+        var o = {};
+        ['t', 'A', 'B', 'M', 'e1', 'e2', 'up', 'vM'].forEach(function (key) {
+          o[key] = f[i0][key] + (f[i1][key] - f[i0][key]) * a;
+        });
+        return o;
+      }
+      var REST = { t: 0, A: A0, B: B0, M: M0, e1: P.H, e2: P.H, up: 1, vM: 0 };
+
+      /* ================= three scene ================= */
+      var container = document.getElementById('scene');
+      var renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      container.appendChild(renderer.domElement);
+
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x141d26);
+      scene.fog = new THREE.Fog(0x141d26, 15, 28);
+
+
+      var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+      var controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, -2.85, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.enablePan = false;
+      controls.minDistance = 4.5;
+      controls.maxDistance = 16;
+      controls.maxPolarAngle = Math.PI * 0.62;
+      controls.minPolarAngle = Math.PI * 0.22;
+
+      function fitCamera() {
+        var w = container.clientWidth, h = container.clientHeight;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        var dist = camera.aspect < 0.8 ? 9.3 : camera.aspect < 1.2 ? 8.8 : 8.3;
+        var dir = new THREE.Vector3(0.38, 0.06, 1).normalize();
+        camera.position.copy(controls.target).addScaledVector(dir, dist);
+        camera.updateProjectionMatrix();
+      }
+      fitCamera();
+      window.addEventListener('resize', function () { fitCamera(); animate._dirty = true; });
+      controls.addEventListener('change', function () { animate._dirty = true; });
+
+      var key = new THREE.DirectionalLight(0xffffff, 3.4);
+      key.position.set(4.5, 2.5, 6);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.camera.left = -4; key.shadow.camera.right = 4;
+      key.shadow.camera.top = 3; key.shadow.camera.bottom = -8;
+      key.shadow.bias = -0.0004;
+      scene.add(key);
+      var fill = new THREE.DirectionalLight(0xbcd4e6, 1.15);
+      fill.position.set(-5, -1, 4);
+      scene.add(fill);
+      scene.add(new THREE.AmbientLight(0xa8c0d2, 0.85));
+
+      /* backdrop wall + floor */
+      function wallTexture() {
+        var cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#1c2733'; ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = 'rgba(255,255,255,0.045)'; ctx.lineWidth = 1;
+        for (var i = 0; i <= 512; i += 64) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+        }
+        var tx = new THREE.CanvasTexture(cv);
+        tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(3, 2);
+        tx.colorSpace = THREE.SRGBColorSpace;
+        return tx;
+      }
+      var wall = new THREE.Mesh(
+        new THREE.PlaneGeometry(22, 13),
+        new THREE.MeshStandardMaterial({ map: wallTexture(), roughness: 0.95, metalness: 0 })
+      );
+      wall.position.set(0, -2.6, -1.9);
+      wall.receiveShadow = true;
+      scene.add(wall);
+      var floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(22, 12),
+        new THREE.MeshStandardMaterial({ color: 0x131a21, roughness: 0.9, metalness: 0.05 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, -6.32, 2.5);
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      /* materials */
+      var MAT = {
+        steel: new THREE.MeshStandardMaterial({ color: 0xd7e2ea, roughness: 0.38, metalness: 0.25 }),
+        darkMetal: new THREE.MeshStandardMaterial({ color: 0x55636e, roughness: 0.45, metalness: 0.4 }),
+        iron: new THREE.MeshStandardMaterial({ color: 0x4a565f, roughness: 0.42, metalness: 0.35 }),
+        brass: new THREE.MeshStandardMaterial({ color: 0xc9973f, roughness: 0.35, metalness: 0.6 }),
+        green: new THREE.MeshStandardMaterial({ color: 0x35c759, roughness: 0.6, metalness: 0.05 }),
+        red: new THREE.MeshStandardMaterial({ color: 0xe0524d, roughness: 0.6, metalness: 0.05 }),
+        pale: new THREE.MeshStandardMaterial({ color: 0xd8dde3, roughness: 0.6, metalness: 0.05 }),
+        teal: new THREE.MeshStandardMaterial({ color: 0x159a7d, roughness: 0.4, metalness: 0.4 }),
+        amber: new THREE.MeshStandardMaterial({ color: 0xe0a83e, roughness: 0.4, metalness: 0.4 })
+      };
+
+      /* stand */
+      var stand = new THREE.Group();
+      var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 7.0, 20), MAT.darkMetal);
+      pole.position.set(-1.45, -2.85, -0.55); pole.castShadow = true; stand.add(pole);
+      var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.5, 16), MAT.darkMetal);
+      arm.rotation.z = Math.PI / 2; arm.position.set(-0.25, 0.16, -0.28); arm.castShadow = true; stand.add(arm);
+      var armDrop = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 12), MAT.darkMetal);
+      armDrop.position.set(0, 0.0, 0); armDrop.castShadow = true; stand.add(armDrop);
+      var clamp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), MAT.iron);
+      clamp.position.set(-1.45, 0.16, -0.55); clamp.castShadow = true; stand.add(clamp);
+      var base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.0), MAT.iron);
+      base.position.set(-1.45, -6.26, -0.55); base.castShadow = true; base.receiveShadow = true; stand.add(base);
+      scene.add(stand);
+
+      /* ---- dynamic tube ---- */
+      function Tube(seg, radial, radius, mat) {
+        this.seg = seg; this.radial = radial; this.radius = radius;
+        var verts = (seg + 1) * (radial + 1);
+        this.pos = new Float32Array(verts * 3);
+        this.nor = new Float32Array(verts * 3);
+        var idx = [];
+        for (var i = 0; i < seg; i++) for (var j = 0; j < radial; j++) {
+          var a = i * (radial + 1) + j, b = a + radial + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3));
+        geo.setIndex(idx);
+        this.mesh = new THREE.Mesh(geo, mat);
+        this.mesh.frustumCulled = false;
+        this.mesh.castShadow = true;
+        this._tan = new THREE.Vector3(); this._n = new THREE.Vector3(); this._b = new THREE.Vector3();
+      }
+      Tube.prototype.update = function (pts, refFn) {
+        var seg = this.seg, radial = this.radial;
+        for (var i = 0; i <= seg; i++) {
+          var p = pts[i];
+          var pPrev = pts[Math.max(0, i - 1)], pNext = pts[Math.min(seg, i + 1)];
+          this._tan.subVectors(pNext, pPrev).normalize();
+          var ref = refFn(i / seg, this._tan);
+          this._n.copy(ref).addScaledVector(this._tan, -ref.dot(this._tan)).normalize();
+          this._b.crossVectors(this._tan, this._n);
+          for (var j = 0; j <= radial; j++) {
+            var th = j / radial * Math.PI * 2;
+            var cx = Math.cos(th) * this.radius, sx = Math.sin(th) * this.radius;
+            var o = (i * (radial + 1) + j) * 3;
+            this.pos[o]     = p.x + this._n.x * cx + this._b.x * sx;
+            this.pos[o + 1] = p.y + this._n.y * cx + this._b.y * sx;
+            this.pos[o + 2] = p.z + this._n.z * cx + this._b.z * sx;
+            var cth = Math.cos(th), sth = Math.sin(th);
+            this.nor[o]     = this._n.x * cth + this._b.x * sth;
+            this.nor[o + 1] = this._n.y * cth + this._b.y * sth;
+            this.nor[o + 2] = this._n.z * cth + this._b.z * sth;
+          }
+        }
+        this.mesh.geometry.attributes.position.needsUpdate = true;
+        this.mesh.geometry.attributes.normal.needsUpdate = true;
+      };
+
+      var ZREF = new THREE.Vector3(0, 0, 1);
+      function zRef() { return ZREF; }
+
+      /* springs */
+      var COILS = 11, SPR_SEG = 220;
+      function springPoints(topY, botY) {
+        var pts = [];
+        pts.push(new THREE.Vector3(0, topY + 0.1, 0));
+        for (var i = 0; i <= SPR_SEG - 2; i++) {
+          var u = i / (SPR_SEG - 2);
+          var th = u * COILS * Math.PI * 2;
+          var taper = Math.min(1, Math.min(u, 1 - u) * COILS * 2.2);
+          var r = 0.3 * (0.18 + 0.82 * taper);
+          pts.push(new THREE.Vector3(Math.cos(th) * r, topY + (botY - topY) * u, Math.sin(th) * r));
+        }
+        pts.push(new THREE.Vector3(0, botY - 0.06, 0));
+        return pts;
+      }
+      function springRef(u) {
+        var th = u * COILS * Math.PI * 2;
+        return new THREE.Vector3(Math.cos(th), 0, Math.sin(th));
+      }
+      var springTop = new Tube(SPR_SEG, 10, 0.034, MAT.steel);
+      var springBot = new Tube(SPR_SEG, 10, 0.034, MAT.steel);
+      scene.add(springTop.mesh, springBot.mesh);
+
+      /* node collars + connector bars */
+      function collar(mat) {
+        var g = new THREE.Group();
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 12, 28), mat);
+        ring.rotation.x = Math.PI / 2; ring.castShadow = true; g.add(ring);
+        return g;
+      }
+      var collarA = collar(MAT.teal), collarB = collar(MAT.amber);
+      var barA = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.55, 10), MAT.teal);
+      barA.rotation.z = Math.PI / 2; barA.position.x = 0.28; barA.castShadow = true; collarA.add(barA);
+      var barB = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.55, 10), MAT.amber);
+      barB.rotation.z = Math.PI / 2; barB.position.x = -0.28; barB.castShadow = true; collarB.add(barB);
+      scene.add(collarA, collarB);
+
+      /* ropes */
+      var ROPE_SEG = 28;
+      function ropePoints(p0, p1, bowDir, bowAmt) {
+        var pts = [];
+        var mid = p0.clone().add(p1).multiplyScalar(0.5).addScaledVector(bowDir, bowAmt);
+        mid.y -= bowAmt * 0.35;
+        for (var i = 0; i <= ROPE_SEG; i++) {
+          var u = i / ROPE_SEG;
+          var a = p0.clone().lerp(mid, u), b = mid.clone().lerp(p1, u);
+          pts.push(a.lerp(b, u));
+        }
+        return pts;
+      }
+      var middleRope = new Tube(ROPE_SEG, 8, 0.03, MAT.green);
+      var stubTop = new Tube(ROPE_SEG, 8, 0.03, MAT.green);
+      var stubBot = new Tube(ROPE_SEG, 8, 0.03, MAT.green);
+      var ropeA = new Tube(ROPE_SEG, 8, 0.026, MAT.red);   // support -> B (left)
+      var ropeB = new Tube(ROPE_SEG, 8, 0.026, MAT.pale);  // A -> mass (right)
+      scene.add(middleRope.mesh, stubTop.mesh, stubBot.mesh, ropeA.mesh, ropeB.mesh);
+      /* anchor pegs for backup ropes */
+      var pegL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), MAT.red);
+      pegL.position.set(-0.55, 0, 0.12); scene.add(pegL);
+      var pegSupportBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 10), MAT.darkMetal);
+      pegSupportBar.rotation.z = Math.PI / 2; pegSupportBar.position.set(-0.28, 0.02, 0.12); scene.add(pegSupportBar);
+
+      /* mass */
+      var massGroup = new THREE.Group();
+      var hook = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.028, 10, 24), MAT.darkMetal);
+      hook.position.y = -0.05; hook.castShadow = true; massGroup.add(hook);
+      var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 12), MAT.darkMetal);
+      stem.position.y = -0.2; massGroup.add(stem);
+      var barM = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.55, 10), MAT.darkMetal);
+      barM.rotation.z = Math.PI / 2; barM.position.set(0.28, -0.02, -0.12); massGroup.add(barM);
+      for (var di = 0; di < 3; di++) {
+        var disc = new THREE.Mesh(new THREE.CylinderGeometry(0.54 - di * 0.03, 0.54 - di * 0.03, 0.2, 40), MAT.iron);
+        disc.position.y = -0.42 - di * 0.21;
+        disc.castShadow = true; disc.receiveShadow = true;
+        massGroup.add(disc);
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(0.54 - di * 0.03, 0.018, 8, 48), MAT.brass);
+        rim.rotation.x = Math.PI / 2; rim.position.y = disc.position.y + 0.1;
+        massGroup.add(rim);
+      }
+      scene.add(massGroup);
+      /* ghost of initial mass position */
+      var ghost = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.56, 0.56, 0.66, 32, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x9fb4c2, wireframe: true, transparent: true, opacity: 0.28 })
+      );
+      ghost.position.set(0, M0 - 0.63, 0);
+      scene.add(ghost);
+
+      /* scissors */
+      var scissors = new THREE.Group();
+      function blade(sign) {
+        var g = new THREE.Group();
+        var shape = new THREE.Shape();
+        shape.moveTo(0, 0); shape.lineTo(0.62, 0.035 * sign); shape.lineTo(0.66, 0); shape.lineTo(0, -0.045 * sign); shape.closePath();
+        var mesh = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(shape, { depth: 0.016, bevelEnabled: false }),
+          MAT.steel
+        );
+        mesh.castShadow = true; g.add(mesh);
+        var handle = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.02, 8, 24), MAT.red);
+        handle.position.set(-0.16, 0.1 * sign, 0.008); g.add(handle);
+        var shank = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 8), MAT.steel);
+        shank.rotation.z = Math.PI / 2 - 0.5 * sign; shank.position.set(-0.07, 0.045 * sign, 0.008); g.add(shank);
+        return g;
+      }
+      var bladeTop = blade(1), bladeBot = blade(-1);
+      scissors.add(bladeTop, bladeBot);
+      var pivot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 14, 10), MAT.brass);
+      pivot.position.z = 0.02; scissors.add(pivot);
+      scissors.rotation.y = -0.35;
+      scissors.scale.setScalar(1.4);
+      scene.add(scissors);
+
+      /* labels */
+      var labelGroup = new THREE.Group(); scene.add(labelGroup);
+      function makeLabel(text, color) {
+        var fs = 44, pad = 18;
+        var cv = document.createElement('canvas');
+        var ctx = cv.getContext('2d');
+        ctx.font = '600 ' + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+        cv.width = Math.ceil(ctx.measureText(text).width) + pad * 2;
+        cv.height = fs + pad * 2;
+        ctx = cv.getContext('2d');
+        ctx.fillStyle = 'rgba(13,20,27,0.66)';
+        var r = 16;
+        ctx.beginPath();
+        ctx.roundRect(1, 1, cv.width - 2, cv.height - 2, r);
+        ctx.fill();
+        ctx.font = '600 ' + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.fillStyle = color || '#e9f1f6';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, pad, cv.height / 2 + 2);
+        var tx = new THREE.CanvasTexture(cv);
+        tx.colorSpace = THREE.SRGBColorSpace;
+        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
+        var h = 0.24;
+        sp.scale.set(h * cv.width / cv.height, h, 1);
+        sp.renderOrder = 10;
+        return sp;
+      }
+      var labSpringTop = makeLabel('上弹簧'); labSpringTop.position.set(-0.85, -0.95, 0);
+      var labSpringBot = makeLabel('下弹簧'); labSpringBot.position.set(-0.85, -3.2, 0);
+      var labMiddle = makeLabel('中间绳', '#7ee2a0'); labMiddle.position.set(1.0, -2.07, 0);
+      var labRopeA = makeLabel('交叉绳 A', '#f2a49f'); labRopeA.position.set(-1.15, -1.15, 0.12);
+      var labRopeB = makeLabel('交叉绳 B'); labRopeB.position.set(1.12, -3.0, -0.12);
+      var labMass = makeLabel('重物 m', '#ffd479');
+      labelGroup.add(labSpringTop, labSpringBot, labMiddle, labRopeA, labRopeB, labMass);
+
+      /* reference lines */
+      var refGroup = new THREE.Group(); scene.add(refGroup);
+      function dashedLine(color, opacity) {
+        var geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.7, 0, -0.75), new THREE.Vector3(1.7, 0, -0.75)]);
+        var line = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: color, dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: opacity }));
+        line.computeLineDistances();
+        return line;
+      }
+      var refInit = dashedLine(0x9fb4c2, 0.85); refInit.position.y = M0 - 0.3;
+      var refFinal = dashedLine(0x4ade80, 0.9);
+      var labRefInit = makeLabel('剪断前高度', '#c3d2dc'); labRefInit.position.set(1.55, M0 - 0.3, -0.4);
+      var labRefFinal = makeLabel('新平衡高度', '#7ee2a0');
+      refGroup.add(refInit, refFinal, labRefInit, labRefFinal);
+      /* displacement bracket */
+      var bracketMat = new THREE.LineBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.95 });
+      var bracketGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      var bracket = new THREE.Line(bracketGeo, bracketMat);
+      bracket.frustumCulled = false;
+      refGroup.add(bracket);
+
+      /* force arrows */
+      var arrowGroup = new THREE.Group(); scene.add(arrowGroup);
+      var arrowG = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 0.85, 0xe0524d, 0.2, 0.11);
+      var arrowUp = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 0.85, 0x2dd4bf, 0.2, 0.11);
+      arrowGroup.add(arrowG, arrowUp);
+      var labG = makeLabel('mg', '#f2a49f');
+      var labUp = makeLabel('拉力', '#7ee8d8');
+      arrowGroup.add(labG, labUp);
+
+      /* ================= render one frame ================= */
+      function bowFor(chord, Lb) {
+        var s = Lb * Lb - chord * chord;
+        return s <= 0 ? 0 : Math.min(0.42, 0.5 * Math.sqrt(s));
+      }
+      function renderFrame(fr) {
+        var A = fr.A, B = fr.B, M = fr.M;
+        springTop.update(springPoints(0, A), springRef);
+        springBot.update(springPoints(B, M), springRef);
+        collarA.position.set(0, A, 0);
+        collarB.position.set(0, B, 0);
+        massGroup.position.set(0, M, 0);
+        labMass.position.set(0.95, M - 0.62, 0);
+        labSpringTop.position.y = A / 2;
+        labSpringBot.position.y = (B + M) / 2;
+        labMiddle.position.y = (A + B) / 2;
+
+        var t = state.cut ? state.t : -1;
+        /* middle rope / stubs */
+        middleRope.mesh.visible = !state.cut;
+        stubTop.mesh.visible = stubBot.mesh.visible = state.cut;
+        labMiddle.visible = !state.cut;
+        if (!state.cut) {
+          middleRope.update(ropePoints(new THREE.Vector3(0, A, 0), new THREE.Vector3(0, B, 0), new THREE.Vector3(1, 0, 0), 0.015), zRef);
+        } else {
+          var flop = Math.min(1, t / 0.45);
+          var ease = 1 - Math.pow(1 - flop, 3);
+          stubTop.update(ropePoints(
+            new THREE.Vector3(0, A, 0),
+            new THREE.Vector3(0.16 * ease, A - 0.2, 0.05),
+            new THREE.Vector3(1, 0, 0.3), 0.05), zRef);
+          stubBot.update(ropePoints(
+            new THREE.Vector3(0, B, 0),
+            new THREE.Vector3(-0.05 - 0.14 * ease, B + 0.17 * (1 - ease) - 0.16 * ease, 0.04),
+            new THREE.Vector3(-1, 0, 0.3), 0.05), zRef);
+        }
+        /* scissors */
+        var scY = (A0 + B0) / 2;
+        if (!state.cut) {
+          scissors.visible = true;
+          scissors.position.set(0.34, scY, 0.3);
+          var open = 0.16;
+          bladeTop.rotation.z = Math.PI + open;
+          bladeBot.rotation.z = Math.PI - open;
+        } else if (t < 0.55) {
+          scissors.visible = true;
+          var close = Math.min(1, t / 0.1);
+          bladeTop.rotation.z = Math.PI + 0.16 * (1 - close);
+          bladeBot.rotation.z = Math.PI - 0.16 * (1 - close);
+          var away = Math.max(0, (t - 0.18) / 0.37);
+          scissors.position.set(0.34 + away * 1.5, scY + away * 0.5, 0.3 + away * 0.6);
+        } else {
+          scissors.visible = false;
+        }
+        /* backup ropes */
+        var showBackup = state.mode === 2;
+        ropeA.mesh.visible = ropeB.mesh.visible = showBackup;
+        pegL.visible = pegSupportBar.visible = showBackup;
+        labRopeA.visible = labRopeB.visible = showBackup;
+        barA.visible = barB.visible = barM.visible = showBackup;
+        if (showBackup) {
+          var Lb = state.sim.Lb;
+          ropeA.update(ropePoints(
+            new THREE.Vector3(-0.55, 0, 0.12), new THREE.Vector3(-0.55, B, 0.12),
+            new THREE.Vector3(-1, 0, 0.25), bowFor(-B, Lb)), zRef);
+          ropeB.update(ropePoints(
+            new THREE.Vector3(0.55, A, -0.12), new THREE.Vector3(0.55, M, -0.12),
+            new THREE.Vector3(1, 0, -0.25), bowFor(A - M, Lb)), zRef);
+          labRopeA.position.y = B / 2;
+          labRopeB.position.y = (A + M) / 2;
+        }
+        /* reference + bracket */
+        refGroup.visible = state.showRef;
+        ghost.visible = state.showRef && state.cut;
+        var finalY = M0 + (P.H / 2 - state.slackCm / P.cmPerUnit);
+        refFinal.visible = labRefFinal.visible = state.mode === 2;
+        refFinal.position.y = finalY - 0.3;
+        labRefFinal.position.set(1.55, finalY - 0.3, -0.4);
+        var bp = bracket.geometry.attributes.position;
+        bp.setXYZ(0, 1.02, M0 - 0.3, 0.35);
+        bp.setXYZ(1, 1.02, M - 0.3, 0.35);
+        bp.needsUpdate = true;
+        bracketMat.color.set(M >= M0 ? 0x4ade80 : 0xf08a80);
+        bracket.visible = Math.abs(M - M0) > 0.01;
+        /* arrows */
+        arrowGroup.visible = state.showForce;
+        arrowG.position.set(-0.78, M - 0.35, 0.25);
+        arrowG.setLength(0.85, 0.2, 0.11);
+        labG.position.set(-1.05, M - 1.32, 0.25);
+        var upLen = Math.max(0.06, 0.85 * Math.min(fr.up, 1.6));
+        arrowUp.position.set(0.78, M - 0.95, 0.25);
+        arrowUp.setLength(upLen, Math.min(0.2, upLen * 0.6), 0.11);
+        labUp.position.set(1.12, M - 0.95 + upLen + 0.16, 0.25);
+        labelGroup.visible = state.showLabels;
+      }
+
+      /* ================= UI text ================= */
+      var $ = function (id) { return document.getElementById(id); };
+      var dispVal = $('dispVal'), timeVal = $('timeVal'), phaseBar = $('phaseBar'), phaseText = $('phaseText');
+
+      function phaseInfo(fr) {
+        var dispCm = (fr.M - M0) * P.cmPerUnit;
+        if (!state.cut) {
+          if (state.mode === 1) return {
+            bar: '两根弹簧串联吊着重物，每根被拉长 <b>H</b>。剪断中间那根绿绳，会发生什么？',
+            text: '平衡时每根弹簧的拉力都等于 mg，伸长量都是 <b>H = 27 cm</b>（kH = mg）。'
+          };
+          return {
+            bar: '多了两根松弛的交叉绳——它们现在<b>不受力</b>。剪断中间绳，重物会掉下去吗？',
+            text: '平衡时每根弹簧伸长 <b>H = 27 cm</b>。注意两根交叉绳是松的（松弛量 s = ' + state.slackCm.toFixed(1) + ' cm），它们现在不受力。'
+          };
+        }
+        var t = state.t;
+        if (state.mode === 1) {
+          if (t < 0.14) return {
+            bar: '弹簧在<b>快速收缩</b>，重物却几乎没动——位移只有 ' + Math.abs(dispCm).toFixed(1) + ' cm。',
+            text: '下弹簧下端的拉力瞬间仍约等于 mg，与重力抵消，重物加速度近似为零。收缩的信息还没传到弹簧下段。'
+          };
+          if (t < 0.45) return {
+            bar: '下弹簧收缩到接近原长，拉力消失，重物<b>开始下落</b>。',
+            text: '弹簧缩完后不再拉住重物，重物在重力下加速下落——但它比直觉中「立刻掉」晚了约零点几秒。'
+          };
+          return {
+            bar: '重物<b>自由下落</b>。它先静止了约 0.1 秒，才开始掉。',
+            text: '这就是问题一的答案：剪断后重物先不动（惯性 + 弹簧下段拉力不变），等弹簧收缩完才下落。'
+          };
+        }
+        var slack = state.slackCm;
+        if (t < 0.16) return {
+          bar: '两根弹簧收缩，交叉绳被<b>绷直</b>——连接方式正在从串联变成并联。',
+          text: '弹簧收缩一小段后，松弛的交叉绳绷直。此刻每根弹簧伸长仍大于 H/2，合拉力超过 mg。'
+        };
+        if (t < 1.4) return {
+          bar: slack < 13.5
+            ? '合拉力大于 mg，重物被<b>向上拉</b>，已经高出原位置 ' + dispCm.toFixed(1) + ' cm！'
+            : '松弛量太大，弹簧缩短被松弛吃掉，重物没能升上去。',
+          text: '并联后两根弹簧分担重力，每根只需伸长 H/2 = 13.5 cm。当前伸长大于此值，所以合拉力向上占优。'
+        };
+        return {
+          bar: slack < 13.5
+            ? '重物在<b>更高的位置</b>附近振荡并逐渐停稳——剪断受力绳，它反而升了 ' + (13.5 - slack).toFixed(1) + ' cm。'
+            : 's ≥ H/2 时新平衡低于原位置：交叉绳太松，悖论消失。把 s 调小再试一次。',
+          text: '新平衡时每根弹簧伸长 H/2，上升量 = H/2 − s = ' + (13.5 - slack).toFixed(1) + ' cm。串联变并联，是全部秘密。'
+        };
+      }
+
+      var lastPhaseKey = '';
+      function updateUI(fr) {
+        var dispCm = (fr.M - M0) * P.cmPerUnit;
+        dispVal.textContent = (dispCm > 0.05 ? '+' : '') + dispCm.toFixed(1) + ' cm';
+        dispVal.className = 'val' + (dispCm > 0.3 ? ' up' : dispCm < -0.3 ? ' down' : '');
+        timeVal.textContent = state.cut ? '剪断后 ' + state.t.toFixed(2) + ' s（慢放 ' + state.speed.toFixed(2) + '×）' : '尚未剪断';
+        $('roE1').innerHTML = (fr.e1 * P.cmPerUnit).toFixed(1) + ' <small>cm</small>';
+        $('roE2').innerHTML = (fr.e2 * P.cmPerUnit).toFixed(1) + ' <small>cm</small>';
+        $('roUp').textContent = fr.up.toFixed(2);
+        $('roV').innerHTML = (fr.vM >= 0 ? '+' : '') + (fr.vM * 0.3).toFixed(2) + ' <small>m/s</small>';
+        var scrub = $('scrub');
+        if (document.activeElement !== scrub) scrub.value = state.t;
+        $('scrubOut').textContent = state.t.toFixed(2) + ' s';
+        var info = phaseInfo(fr);
+        var key2 = info.bar + '|' + info.text;
+        if (key2 !== lastPhaseKey) {
+          lastPhaseKey = key2;
+          phaseBar.innerHTML = info.bar;
+          phaseText.innerHTML = info.text;
+        }
+        updateGuessFeedback();
+      }
+
+      var guessRevealed = false;
+      function correctGuess() {
+        if (state.mode === 1) return 'stay';
+        return state.slackCm < 13.5 ? 'rise' : 'fall';
+      }
+      function updateGuessFeedback() {
+        var fb = $('guessFeedback');
+        if (!state.cut || state.t < 0.3) {
+          if (!state.cut) fb.textContent = state.guess ? '已记录你的预测，剪断后揭晓。' : '';
+          return;
+        }
+        if (!state.guess) { fb.textContent = ''; return; }
+        var names = { fall: '立刻下落', stay: '先不动', rise: '反而上升' };
+        if (state.guess === correctGuess()) {
+          fb.innerHTML = '<span class="ok">✓ 猜对了</span>——' + names[state.guess] + '。';
+        } else {
+          fb.innerHTML = '<span class="no">✗ 猜错了</span>，你选了「' + names[state.guess] + '」，实际是「' + names[correctGuess()] + '」。这正是它反直觉的地方。';
+        }
+      }
+
+      /* ================= controls ================= */
+      function setMode(mode) {
+        state.mode = mode;
+        $('tab1').setAttribute('aria-pressed', mode === 1 ? 'true' : 'false');
+        $('tab2').setAttribute('aria-pressed', mode === 2 ? 'true' : 'false');
+        $('slack').disabled = mode === 1;
+        recompute();
+        resetSim();
+      }
+      function resetSim() {
+        state.cut = false; state.playing = false; state.t = 0;
+        $('cutLabel').textContent = '剪断中间绳';
+        $('pauseBtn').disabled = true;
+        $('pauseBtn').textContent = '暂停';
+        $('scrub').disabled = true;
+        lastPhaseKey = '';
+      }
+      $('tab1').addEventListener('click', function () { setMode(1); });
+      $('tab2').addEventListener('click', function () { setMode(2); });
+      document.querySelectorAll('.guess button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.guess = btn.getAttribute('data-guess');
+          document.querySelectorAll('.guess button').forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          lastPhaseKey = '';
+          updateGuessFeedback();
+        });
+      });
+      $('cutBtn').addEventListener('click', function () {
+        state.cut = true;
+        state.t = 0;
+        state.playing = true;
+        $('cutLabel').textContent = '再剪一次';
+        $('pauseBtn').disabled = false;
+        $('pauseBtn').textContent = '暂停';
+        $('scrub').disabled = false;
+        lastPhaseKey = '';
+      });
+      $('pauseBtn').addEventListener('click', function () {
+        state.playing = !state.playing;
+        $('pauseBtn').textContent = state.playing ? '暂停' : '继续';
+      });
+      $('resetBtn').addEventListener('click', resetSim);
+      $('scrub').addEventListener('input', function (e) {
+        state.cut = true;
+        state.playing = false;
+        $('pauseBtn').disabled = false;
+        $('pauseBtn').textContent = '继续';
+        $('cutLabel').textContent = '再剪一次';
+        state.t = parseFloat(e.target.value);
+        lastPhaseKey = '';
+      });
+      $('speed').addEventListener('input', function (e) {
+        state.speed = parseFloat(e.target.value);
+        $('speedOut').textContent = state.speed.toFixed(2) + '×';
+      });
+      $('slack').addEventListener('input', function (e) {
+        state.slackCm = parseFloat(e.target.value);
+        $('slackOut').textContent = state.slackCm.toFixed(1) + ' cm';
+        var rise = 13.5 - state.slackCm;
+        $('tblRise').textContent = rise >= 0 ? '上升 ' + rise.toFixed(1) + ' cm' : '下降 ' + Math.abs(rise).toFixed(1) + ' cm';
+        $('formulaSlack').textContent = state.slackCm.toFixed(1);
+        $('formulaRise').textContent = rise.toFixed(1);
+        recompute();
+        if (state.t > state.sim.duration) state.t = state.sim.duration;
+        lastPhaseKey = '';
+      });
+      function bindToggle(id, key2) {
+        $(id).addEventListener('click', function () {
+          state[key2] = !state[key2];
+          $(id).setAttribute('aria-pressed', state[key2] ? 'true' : 'false');
+        });
+      }
+      bindToggle('forceToggle', 'showForce');
+      bindToggle('refToggle', 'showRef');
+      bindToggle('labelToggle', 'showLabels');
+
+      /* ================= main loop ================= */
+      recompute();
+      var prevNow = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        var dt = Math.min(0.05, (now - prevNow) / 1000);
+        prevNow = now;
+        if (state.playing && state.cut) {
+          state.t += dt * state.speed;
+          if (state.t >= state.sim.duration) {
+            state.t = state.sim.duration;
+            state.playing = false;
+            $('pauseBtn').textContent = '继续';
+          }
+        }
+        var fr = state.cut ? frameAt(state.t) : REST;
+        var frameKey = [state.mode, state.cut, state.t.toFixed(4), state.slackCm,
+          state.showForce, state.showRef, state.showLabels, state.speed, state.guess].join('|');
+        controls.update();
+        if (frameKey !== animate._lastKey) {
+          animate._lastKey = frameKey;
+          renderFrame(fr);
+          updateUI(fr);
+          renderer.render(scene, camera);
+        } else if (animate._dirty) {
+          animate._dirty = false;
+          renderer.render(scene, camera);
+        }
+      }
+      requestAnimationFrame(animate);
+      }
+      setTimeout(init, 0);
+    </script>
+  </body>
+</html>
