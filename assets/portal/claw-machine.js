@@ -80,6 +80,9 @@ const clawMachine = (() => {
   // The pointer is held down in the window and the claw is still on its way to it.
   let aiming = false;
   let body = { width: 20, height: 24 };
+  // Off: a catch or a miss shows no sparks, bubbles, dark window, beams, shaking or white flash.
+  // The plushie is still carried out, and the sounds and messages stay.
+  const SHOW_EFFECTS = false;
   const effects = createClawEffects(glass, {
     canvas: glass.querySelector("[data-claw-effects]"),
     dim: glass.querySelector("[data-claw-dim]"),
@@ -628,7 +631,7 @@ const clawMachine = (() => {
     const calm = motionPreference.matches;
     if (!ring) {
       // Too deep is below the window: the bubbles then start just above the message there.
-      effects.burst("bubbles", { x: point.x, y: Math.min(82, point.y) }, { plushHeight: plushHeight(), calm });
+      if (SHOW_EFFECTS) effects.burst("bubbles", { x: point.x, y: Math.min(82, point.y) }, { plushHeight: plushHeight(), calm });
       const [zh, en] = misaims[clawRules.advice(toys, point, body)];
       streak = 0;
       misses++;
@@ -639,7 +642,7 @@ const clawMachine = (() => {
     const style = nextBurst;
     nextBurst = style === "sparks" ? "magic" : "sparks";
     const gold = caught.some(toy => toy.gold);
-    effects.burst(style, point, { plushHeight: plushHeight(), gold, perfect: ring === "inner", calm });
+    if (SHOW_EFFECTS) effects.burst(style, point, { plushHeight: plushHeight(), gold, perfect: ring === "inner", calm });
     sounds.grip();
     for (const toy of caught) {
       toy.held = true;
@@ -682,13 +685,13 @@ const clawMachine = (() => {
       announce("差一点，滑掉了！", "So close! It slipped.", "miss");
     } else if (happened === "show") {
       sounds.show();
-      effects.present({ gold: carried.some(toy => toy.gold) });
+      if (SHOW_EFFECTS) effects.present({ gold: carried.some(toy => toy.gold) });
     } else if (happened === "release") {
       sounds.toss();
       for (const toy of carried) toy.tossed = { x: toy.x, y: toy.y, tilt: toy.tilt };
     } else if (happened === "delivered") {
       sounds.delivered();
-      effects.farewell(Math.max(...carried.map(toy => toy.y)));
+      if (SHOW_EFFECTS) effects.farewell(Math.max(...carried.map(toy => toy.y)));
       collect(carried);
       if (streak && streak % clawRules.FEVER_STREAK === 0) {
         feverUntil = clock + clawRules.FEVER;
