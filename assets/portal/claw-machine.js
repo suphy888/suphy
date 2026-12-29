@@ -226,8 +226,7 @@ const clawMachine = (() => {
     tasks.push({ at: clock + seconds, action });
   }
 
-  const frozen = () => paused && mode === "challenge";
-  const ready = () => phase === "play" && claw.phase === "idle" && !frozen() && (mode === "free" || remaining > 0);
+  const ready = () => phase === "play" && claw.phase === "idle" && !paused && (mode === "free" || remaining > 0);
   const feverish = () => clock < feverUntil;
 
   /* ---------- plushies in the window ---------- */
@@ -388,9 +387,7 @@ const clawMachine = (() => {
     if (effects.step(dt, toys.find(toy => toy.held))) return;
     clock += dt;
     const calm = motionPreference.matches;
-    if (!(paused && mode === "free")) {
-      for (const toy of toys) if (!toy.held) clawRules.stepToy(toy, dt, { level: record.level, claw, toys, calm });
-    }
+    for (const toy of toys) if (!toy.held) clawRules.stepToy(toy, dt, { level: record.level, claw, toys, calm });
     const happened = clawRules.stepClaw(claw, dt, { level: record.level, calm });
     const tip = clawRules.tip(claw);
     for (const toy of toys) {
@@ -432,13 +429,13 @@ const clawMachine = (() => {
     // Small steps keep the swing and the jumps the same on slow devices.
     let elapsed = lastFrame === undefined ? 0 : Math.min((now - lastFrame) / 1000, .1);
     lastFrame = now;
-    for (; elapsed > 0 && !frozen(); elapsed -= 1 / 60) advance(Math.min(elapsed, 1 / 60));
+    for (; elapsed > 0 && !paused; elapsed -= 1 / 60) advance(Math.min(elapsed, 1 / 60));
     draw();
     frame = requestAnimationFrame(tick);
   }
 
   function syncClock() {
-    const run = active && !frozen();
+    const run = active && !paused;
     if (run && frame === undefined) {
       lastFrame = undefined;
       frame = requestAnimationFrame(tick);
@@ -468,9 +465,9 @@ const clawMachine = (() => {
     const playing = phase === "play";
     grabButton.setAttribute("aria-disabled", String(!ready() && claw.phase !== "charge"));
     grabButton.classList.toggle("is-pressed", claw.phase === "charge");
-    cabinet.classList.toggle("is-playing", playing && !frozen());
+    cabinet.classList.toggle("is-playing", playing && !paused);
     cabinet.dataset.level = record.level;
-    moveButtons.forEach(button => { button.disabled = !playing || frozen(); });
+    moveButtons.forEach(button => { button.disabled = !playing || paused; });
     menu.hidden = phase !== "menu";
     result.hidden = phase !== "over";
     hud.hidden = !playing;
@@ -530,14 +527,14 @@ const clawMachine = (() => {
     if (paused) {
       stopMoving();
       stopCharging();
-      say(status, mode === "free" ? "玩偶停下了，可以慢慢瞄准。" : "游戏已暂停。",
-        mode === "free" ? "The plushies stopped. Take your time to aim." : "Game paused.");
-    } else say(status, "继续！", "Go!");
-    if (frozen()) {
+      say(status, "游戏已暂停。", "Game paused.");
       clearTimeout(toastTimer);
       say(toast, "已暂停", "Paused");
       toast.dataset.kind = "";
-    } else toast.hidden = true;
+    } else {
+      say(status, "继续！", "Go!");
+      toast.hidden = true;
+    }
     syncControls();
     syncClock();
   }
@@ -574,8 +571,6 @@ const clawMachine = (() => {
     mode = nextMode;
     resetGame();
     phase = "play";
-    // Free play keeps the still window that reduced motion asks for; the button starts it.
-    paused = mode === "free" && motionPreference.matches;
     sounds.start();
     if (mode === "challenge") announce("60 秒，能抓几只？", "60 seconds. How many can you catch?");
     else announce("慢慢玩，不计时。", "Take your time. No clock.");
@@ -757,7 +752,7 @@ const clawMachine = (() => {
   /* ---------- moving the claw ---------- */
 
   function press(key) {
-    if (phase !== "play" || frozen()) return;
+    if (phase !== "play" || paused) return;
     pressed = { key, at: performance.now(), from: claw.x };
     claw.target = null;
     claw.direction = key === "ArrowLeft" ? -1 : 1;
@@ -843,7 +838,7 @@ const clawMachine = (() => {
   }
   glass.addEventListener("pointermove", event => {
     // A finger only touches while it holds, so it aims with the first touch. Once charging, the claw stays put.
-    if (phase === "play" && !frozen() && !pressed && !charging && (event.pointerType === "mouse" || aiming)) follow(event);
+    if (phase === "play" && !paused && !pressed && !charging && (event.pointerType === "mouse" || aiming)) follow(event);
   });
   glass.addEventListener("pointerdown", event => {
     if (event.button || !event.isPrimary || !ready() || charging || pressed) return;
