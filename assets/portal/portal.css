@@ -230,6 +230,9 @@ table.atable td.sel button { background: var(--teal); color: #fff; border-color:
   background: var(--ui-box-panel-header-background); border-bottom: var(--ui-box-panel-header-line);
   font: var(--ui-text-panel-title); color: var(--ui-text-panel-title-color); }
 .panel-t .en { margin: 0; font: var(--ui-text-panel-subtitle); color: var(--ui-text-panel-subtitle-color); }
+.piano-staff { margin: 0; }
+.piano-staff img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--ui-radius); }
+.piano-staff figcaption { justify-self: end; }
 .fguide { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
 .fchip {
   display: flex; align-items: center; gap: .5rem;
