@@ -180,6 +180,9 @@ const createClawEffects = (glass, { canvas, dim, beams }) => {
   }
 
   function draw() {
+    // Away while they are not needed: a layer under the plushies makes their names less sharp.
+    dim.hidden = !dark;
+    beams.hidden = !shine;
     dim.style.opacity = dark;
     beams.style.opacity = shine;
     if (shine) beams.style.transform = `translate(${doll.x}px, ${doll.y}px) rotate(${age * 40}deg)`;

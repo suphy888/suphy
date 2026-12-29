@@ -321,8 +321,10 @@ const clawMachine = (() => {
     const height = glass.clientHeight;
     for (const toy of toys) {
       const { element, range } = toy;
-      // Moved as a layer of its own: with left and top the browser repainted it, shadow and all, every frame.
-      put(element, "transform", `translate(${toy.x / 100 * width}px, ${toy.y / 100 * height}px) translate(-50%, calc(var(--toy-size) * -.5))`);
+      // Placed with left and top, which land on whole pixels. As a layer of its own a plushie stops
+      // between pixels, and its picture and name turn blurred.
+      put(element, "left", toy.x + "%");
+      put(element, "top", toy.y + "%");
       put(element, "--toy-tilt", toy.tilt.toFixed(1) + "deg");
       put(element, "--toy-face", toy.face);
       put(element, "--toy-squash", toy.held ? effects.squash.toFixed(3) : 0);
@@ -844,7 +846,7 @@ const clawMachine = (() => {
     if (charging === "click") letGo("click");
     else charge("click");
   });
-  // Plushies are placed in pixels, so a new size also needs a new picture while the game is paused.
+  // The cable is placed in pixels, so a new size also needs a new picture while the game is paused.
   new ResizeObserver(() => {
     measure();
     draw();

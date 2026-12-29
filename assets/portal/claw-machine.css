@@ -126,9 +126,7 @@
 .claw-toy {
   position: absolute;
   z-index: 2;
-  left: 0;
-  top: 0;
-  will-change: transform;
+  transform: translate(-50%, calc(var(--toy-size) * -.5));
   display: flex;
   flex-direction: column;
   align-items: center;
