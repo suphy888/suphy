@@ -6,20 +6,18 @@
   max-width: 68rem;
 }
 
-/* The cockpit look. Each level has its own light and its own sky, drawn by star-sky.js: green, blue, purple.
-   It stays dark on a light page too, like the screen it is. */
-.claw-layout {
-  --neon: #5cf0b4;
-  --deep: #04150f;
-  --panel: #071512;
-  --glass-night: #01100d;
-  --ink: #e9fff7;
+/* The cockpit look: green, and dark on a light page too, like the screen it is. */
+.claw-layout { --neon: #5cf0b4; --deep: #04150f; --panel: #071512; --ink: #e9fff7; }
+/* Only the window takes the colour of the level, to go with its sky, drawn by star-sky.js: green, blue, purple. */
+.claw-glass { --glass-night: #01100d; }
+[data-level="normal"] .claw-glass { --neon: #6cc4ff; --deep: #041022; --glass-night: #030a1c; }
+[data-level="hard"] .claw-glass { --neon: #c79bff; --deep: #10052a; --glass-night: #0b0318; }
+/* Mixed from the colours above, so worked out again for the window. */
+.claw-layout, .claw-glass {
   --line: color-mix(in srgb, var(--neon) 55%, transparent);
   --chip: color-mix(in srgb, var(--deep) 80%, transparent);
   --key: color-mix(in srgb, var(--neon) 22%, #050a14);
 }
-.claw-layout:has([data-level="normal"]) { --neon: #6cc4ff; --deep: #041022; --panel: #071427; --glass-night: #030a1c; }
-.claw-layout:has([data-level="hard"]) { --neon: #c79bff; --deep: #10052a; --panel: #140a2a; --glass-night: #0b0318; }
 
 /* The title and the small buttons share the first row; the window and the controls each take a whole one. */
 .claw-cabinet {
