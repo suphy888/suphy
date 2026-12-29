@@ -85,6 +85,9 @@ const clawMachine = (() => {
     dim: glass.querySelector("[data-claw-dim]"),
     beams: glass.querySelector("[data-claw-beams]")
   });
+  // Each level has its own sky. Made on the first visit, so other pages do not pay for it.
+  const skies = { easy: "green", normal: "blue", hard: "purple" };
+  let sky;
   // Catches take turns between the two bursts.
   let nextBurst = "sparks";
 
@@ -319,6 +322,7 @@ const clawMachine = (() => {
   }
 
   function draw() {
+    sky?.rest(claw.phase !== "idle");
     const boost = boosts();
     const width = glass.clientWidth;
     const height = glass.clientHeight;
@@ -436,6 +440,7 @@ const clawMachine = (() => {
 
   function syncClock() {
     const run = active && !paused;
+    if (paused) sky?.pause(); else sky?.resume();
     if (run && frame === undefined) {
       lastFrame = undefined;
       frame = requestAnimationFrame(tick);
@@ -467,6 +472,7 @@ const clawMachine = (() => {
     grabButton.classList.toggle("is-pressed", claw.phase === "charge");
     cabinet.classList.toggle("is-playing", playing && !paused);
     cabinet.dataset.level = record.level;
+    sky?.setPalette(skies[record.level]);
     moveButtons.forEach(button => { button.disabled = !playing || paused; });
     menu.hidden = phase !== "menu";
     result.hidden = phase !== "over";
@@ -957,6 +963,7 @@ const clawMachine = (() => {
     active = true;
     // The first project list brings the plush names and calls this again.
     if (!window.suphyPlushAnimals) return;
+    sky ??= createStarSky(glass, { palette: skies[record.level] });
     const current = JSON.stringify([...projectsById.values()].map(({ id, parent_id, name_zh, name_en, plush }) => [id, parent_id, name_zh, name_en, plush]));
     if (current !== signature) {
       signature = current;
