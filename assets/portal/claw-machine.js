@@ -7,6 +7,9 @@ const clawMachine = (() => {
   const view = document.getElementById("view-claw-machine");
   const glass = view.querySelector("[data-claw-glass]");
   const tray = view.querySelector("[data-claw-toys]");
+  const assembly = view.querySelector(".claw-assembly");
+  const aim = view.querySelector(".claw-aim");
+  const mark = view.querySelector(".claw-mark");
   const wall = view.querySelector("[data-claw-prizes]");
   const status = view.querySelector("[data-claw-status]");
   const toast = view.querySelector("[data-claw-toast]");
@@ -78,8 +81,9 @@ const clawMachine = (() => {
   let aiming = false;
   let body = { width: 20, height: 24 };
   const effects = createClawEffects(glass, {
-    back: glass.querySelector("[data-claw-behind]"),
-    front: glass.querySelector("[data-claw-before]")
+    canvas: glass.querySelector("[data-claw-effects]"),
+    dim: glass.querySelector("[data-claw-dim]"),
+    beams: glass.querySelector("[data-claw-beams]")
   });
   // Catches take turns between the two bursts.
   let nextBurst = "sparks";
@@ -293,6 +297,10 @@ const clawMachine = (() => {
   };
 
   // The rules work in window percentages, so they need to know how big a plushie is on this screen.
+  // How large the caught plushie is on show, against its usual size.
+  const SHOWN = 1.75;
+  glass.style.setProperty("--toy-shown", SHOWN);
+
   function measure() {
     const size = tray.querySelector(".claw-toy-body")?.offsetHeight;
     if (size && glass.clientWidth) body = { width: size / glass.clientWidth * 100, height: size / glass.clientHeight * 100 };
@@ -300,43 +308,54 @@ const clawMachine = (() => {
 
   const plushHeight = () => body.height / 100 * glass.clientHeight;
 
+  // Every value goes only to the element that uses it, and only when it changed: one written on the
+  // window makes the browser check everything in the window again, for every frame.
+  const written = new WeakMap();
+  function put(element, name, value) {
+    let values = written.get(element);
+    if (!values) written.set(element, values = {});
+    if (values[name] === value) return;
+    values[name] = value;
+    element.style.setProperty(name, value);
+  }
+
   function draw() {
     const boost = boosts();
+    const width = glass.clientWidth;
+    const height = glass.clientHeight;
     for (const toy of toys) {
-      const style = toy.element.style;
-      style.setProperty("--toy-x", toy.x + "%");
-      style.setProperty("--toy-y", toy.y + "%");
-      style.setProperty("--toy-tilt", toy.tilt + "deg");
-      style.setProperty("--toy-face", toy.face);
-      style.setProperty("--toy-squash", toy.held ? effects.squash : 0);
-      style.opacity = toy.held ? 1 : Math.max(0, Math.min(1, toy.x / 7, (100 - toy.x) / 7));
-      toy.element.classList.toggle("is-held", toy.held);
-      toy.element.classList.toggle("is-gold", toy.gold);
+      const { element, range } = toy;
+      // Placed with left and top, which land on whole pixels. As a layer of its own a plushie stops
+      // between pixels, and its picture and name turn blurred.
+      put(element, "left", toy.x + "%");
+      put(element, "top", toy.y + "%");
+      put(element, "--toy-tilt", toy.tilt.toFixed(1) + "deg");
+      put(element, "--toy-face", toy.face);
+      put(element, "--toy-squash", toy.held ? effects.squash.toFixed(3) : 0);
+      put(element, "opacity", toy.held ? 1 : Math.max(0, Math.min(1, toy.x / 7, (100 - toy.x) / 7)));
+      element.classList.toggle("is-held", toy.held);
+      element.classList.toggle("is-gold", toy.gold);
       if (toy.moodLabel.textContent !== (moods[toy.mood] ?? "")) toy.moodLabel.textContent = moods[toy.mood] ?? "";
       // The glow is the catch zone itself, so it grows in a fever. Expert keeps it secret.
       if (record.level !== "hard") {
         const size = clawRules.zone(toy, body, record.level, boost);
-        toy.range.style.setProperty("--zone-width", size.x * 2 / body.width * 100 + "%");
-        toy.range.style.setProperty("--zone-height", size.y * 2 / body.height * 100 + "%");
+        put(range, "--zone-width", size.x * 2 / body.width * 100 + "%");
+        put(range, "--zone-height", size.y * 2 / body.height * 100 + "%");
       }
     }
-    const width = glass.clientWidth;
-    const height = glass.clientHeight;
-    const style = glass.style;
-    style.setProperty("--claw-x", claw.x + "%");
-    style.setProperty("--claw-y", claw.y / 100 * height + "px");
-    style.setProperty("--claw-grip", claw.grip);
+    for (const part of [assembly, aim, mark]) put(part, "--claw-x", claw.x + "%");
+    put(assembly, "--claw-y", claw.y / 100 * height + "px");
+    put(assembly, "--claw-grip", claw.grip);
     // The whole cable leans from the carriage, so the tips are where the rules say.
-    style.setProperty("--claw-lean", -Math.atan2(claw.sway / 100 * width, claw.y / 100 * height) + "rad");
-    style.setProperty("--claw-mark", clawRules.depth(claw.hold) + "%");
-    glass.dataset.phase = claw.phase;
+    put(assembly, "--claw-lean", -Math.atan2(claw.sway / 100 * width, claw.y / 100 * height).toFixed(4) + "rad");
+    put(mark, "--claw-mark", clawRules.depth(claw.hold) + "%");
+    if (glass.dataset.phase !== claw.phase) glass.dataset.phase = claw.phase;
     glass.classList.toggle("is-struck", effects.holding);
-    const [joltX, joltY] = effects.jolt;
-    style.setProperty("--dark", effects.dark);
-    style.setProperty("--jolt-x", joltX + "px");
-    style.setProperty("--jolt-y", joltY + "px");
+    put(tray, "--dark", effects.dark.toFixed(2));
+    const jolt = effects.jolt.map(way => way.toFixed(1) + "px").join(" ");
+    for (const part of [tray, assembly]) put(part, "translate", jolt);
     effects.draw();
-    grabButton.style.setProperty("--charge", claw.phase === "charge" ? claw.hold / clawRules.MAX_HOLD : 0);
+    put(grabButton, "--charge", claw.phase === "charge" ? claw.hold / clawRules.MAX_HOLD : 0);
     glass.classList.toggle("is-fever", phase === "play" && feverish());
     const second = Math.max(0, Math.ceil(remaining));
     if (second !== shownSecond) {
@@ -348,6 +367,21 @@ const clawMachine = (() => {
   }
 
   /* ---------- clock ---------- */
+
+  // On show a plushie grows, so it slides down until it hangs from the claw by its head: caught by its
+  // feet it would stick out of the top of the window. At the sides it moves in far enough to be seen whole.
+  function hang(dt) {
+    const carried = toys.filter(toy => toy.held);
+    const ease = 1 - Math.exp(-9 * dt);
+    const half = body.width * SHOWN / 2;
+    const tip = clawRules.tip(claw);
+    carried.forEach((toy, index) => {
+      const beside = (index - (carried.length - 1) / 2) * body.width * 1.2;
+      const x = Math.max(half, Math.min(100 - half, tip.x + beside)) - tip.x;
+      toy.grip.x += (x - toy.grip.x) * ease;
+      toy.grip.y += (body.height * (SHOWN / 2 - .4) - toy.grip.y) * ease;
+    });
+  }
 
   function advance(dt) {
     // The whole game holds still for an instant when the claw hits.
@@ -371,6 +405,7 @@ const clawMachine = (() => {
         toy.y = tip.y + toy.grip.y;
       }
     }
+    if (clawRules.celebrating(claw) && claw.phase !== "release") hang(dt);
     if (happened) onClaw(happened);
     const due = tasks.filter(task => task.at <= clock);
     tasks = tasks.filter(task => task.at > clock);
@@ -624,8 +659,7 @@ const clawMachine = (() => {
     const style = nextBurst;
     nextBurst = style === "sparks" ? "magic" : "sparks";
     const gold = caught.some(toy => toy.gold);
-    effects.burst(style, point, { plushHeight: plushHeight(), floor: clawRules.shelves[caught[0].row] + body.height / 2,
-      gold, perfect: ring === "inner", calm });
+    effects.burst(style, point, { plushHeight: plushHeight(), gold, perfect: ring === "inner", calm });
     sounds.grip();
     for (const toy of caught) {
       toy.held = true;
@@ -655,10 +689,6 @@ const clawMachine = (() => {
       sounds.drop(claw.hold);
     } else if (happened === "stop") {
       sounds.open();
-      const tip = clawRules.tip(claw);
-      if (nextBurst === "magic" && clawRules.grab(toys, tip, body, record.level, boosts()).ring) {
-        effects.gather(tip, plushHeight());
-      }
     } else if (happened === "grab") {
       shutOn(clawRules.tip(claw));
     } else if (happened === "slip") {
@@ -836,7 +866,11 @@ const clawMachine = (() => {
     if (charging === "click") letGo("click");
     else charge("click");
   });
-  new ResizeObserver(measure).observe(glass);
+  // The cable is placed in pixels, so a new size also needs a new picture while the game is paused.
+  new ResizeObserver(() => {
+    measure();
+    draw();
+  }).observe(glass);
   motionButton.addEventListener("click", () => setPaused(!paused));
   levelButton.addEventListener("click", () => {
     openMenu();
