@@ -298,7 +298,7 @@
    Both are painted once; claw-effects.js only changes their opacity and place. */
 .claw-dim { position: absolute; z-index: 1; inset: 0; background: var(--glass-night); opacity: 0; will-change: opacity; pointer-events: none; }
 .claw-beams {
-  --beam-size: calc(var(--toy-size) * 4);
+  --beam-size: calc(var(--toy-size) * 5.5);
   position: absolute;
   z-index: 1;
   top: calc(var(--beam-size) / -2);
@@ -320,9 +320,9 @@
 }
 /* Names and catch zones step back with the light, so the burst stands out. */
 .claw-toy-label, .claw-range i { opacity: calc(1 - var(--dark, 0) * .7); }
-/* On show, the plushie comes a little closer. */
+/* On show, the plushie comes closer. */
 .claw-toy.is-held .claw-toy-body { transition: scale .35s cubic-bezier(.3, 1.6, .5, 1); }
-.claw-glass:is([data-phase="show"], [data-phase="carry"], [data-phase="release"]) .claw-toy.is-held .claw-toy-body { scale: 1.25; }
+.claw-glass:is([data-phase="show"], [data-phase="carry"], [data-phase="release"]) .claw-toy.is-held .claw-toy-body { scale: var(--toy-shown); }
 /* The caught plushie turns white for the instant the picture holds still. */
 .claw-glass.is-struck .claw-toy.is-held img { filter: brightness(0) invert(1); }
 

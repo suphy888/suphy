@@ -80,9 +80,6 @@ const clawMachine = (() => {
   // The pointer is held down in the window and the claw is still on its way to it.
   let aiming = false;
   let body = { width: 20, height: 24 };
-  // Off: a catch or a miss shows no sparks, bubbles, dark window, beams, shaking or white flash.
-  // The plushie is still carried out, and the sounds and messages stay.
-  const SHOW_EFFECTS = false;
   const effects = createClawEffects(glass, {
     canvas: glass.querySelector("[data-claw-effects]"),
     dim: glass.querySelector("[data-claw-dim]"),
@@ -300,6 +297,10 @@ const clawMachine = (() => {
   };
 
   // The rules work in window percentages, so they need to know how big a plushie is on this screen.
+  // How large the caught plushie is on show, against its usual size.
+  const SHOWN = 1.75;
+  glass.style.setProperty("--toy-shown", SHOWN);
+
   function measure() {
     const size = tray.querySelector(".claw-toy-body")?.offsetHeight;
     if (size && glass.clientWidth) body = { width: size / glass.clientWidth * 100, height: size / glass.clientHeight * 100 };
@@ -367,6 +368,21 @@ const clawMachine = (() => {
 
   /* ---------- clock ---------- */
 
+  // On show a plushie grows, so it slides down until it hangs from the claw by its head: caught by its
+  // feet it would stick out of the top of the window. At the sides it moves in far enough to be seen whole.
+  function hang(dt) {
+    const carried = toys.filter(toy => toy.held);
+    const ease = 1 - Math.exp(-9 * dt);
+    const half = body.width * SHOWN / 2;
+    const tip = clawRules.tip(claw);
+    carried.forEach((toy, index) => {
+      const beside = (index - (carried.length - 1) / 2) * body.width * 1.2;
+      const x = Math.max(half, Math.min(100 - half, tip.x + beside)) - tip.x;
+      toy.grip.x += (x - toy.grip.x) * ease;
+      toy.grip.y += (body.height * (SHOWN / 2 - .4) - toy.grip.y) * ease;
+    });
+  }
+
   function advance(dt) {
     // The whole game holds still for an instant when the claw hits.
     if (effects.step(dt, toys.find(toy => toy.held))) return;
@@ -389,6 +405,7 @@ const clawMachine = (() => {
         toy.y = tip.y + toy.grip.y;
       }
     }
+    if (clawRules.celebrating(claw) && claw.phase !== "release") hang(dt);
     if (happened) onClaw(happened);
     const due = tasks.filter(task => task.at <= clock);
     tasks = tasks.filter(task => task.at > clock);
@@ -631,7 +648,7 @@ const clawMachine = (() => {
     const calm = motionPreference.matches;
     if (!ring) {
       // Too deep is below the window: the bubbles then start just above the message there.
-      if (SHOW_EFFECTS) effects.burst("bubbles", { x: point.x, y: Math.min(82, point.y) }, { plushHeight: plushHeight(), calm });
+      effects.burst("bubbles", { x: point.x, y: Math.min(82, point.y) }, { plushHeight: plushHeight(), calm });
       const [zh, en] = misaims[clawRules.advice(toys, point, body)];
       streak = 0;
       misses++;
@@ -642,7 +659,7 @@ const clawMachine = (() => {
     const style = nextBurst;
     nextBurst = style === "sparks" ? "magic" : "sparks";
     const gold = caught.some(toy => toy.gold);
-    if (SHOW_EFFECTS) effects.burst(style, point, { plushHeight: plushHeight(), gold, perfect: ring === "inner", calm });
+    effects.burst(style, point, { plushHeight: plushHeight(), gold, perfect: ring === "inner", calm });
     sounds.grip();
     for (const toy of caught) {
       toy.held = true;
@@ -685,13 +702,13 @@ const clawMachine = (() => {
       announce("差一点，滑掉了！", "So close! It slipped.", "miss");
     } else if (happened === "show") {
       sounds.show();
-      if (SHOW_EFFECTS) effects.present({ gold: carried.some(toy => toy.gold) });
+      effects.present({ gold: carried.some(toy => toy.gold) });
     } else if (happened === "release") {
       sounds.toss();
       for (const toy of carried) toy.tossed = { x: toy.x, y: toy.y, tilt: toy.tilt };
     } else if (happened === "delivered") {
       sounds.delivered();
-      if (SHOW_EFFECTS) effects.farewell(Math.max(...carried.map(toy => toy.y)));
+      effects.farewell(Math.max(...carried.map(toy => toy.y)));
       collect(carried);
       if (streak && streak % clawRules.FEVER_STREAK === 0) {
         feverUntil = clock + clawRules.FEVER;
