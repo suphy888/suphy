@@ -15,6 +15,8 @@
   var contextEl = document.querySelector("[data-sudoku-context]");
   var contextPicksEl = document.querySelector("[data-sudoku-context-picks]");
   var eraseEl = contextPicksEl.querySelector(".sudoku-erase");
+  var paletteEraseEl = eraseEl.cloneNode(true);
+  paletteEraseEl.title = eraseEl.getAttribute("aria-label");
   var statusEl = document.querySelector("[data-sudoku-status]");
   var timerEl = document.querySelector("[data-sudoku-timer]");
   var level = "easy", solution = [], given = [], cells = [], selected = -1, highlighted = 0;
@@ -111,11 +113,10 @@
     }
     return bad;
   }
-  function pickButton(value, remaining, pressed) {
+  function pickButton(value, remaining) {
     var label = plushLabel(value) + (remaining === undefined ? "" : "，剩余 " + remaining + " 格");
-    var state = pressed === undefined ? "" : ' aria-pressed="' + pressed + '"';
     return '<button type="button" class="sudoku-pick' + (remaining === 0 ? " is-done" : "") +
-      '" data-sudoku-pick="' + value + '" aria-label="' + label + '"' + state + '>' +
+      '" data-sudoku-pick="' + value + '" aria-label="' + label + '">' +
       plushTile(value) + "</button>";
   }
   function focusSelected() {
@@ -133,7 +134,7 @@
   function render() {
     var focused = document.activeElement;
     var restoreFocus = boardEl.contains(focused) || contextEl.contains(focused);
-    var focusedPick = paletteEl.contains(focused) ? Number(focused.dataset.sudokuPick) : 0;
+    var focusedPick = paletteEl.contains(focused) ? focused.dataset.sudokuPick : undefined;
     closeContext();
     var bad = conflicts();
     var showCandidates = level === "easy" && highlighted > 0;
@@ -169,11 +170,12 @@
     paletteEl.innerHTML = PLUSH.map(function (_, i) {
       var value = i + 1;
       var remaining = Math.max(0, 9 - (counts[value] || 0));
-      return '<div class="sudoku-palette-item">' + pickButton(value, remaining, value === highlighted) +
+      return '<div class="sudoku-palette-item">' + pickButton(value, remaining) +
         '<span class="sudoku-pick-remaining">' + remaining + '</span></div>';
     }).join("");
+    paletteEl.append(paletteEraseEl);
     if (restoreFocus) focusSelected();
-    else if (focusedPick) paletteEl.querySelector('[data-sudoku-pick="' + focusedPick + '"]').focus({ preventScroll: true });
+    else if (focusedPick !== undefined) paletteEl.querySelector('[data-sudoku-pick="' + focusedPick + '"]').focus({ preventScroll: true });
   }
   function selectCell(index) {
     selected = index;
@@ -192,7 +194,8 @@
     contextEl.hidden = false;
     var width = contextEl.offsetWidth, height = contextEl.offsetHeight;
     contextEl.style.left = Math.max(8, Math.min(x + 6, document.documentElement.clientWidth - width - 8)) + "px";
-    var top = y + 6 + height <= window.innerHeight - 8 ? y + 6 : aboveY - height - 6;
+    var bottom = Math.min(window.innerHeight, paletteEl.getBoundingClientRect().top) - 8;
+    var top = y + 6 + height <= bottom ? y + 6 : aboveY - height - 6;
     contextEl.style.top = Math.max(8, top) + "px";
     contextPicksEl.firstElementChild.focus({ preventScroll: true });
   }
@@ -212,6 +215,10 @@
   function setStatus(zh, en) {
     statusEl.innerHTML = zh + ' <span lang="en">' + en + "</span>";
   }
+  function showInstructions() {
+    setStatus("先选中一个格子，再点棋盘下方的玩偶填入，或点橡皮擦清除。触屏上轻点空格或长按自己填过的格子也能打开菜单，鼠标可用右键。每行、每列、每个九宫格里，九只娃娃各出现一次。",
+      "Select a square, then choose a plushie below the board or use the eraser to clear it. On a touchscreen, tap an empty square or hold a square you filled to open its menu. With a mouse, right-click. Each row, column and box holds all nine plushies once.");
+  }
   function tick() {
     var s = Math.floor((Date.now() - startedAt) / 1000);
     timerEl.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -221,8 +228,7 @@
     selected = -1; highlighted = 0; finished = false; mistakes = 0;
     startedAt = Date.now(); tick();
     clearInterval(timerId); timerId = setInterval(tick, 1000);
-    setStatus("触屏上轻点空格选玩偶，长按自己填过的格子可更换或清除。用鼠标可右键打开菜单。点棋盘上或右侧的玩偶可高亮同类。每行、每列、每个九宫格里，九只娃娃各出现一次。",
-      "On a touchscreen, tap an empty square to choose a plushie. Press and hold a square you filled to change or erase it. With a mouse, right-click to open the menu. Select a plushie on the board or on the side to highlight its matches. Each row, column and box holds all nine plushies once.");
+    showInstructions();
     render();
   }
   function checkWin() {
@@ -286,24 +292,26 @@
     e.preventDefault();
     openContextAtCell(btn);
   });
-  paletteEl.addEventListener("click", function (e) {
+  function applyPick(e) {
     var btn = e.target.closest("[data-sudoku-pick]");
     if (!btn || finished) return;
-    var value = Number(btn.dataset.sudokuPick);
-    highlighted = highlighted === value ? 0 : value;
-    render();
-  });
-  contextPicksEl.addEventListener("click", function (e) {
-    var btn = e.target.closest("[data-sudoku-pick]");
-    if (!btn || finished || selected < 0 || given[selected]) return;
+    if (selected < 0 || given[selected]) {
+      setStatus("先选中一个可以编辑的格子。", "Select a square you can edit first.");
+      return;
+    }
     var v = Number(btn.dataset.sudokuPick);
     if (v && v !== solution[selected] && cells[selected] !== v) mistakes++;
     cells[selected] = v;
     selectCell(selected);
-    if (!checkWin() && v && v !== solution[selected]) {
+    if (checkWin()) return;
+    if (v && v !== solution[selected]) {
       setStatus("这只娃娃好像不在这里，再看看行、列和九宫格。", "That plushie may not belong there — check its row, column and box.");
+    } else {
+      showInstructions();
     }
-  });
+  }
+  paletteEl.addEventListener("click", applyPick);
+  contextPicksEl.addEventListener("click", applyPick);
   contextEl.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     e.preventDefault();
