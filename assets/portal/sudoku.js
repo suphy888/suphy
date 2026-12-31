@@ -10,10 +10,14 @@
   var LEVELS = { easy: 34, normal: 46, hard: 56 }; // cells removed
   var boardEl = document.querySelector("[data-sudoku-board]");
   if (!boardEl) return;
+  var viewEl = boardEl.closest(".view");
   var paletteEl = document.querySelector("[data-sudoku-palette]");
+  var contextEl = document.querySelector("[data-sudoku-context]");
+  var contextPicksEl = document.querySelector("[data-sudoku-context-picks]");
+  var eraseEl = contextPicksEl.querySelector(".sudoku-erase");
   var statusEl = document.querySelector("[data-sudoku-status]");
   var timerEl = document.querySelector("[data-sudoku-timer]");
-  var level = "easy", solution = [], given = [], cells = [], selected = -1;
+  var level = "easy", solution = [], given = [], cells = [], selected = -1, highlighted = 0;
   var startedAt = 0, timerId = null, finished = false, mistakes = 0;
 
   function shuffle(a) {
@@ -69,9 +73,20 @@
     given = puzzle.map(function (v) { return v !== 0; });
     cells = puzzle.slice();
   }
-  function img(value, cls) {
+  function plushTile(value) {
+    return '<img class="sudoku-plush" src="/assets/portal/plush/' + PLUSH[value - 1][0] + '.webp" alt="">' +
+      '<span class="sudoku-num" aria-hidden="true">' + value + '</span>';
+  }
+  function plushLabel(value) {
     var p = PLUSH[value - 1];
-    return '<img class="' + cls + '" src="/assets/portal/plush/' + p[0] + '.webp" alt="' + p[1] + ' ' + p[2] + '">';
+    return p[1] + " " + p[2] + " " + value;
+  }
+  function boxCells(index) {
+    var row = Math.floor(index / 9), col = index % 9;
+    var top = row - row % 3, left = col - col % 3;
+    return Array.from({ length: 9 }, function (_, i) {
+      return (top + Math.floor(i / 3)) * 9 + left + i % 3;
+    });
   }
   function conflicts() {
     var bad = new Set();
@@ -86,13 +101,27 @@
     for (var r = 0; r < 9; r++) {
       scan([0,1,2,3,4,5,6,7,8].map(function (c) { return r * 9 + c; }));
       scan([0,1,2,3,4,5,6,7,8].map(function (c) { return c * 9 + r; }));
-      var br = Math.floor(r / 3) * 3, bc = (r % 3) * 3, box = [];
-      for (var i = 0; i < 9; i++) box.push((br + Math.floor(i / 3)) * 9 + bc + i % 3);
-      scan(box);
+      scan(boxCells(Math.floor(r / 3) * 27 + (r % 3) * 3));
     }
     return bad;
   }
+  function pickButton(value, done, pressed) {
+    var state = pressed === undefined ? "" : ' aria-pressed="' + pressed + '"';
+    return '<button type="button" class="sudoku-pick' + (done ? " is-done" : "") +
+      '" data-sudoku-pick="' + value + '" aria-label="' + plushLabel(value) + '"' + state + '>' +
+      plushTile(value) + "</button>";
+  }
+  function focusSelected() {
+    boardEl.children[selected]?.focus({ preventScroll: true });
+  }
+  function closeContext() {
+    contextEl.hidden = true;
+  }
   function render() {
+    var focused = document.activeElement;
+    var restoreFocus = boardEl.contains(focused) || contextEl.contains(focused);
+    var focusedPick = paletteEl.contains(focused) ? Number(focused.dataset.sudokuPick) : 0;
+    closeContext();
     var bad = conflicts();
     var selVal = selected >= 0 ? cells[selected] : 0;
     boardEl.innerHTML = cells.map(function (v, i) {
@@ -100,23 +129,39 @@
       var cls = "sudoku-cell" + (given[i] ? " is-given" : "") +
         (i === selected ? " is-selected" : "") +
         (selVal && v === selVal && i !== selected ? " is-same" : "") +
+        (v && v === highlighted ? " is-highlighted" : "") +
         (bad.has(i) ? " is-bad" : "") +
         (c % 3 === 2 && c < 8 ? " edge-r" : "") + (r % 3 === 2 && r < 8 ? " edge-b" : "");
-      return '<button type="button" class="' + cls + '" data-sudoku-cell="' + i + '" aria-label="' +
-        (v ? PLUSH[v - 1][1] + " " + PLUSH[v - 1][2] : "空格 Empty") + '">' +
-        (v ? img(v, "sudoku-plush") + '<span class="sudoku-num">' + v + "</span>" : "") + "</button>";
+      var shortcut = given[i] ? "" : ' aria-keyshortcuts="Shift+F10"';
+      return '<button type="button" class="' + cls + '" data-sudoku-cell="' + i + '"' + shortcut + ' aria-label="' +
+        (v ? plushLabel(v) : "空格 Empty") + '">' + (v ? plushTile(v) : "") + "</button>";
     }).join("");
-    var remaining = {};
-    cells.forEach(function (v) { if (v) remaining[v] = (remaining[v] || 0) + 1; });
-    paletteEl.innerHTML = PLUSH.map(function (p, i) {
-      var left = 9 - (remaining[i + 1] || 0);
-      return '<button type="button" class="sudoku-pick' + (left <= 0 ? " is-done" : "") +
-        '" data-sudoku-pick="' + (i + 1) + '" aria-label="' + p[1] + " " + p[2] + '">' +
-        img(i + 1, "sudoku-pick-img") + '<span class="sudoku-pick-name">' + p[1] +
-        '</span><span class="sudoku-pick-left">×' + left + "</span></button>";
-    }).join("") +
-      '<button type="button" class="sudoku-pick sudoku-erase" data-sudoku-pick="0" aria-label="擦掉 Erase">' +
-      '<span class="sudoku-erase-mark">⌫</span><span class="sudoku-pick-name">擦掉</span></button>';
+    var counts = {};
+    cells.forEach(function (v) { if (v) counts[v] = (counts[v] || 0) + 1; });
+    paletteEl.innerHTML = PLUSH.map(function (_, i) {
+      var value = i + 1;
+      return pickButton(value, counts[value] >= 9, value === highlighted);
+    }).join("");
+    if (restoreFocus) focusSelected();
+    else if (focusedPick) paletteEl.children[focusedPick - 1].focus({ preventScroll: true });
+  }
+  function openContext(event, button, x, y) {
+    var index = Number(button.dataset.sudokuCell);
+    if (finished || given[index]) return;
+    event.preventDefault();
+    selected = index;
+    render();
+    var used = new Set(boxCells(index).map(function (cell) { return cells[cell]; }));
+    contextPicksEl.innerHTML = PLUSH.map(function (_, i) {
+      return used.has(i + 1) ? "" : pickButton(i + 1);
+    }).join("");
+    contextPicksEl.append(eraseEl);
+    contextEl.hidden = false;
+    var width = contextEl.offsetWidth, height = contextEl.offsetHeight;
+    contextEl.style.left = Math.max(8, Math.min(x + 6, document.documentElement.clientWidth - width - 8)) + "px";
+    var top = y + 6 + height <= window.innerHeight - 8 ? y + 6 : y - height - 6;
+    contextEl.style.top = Math.max(8, top) + "px";
+    contextPicksEl.firstElementChild.focus({ preventScroll: true });
   }
   function setStatus(zh, en) {
     statusEl.innerHTML = zh + ' <span lang="en">' + en + "</span>";
@@ -127,11 +172,11 @@
   }
   function newGame() {
     makePuzzle(LEVELS[level]);
-    selected = -1; finished = false; mistakes = 0;
+    selected = -1; highlighted = 0; finished = false; mistakes = 0;
     startedAt = Date.now(); tick();
     clearInterval(timerId); timerId = setInterval(tick, 1000);
-    setStatus("点一个空格，再点下面的娃娃放进去。每行、每列、每个九宫格里，九只娃娃各出现一次。",
-      "Tap an empty square, then tap a plushie. Each row, column and box holds all nine plushies once.");
+    setStatus("选格后可用旁边的娃娃填入，也可以右键点可编辑的格，查看本宫可选的娃娃。每行、每列、每个九宫格里，九只娃娃各出现一次。",
+      "Pick a square, then pick a plushie. Right-click an editable square for the choices in its box. Each row, column and box holds all nine plushies once.");
     render();
   }
   function checkWin() {
@@ -149,18 +194,53 @@
     selected = Number(btn.dataset.sudokuCell);
     render();
   });
-  paletteEl.addEventListener("click", function (e) {
+  boardEl.addEventListener("contextmenu", function (e) {
+    var btn = e.target.closest("[data-sudoku-cell]");
+    if (btn) openContext(e, btn, e.clientX, e.clientY);
+  });
+  boardEl.addEventListener("keydown", function (e) {
+    if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+    var btn = e.target.closest("[data-sudoku-cell]");
+    if (!btn) return;
+    var bounds = btn.getBoundingClientRect();
+    openContext(e, btn, bounds.left, bounds.bottom);
+  });
+  function handlePick(e) {
     var btn = e.target.closest("[data-sudoku-pick]");
     if (!btn || finished) return;
-    if (selected < 0) { setStatus("先点棋盘上的一个空格。", "Tap a square on the board first."); return; }
-    if (given[selected]) { setStatus("这一格是题目给的，不能改。", "That square is part of the puzzle."); return; }
     var v = Number(btn.dataset.sudokuPick);
+    if (e.currentTarget === paletteEl) highlighted = v;
+    if (selected < 0 || given[selected]) {
+      render();
+      if (selected < 0) setStatus("选中一个可编辑的格后，就可以填入玩偶。", "Select an editable square to place a plushie.");
+      else setStatus("这一格是题目给的，不能改。", "That square is part of the puzzle.");
+      return;
+    }
     if (v && v !== solution[selected] && cells[selected] !== v) mistakes++;
     cells[selected] = v;
     render();
     if (!checkWin() && v && v !== solution[selected]) {
       setStatus("这只娃娃好像不在这里，再看看行、列和九宫格。", "That plushie may not belong there — check its row, column and box.");
     }
+  }
+  paletteEl.addEventListener("click", handlePick);
+  contextPicksEl.addEventListener("click", handlePick);
+  contextEl.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    closeContext();
+    focusSelected();
+  });
+  contextEl.addEventListener("focusout", function (e) {
+    if (e.relatedTarget && !contextEl.contains(e.relatedTarget)) closeContext();
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!contextEl.hidden && !contextEl.contains(e.target)) closeContext();
+  });
+  window.addEventListener("resize", closeContext);
+  window.addEventListener("scroll", closeContext);
+  window.addEventListener("suphy:nav", function () {
+    if (!viewEl.classList.contains("on")) closeContext();
   });
   document.querySelectorAll("[data-sudoku-level]").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -182,8 +262,7 @@
     render(); checkWin();
   });
   document.addEventListener("keydown", function (e) {
-    if (finished || selected < 0) return;
-    if (!document.querySelector("#view-sudoku").classList.contains("on")) return;
+    if (e.defaultPrevented || finished || selected < 0 || !contextEl.hidden || !viewEl.classList.contains("on")) return;
     var r = Math.floor(selected / 9), c = selected % 9;
     if (e.key === "ArrowUp" && r > 0) selected -= 9;
     else if (e.key === "ArrowDown" && r < 8) selected += 9;
