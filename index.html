@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
     <link rel="stylesheet" href="/assets/portal/science.css">
     <link rel="stylesheet" href="/assets/portal/claw-machine.css?v=17">
-    <link rel="stylesheet" href="/assets/portal/sudoku.css?v=8">
+    <link rel="stylesheet" href="/assets/portal/sudoku.css?v=10">
     <link rel="stylesheet" href="/assets/settings/settings.css">
     <link rel="stylesheet" href="/assets/account/profile.css">
     <link rel="stylesheet" href="./assets/theme.css">
@@ -182,7 +182,7 @@
                 </div>
               </div>
             </div>
-            <div class="sudoku-palette" data-sudoku-palette role="group" aria-label="填入或清除玩偶 Place or erase a plushie"></div>
+            <div class="sudoku-palette" data-sudoku-palette role="group" aria-label="填入、高亮或清除玩偶 Place, highlight, or erase a plushie"></div>
           </div>
           <div class="sudoku-side">
             <div class="sudoku-levels" role="group" aria-label="难度 Level">
@@ -190,10 +190,14 @@
               <button type="button" data-sudoku-level="normal" aria-pressed="false">普通<small lang="en">Normal</small></button>
               <button type="button" data-sudoku-level="hard" aria-pressed="false">高手<small lang="en">Expert</small></button>
             </div>
+            <label class="sudoku-hint-switch">
+              <input type="checkbox" data-sudoku-candidate-hints checked>
+              <span>候选提示 <span lang="en">Hint</span></span>
+            </label>
             <p class="sudoku-status" data-sudoku-status role="status"></p>
             <div class="sudoku-actions">
               <button type="button" class="sudoku-main" data-sudoku-new>新的一局 <span lang="en">New game</span></button>
-              <button type="button" class="sudoku-plain" data-sudoku-hint>提示 <span lang="en">Hint</span></button>
+              <button type="button" class="sudoku-plain" data-sudoku-hint>帮助 <span lang="en">Help</span></button>
               <span class="sudoku-timer" data-sudoku-timer>0:00</span>
             </div>
           </div>
@@ -1443,7 +1447,7 @@
     <script src="/assets/portal/claw-effects.js?v=12"></script>
     <script src="/assets/portal/star-sky.js?v=1"></script>
     <script src="/assets/portal/claw-machine.js?v=14"></script>
-    <script src="/assets/portal/sudoku.js?v=8"></script>
+    <script src="/assets/portal/sudoku.js?v=10"></script>
     <script src="/assets/portal/multiplication.js"></script>
     <script type="module" src="/assets/shell/shell.js?v=88eabd5853"></script>
   </body>
