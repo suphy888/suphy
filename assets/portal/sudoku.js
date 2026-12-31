@@ -19,7 +19,12 @@
   var timerEl = document.querySelector("[data-sudoku-timer]");
   var level = "easy", solution = [], given = [], cells = [], selected = -1, highlighted = 0;
   var startedAt = 0, timerId = null, finished = false, mistakes = 0;
-  var press = null, suppressPressClick = false;
+  var press = null, openedPressId = null;
+
+  // Keep each button mounted so it receives the end of a touch while the menu is open.
+  boardEl.innerHTML = Array.from({ length: 81 }, function (_, i) {
+    return '<button type="button" data-sudoku-cell="' + i + '"></button>';
+  }).join("");
 
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
@@ -141,22 +146,26 @@
         matchingCols.add(i % 9);
       }
     });
-    boardEl.innerHTML = cells.map(function (v, i) {
+    cells.forEach(function (v, i) {
+      var button = boardEl.children[i];
       var r = Math.floor(i / 9), c = i % 9;
       var candidate = showCandidates && !v && !matchingRows.has(r) && !matchingCols.has(c) &&
         !boxCells(i).some(function (cell) { return cells[cell] === highlighted; });
-      var cls = "sudoku-cell" + (given[i] ? " is-given" : "") +
+      button.className = "sudoku-cell" + (given[i] ? " is-given" : "") +
         (i === selected && !given[i] ? " is-selected" : "") +
         (v && v === highlighted ? " is-highlighted" : "") +
         (candidate ? " is-candidate" : "") +
         (bad.has(i) ? " is-bad" : "") +
         (c % 3 === 2 && c < 8 ? " edge-r" : "") + (r % 3 === 2 && r < 8 ? " edge-b" : "");
-      var shortcut = given[i] ? "" : ' aria-keyshortcuts="Shift+F10"';
+      if (given[i]) button.removeAttribute("aria-keyshortcuts");
+      else button.setAttribute("aria-keyshortcuts", "Shift+F10");
       var emptyLabel = candidate ? "候选空格 Candidate square" : "空格 Empty";
       var label = v ? plushLabel(v) : emptyLabel;
-      return '<button type="button" class="' + cls + '" data-sudoku-cell="' + i + '"' + shortcut +
-        ' aria-label="' + label + '">' + (v ? plushTile(v) : "") + "</button>";
-    }).join("");
+      if (button.getAttribute("aria-label") !== label) {
+        button.setAttribute("aria-label", label);
+        button.innerHTML = v ? plushTile(v) : "";
+      }
+    });
     paletteEl.innerHTML = PLUSH.map(function (_, i) {
       var value = i + 1;
       var remaining = Math.max(0, 9 - (counts[value] || 0));
@@ -197,10 +206,8 @@
   }
   function openPressedCell() {
     if (!press) return;
-    var button = press.button;
-    cancelPress();
-    suppressPressClick = true;
-    openContextAtCell(button);
+    openedPressId = press.id;
+    openContextAtCell(press.button);
   }
   function setStatus(zh, en) {
     statusEl.innerHTML = zh + ' <span lang="en">' + en + "</span>";
@@ -237,38 +244,35 @@
     }
     selectCell(index);
   });
-  boardEl.addEventListener("pointerdown", function (e) {
+  boardEl.addEventListener("touchstart", function (e) {
     var btn = e.target.closest("[data-sudoku-cell]");
-    if (!btn || finished || e.pointerType !== "touch" || !e.isPrimary) return;
+    if (!btn || finished || e.touches.length !== 1) return;
     var index = Number(btn.dataset.sudokuCell);
     if (given[index] || !cells[index]) return;
-    press = { button: btn, id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(openPressedCell, 450) };
-  });
-  document.addEventListener("pointermove", function (e) {
-    if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress();
-  });
+    var touch = e.changedTouches[0];
+    press = { button: btn, id: touch.identifier, x: touch.clientX, y: touch.clientY, timer: setTimeout(openPressedCell, 450) };
+  }, { passive: true });
+  boardEl.addEventListener("touchmove", function (e) {
+    if (!press) return;
+    var touch = Array.from(e.changedTouches).find(function (item) { return item.identifier === press.id; });
+    if (touch && Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > 10) cancelPress();
+  }, { passive: true });
   function endPress(e) {
-    if (press?.id === e.pointerId) cancelPress();
+    for (var touch of Array.from(e.changedTouches)) {
+      if (touch.identifier === press?.id) cancelPress();
+      if (touch.identifier !== openedPressId) continue;
+      openedPressId = null;
+      // Prevent the synthetic click from selecting a cell or moving focus out of the menu.
+      if (e.type === "touchend" && e.cancelable) e.preventDefault();
+    }
   }
-  document.addEventListener("pointerup", endPress);
-  document.addEventListener("pointercancel", endPress);
-  document.addEventListener("mousedown", function (e) {
-    // A synthetic mouse press on release would focus the board and close the menu.
-    if (suppressPressClick) e.preventDefault();
-  }, true);
-  document.addEventListener("click", function (e) {
-    // Releasing a long press must not also select a cell or pick a plushie.
-    if (!suppressPressClick || e.detail === 0) return;
-    suppressPressClick = false;
-    e.preventDefault();
-    e.stopPropagation();
-  }, true);
+  boardEl.addEventListener("touchend", endPress, { passive: false });
+  boardEl.addEventListener("touchcancel", endPress, { passive: true });
   boardEl.addEventListener("contextmenu", function (e) {
     var btn = e.target.closest("[data-sudoku-cell]");
     if (!btn) return;
-    if (isTouch(e) || press || suppressPressClick) {
+    if (isTouch(e) || press || openedPressId !== null) {
       e.preventDefault();
-      if (press?.button === btn) openPressedCell();
       return;
     }
     if (finished || given[Number(btn.dataset.sudokuCell)]) return;
@@ -309,10 +313,13 @@
   contextEl.addEventListener("focusout", function (e) {
     if (e.relatedTarget && !contextEl.contains(e.relatedTarget)) closeContext();
   });
-  document.addEventListener("pointerdown", function (e) {
-    if (e.isPrimary) suppressPressClick = false;
+  function dismissOutsideContext(e) {
     cancelPress();
     if (!contextEl.hidden && !contextEl.contains(e.target)) closeContext();
+  }
+  document.addEventListener("touchstart", dismissOutsideContext, { capture: true, passive: true });
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "touch") dismissOutsideContext(e);
   }, true);
   window.addEventListener("resize", closeContext);
   window.addEventListener("scroll", closeContext);

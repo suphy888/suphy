@@ -69,6 +69,7 @@
   border-bottom: 1px solid var(--sudoku-grid-line);
   background: #0c201b;
 }
+.sudoku-cell > .sudoku-plush, .sudoku-cell > .sudoku-num { pointer-events: none; }
 .sudoku-cell.edge-r { border-right: 3px solid var(--sudoku-box-line); }
 .sudoku-cell.edge-b { border-bottom: 3px solid var(--sudoku-box-line); }
 .sudoku-cell.is-given { background: #15332a; cursor: default; }
