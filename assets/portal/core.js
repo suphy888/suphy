@@ -82,8 +82,8 @@ function renderProjectCrumbs(container, path) {
 
 // The page frame (Vue shell, frontend/src/Shell.vue) draws the navigation from this state.
 var navRoots = [];
-function publishNavigation(active) {
-  window.suphyNav = { roots: navRoots, active: active };
+function publishNavigation(active, projectId) {
+  window.suphyNav = { roots: navRoots, active: active, projectId: projectId };
   window.dispatchEvent(new Event("suphy:nav"));
 }
 
@@ -91,7 +91,7 @@ function updateProjectNavigation() {
   var project = currentView === "category" ? projectsById.get(currentProject) : projectPages.has(currentView) ? projectsById.get(currentView) : null;
   var path = projectPath(project);
   var root = path[0];
-  publishNavigation(root ? root.id : currentView);
+  publishNavigation(root ? root.id : currentView, project?.id);
   if (project) renderProjectCrumbs(document.querySelector("#" + views[currentView] + " .crumbs"), path);
 }
 
@@ -161,6 +161,11 @@ function projectControl(project, className, openActivity) {
   return control;
 }
 
+function navigationItem(project) {
+  return { id: project.id, icon: project.icon, name_zh: project.name_zh, name_en: project.name_en,
+    plush: project.plush || window.suphyDefaultPlush?.[project.id] || null };
+}
+
 function projectCard(project) {
   var activity = !project.children.length && projectPages.has(project.id);
   var card = projectControl(project, "card", activity);
@@ -222,8 +227,9 @@ function renderPortalProjects(projects) {
   grid.replaceChildren();
   document.getElementById("home-empty").hidden = roots.length > 0;
   navRoots = roots.map(function (project) {
-    return { id: project.id, icon: project.icon, name_zh: project.name_zh, name_en: project.name_en,
-      plush: project.plush || window.suphyDefaultPlush?.[project.id] || null };
+    return { ...navigationItem(project), children: project.children.map(function (child) {
+      return { ...navigationItem(child), page: !child.children.length && projectPages.has(child.id) ? child.id : undefined };
+    }) };
   });
   roots.forEach(function (project) {
     grid.append(projectCard(project));
