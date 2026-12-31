@@ -37,5 +37,5 @@ export const plushAnimals = {
   frog: "青蛙 Frog", bird: "小鸟 Bird", cat: "小猫 Cat", koala: "考拉 Koala", duck: "小鸭 Duck"
 };
 export const defaultPlush = {
-  math: "bear", music: "rabbit", mandarin: "panda", cube: "frog", origami: "bird", science: "fox"
+  math: "bear", music: "rabbit", mandarin: "panda", cube: "frog", origami: "bird", science: "fox", games: "cat"
 };
