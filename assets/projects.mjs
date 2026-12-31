@@ -14,6 +14,7 @@ export const defaultProjects = [
   ["games", "games", "游戏", "Games", "玩小游戏，认识喜欢的伙伴，发现下一个想学的栏目。", "Play a game, meet your favourite buddies and discover what to learn next.", null],
   ["pokemon", "pokeball", "宝可梦", "Pokémon", "最初的伙伴图鉴：9 个地区、27 只最初的伙伴，还有电属性伙伴。", "The first partners field guide — 27 partners from 9 regions, plus Electric friends.", "games"],
   ["claw-machine", "claw", "抓娃娃机", "Claw Machine", "瞄准毛绒动物，抓出一个学习栏目。", "Aim for a plush animal and catch a learning section.", "games"],
+  ["sudoku", "sudoku", "玩偶数独", "Plush Sudoku", "九只毛绒娃娃代替数字 1–9，每行、每列、每个九宫格各出现一次。", "Nine plushies stand in for digits 1-9 — each row, column and box holds them all once.", "games"],
   ["science", "science", "科学", "Science", "反直觉的物理问题，配上可以动手玩的 3D 演示。", "Counter-intuitive physics questions with hands-on 3D demos.", null],
   ["frustum-drainage", "droplets", "截锥排水", "Frustum Drainage", "大端在上还是大端在下，哪种排空更快？", "Wide end up or wide end down — which drains faster?", "science"],
   ["spring-paradox", "spring", "弹簧悖论", "Spring Paradox", "剪断绳子，弹簧先收缩、重物不动，甚至反向上升。", "Cut the string: the spring snaps shut, the weight stays — or rises.", "science"]
@@ -25,7 +26,7 @@ export const projectIcons = {
   project: "通用", math: "计算器", times: "乘法表", plus: "加号", logic: "拼图",
   music: "音符", piano: "钢琴", mandarin: "字母", pencil: "铅笔", pinyin: "喇叭", buddies: "伙伴",
   pokeball: "圆点", cube: "立方体", origami: "折纸", games: "游戏手柄", claw: "抓爪",
-  science: "烧杯", droplets: "水滴", spring: "弹簧"
+  science: "烧杯", droplets: "水滴", spring: "弹簧", sudoku: "九宫格"
 };
 
 // Plush companions a subject can be bound to (settings 项目 form). The image

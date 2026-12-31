@@ -39,15 +39,16 @@ var ICONS = {
   buddies: LUCIDE.users,
   science: '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 8V2"/><path d="M8.5 2h7"/><path d="M7 15h10"/></svg>',
   droplets: '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z"/></svg>',
+  sudoku: LUCIDE.grid3x3,
   spring: '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v3l-5 2.5 10 3-10 3 10 3-10 3L12 22"/></svg>'
 };
 
-var projectPages = new Set(["addition", "multiplication", "logic", "piano", "hanzi", "pinyin", "pokemon", "claw-machine", "frustum-drainage", "spring-paradox"]);
+var projectPages = new Set(["addition", "multiplication", "logic", "piano", "hanzi", "pinyin", "pokemon", "claw-machine", "sudoku", "frustum-drainage", "spring-paradox"]);
 var projectsById = new Map();
 var projectSnapshot = "";
 var currentProject = null;
 var currentView = "home";
-var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon", "claw-machine": "view-claw-machine", "frustum-drainage": "view-frustum-drainage", "spring-paradox": "view-spring-paradox", settings: "view-settings", account: "view-account" };
+var views = { home: "view-home", category: "view-category", addition: "view-addition", multiplication: "view-multiplication", logic: "view-logic", piano: "view-piano", hanzi: "view-hanzi", pinyin: "view-pinyin", pokemon: "view-pokemon", "claw-machine": "view-claw-machine", sudoku: "view-sudoku", "frustum-drainage": "view-frustum-drainage", "spring-paradox": "view-spring-paradox", settings: "view-settings", account: "view-account" };
 
 function projectElement(tag, className, text) {
   var element = document.createElement(tag);

@@ -1,0 +1,104 @@
+/* Plush Sudoku: cream board, green frame, matching the portal and claw machine. */
+.sudoku-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) minmax(14rem, 1fr);
+  gap: var(--ui-box-page-column-gap);
+  align-items: start;
+  max-width: 62rem;
+}
+.sudoku-board-wrap {
+  padding: clamp(.5rem, 2vw, .9rem);
+  border: 3px solid #17694e;
+  border-radius: 1.6rem;
+  background:
+    radial-gradient(circle, #17694e14 .16rem, transparent .17rem) 0 0 / 1.4rem 1.4rem,
+    linear-gradient(165deg, #fffdf4, #fdf6e3 55%, #f3e8c8);
+  box-shadow: 0 .45rem 0 #0f4d36, 0 1rem 1.8rem #0f4d3633;
+}
+.sudoku-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  overflow: hidden;
+  border: 3px solid #12573f;
+  border-radius: .9rem;
+  background: #fffdf4;
+}
+.sudoku-board.is-won { animation: sudoku-won 1.2s ease-in-out 2; }
+@keyframes sudoku-won { 50% { box-shadow: 0 0 0 .45rem #ffda8f, 0 0 2.2rem #ffc83d; } }
+.sudoku-cell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 6%;
+  border: 0;
+  border-right: 1px solid #17694e2e;
+  border-bottom: 1px solid #17694e2e;
+  background: #fffdf4;
+  cursor: pointer;
+}
+.sudoku-cell.edge-r { border-right: 3px solid #12573f; }
+.sudoku-cell.edge-b { border-bottom: 3px solid #12573f; }
+.sudoku-cell.is-given { background: #e7f5ec; cursor: default; }
+.sudoku-cell.is-same { background: #fff3c4; }
+.sudoku-cell.is-selected { background: #bfe8d2; box-shadow: inset 0 0 0 3px #17694e; }
+.sudoku-cell.is-bad { background: #ffe1e1; }
+.sudoku-cell.is-bad .sudoku-plush { filter: grayscale(.5); }
+.sudoku-plush { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sudoku-num {
+  position: absolute; right: 4%; bottom: 0;
+  color: #17694e88; font-size: clamp(.55rem, 1.6vw, .8rem); font-weight: 700;
+}
+.sudoku-side { display: grid; gap: .85rem; min-width: 0; }
+.sudoku-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.sudoku-levels button {
+  padding: .5rem .2rem;
+  border: 2.5px solid #17694e; border-radius: 1rem;
+  color: #23402f; background: linear-gradient(#bfe8d2 0 1.9rem, #fffdf4 1.9rem);
+  box-shadow: 0 3px 0 #17694e55; font-weight: 800;
+}
+.sudoku-levels button[data-sudoku-level="normal"] { background: linear-gradient(#bcdcf7 0 1.9rem, #fffdf4 1.9rem); border-color: #2f6fb8; box-shadow: 0 3px 0 #2f6fb855; }
+.sudoku-levels button[data-sudoku-level="hard"] { background: linear-gradient(#e3ccf7 0 1.9rem, #fffdf4 1.9rem); border-color: #8c5fa5; box-shadow: 0 3px 0 #8c5fa555; }
+.sudoku-levels button[aria-pressed="true"] { transform: translateY(-2px); outline: 3px solid #f2c14e; }
+.sudoku-levels small { display: block; font-weight: 400; }
+.sudoku-status {
+  min-height: 3.5rem; margin: 0; padding: .6rem .75rem;
+  border-radius: var(--ui-control-radius);
+  background: var(--accent-tint); color: var(--ui-ink); line-height: 1.5;
+}
+.sudoku-palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: .45rem; }
+.sudoku-pick {
+  display: grid; justify-items: center; gap: .05rem;
+  padding: .35rem .1rem;
+  border: 2px solid #17694e44; border-radius: 1rem;
+  background: #fffdf4; color: #23402f; cursor: pointer;
+  box-shadow: 0 3px 0 #17694e33;
+}
+.sudoku-pick:hover { border-color: #17694e; transform: translateY(-2px); }
+.sudoku-pick.is-done { opacity: .35; }
+.sudoku-pick-img { width: clamp(2rem, 7vw, 3rem); aspect-ratio: 1; object-fit: contain; }
+.sudoku-pick-name { font-size: .85rem; font-weight: 700; }
+.sudoku-pick-left { color: #17694e; font-size: .78rem; }
+.sudoku-erase-mark { font-size: 1.7rem; line-height: 1.4; color: #b23a48; }
+.sudoku-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.sudoku-main {
+  min-height: 2.65rem; padding: .45rem 1.1rem;
+  border: 2.5px solid #0f4d36; border-radius: 1rem;
+  color: #fff8e1; font-weight: 800; text-shadow: 0 1px 0 #0f4d36;
+  background: radial-gradient(ellipse 90% 55% at 50% 18%, #ffffff59, transparent 60%), linear-gradient(#2ea87a, #17694e 65%, #12573f);
+  box-shadow: 0 4px 0 #0f4d36;
+}
+.sudoku-plain {
+  min-height: 2.65rem; padding: .45rem 1rem;
+  border: 2.5px solid #17694e; border-radius: 1rem;
+  color: #12573f; background: #fffdf4; box-shadow: 0 3px 0 #17694e55; font-weight: 800;
+}
+.sudoku-timer {
+  padding: .2rem .7rem; border: 2px solid #17694e; border-radius: 1rem;
+  background: #fffdf4; color: #12573f; font-weight: 800;
+}
+@media (max-width: 800px) {
+  .sudoku-layout { grid-template-columns: minmax(0, 1fr); }
+  .sudoku-palette { grid-template-columns: repeat(5, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sudoku-board.is-won { animation: none; }
+}
