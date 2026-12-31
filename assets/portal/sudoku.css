@@ -197,10 +197,19 @@
 .sudoku-pick:hover { border-color: var(--sudoku-mint); background: #20523e; }
 .sudoku-pick.is-done { opacity: .35; }
 .sudoku-pick.is-done + .sudoku-pick-remaining { color: var(--ink-soft); }
+.sudoku-palette .sudoku-pick.is-candidate {
+  border-color: var(--sudoku-mint);
+  box-shadow: inset 0 0 0 1px var(--sudoku-mint);
+  background: #20523e;
+  opacity: 1;
+}
 .sudoku-palette .sudoku-pick.is-highlighted {
   border-color: var(--sudoku-orange);
   box-shadow: inset 0 0 0 1px var(--sudoku-orange);
   opacity: 1;
+}
+.sudoku-palette .sudoku-pick.is-highlighted.is-candidate {
+  box-shadow: inset 0 0 0 1px var(--sudoku-orange), inset 0 0 0 3px var(--sudoku-mint);
 }
 .sudoku-context {
   position: fixed;
