@@ -49,6 +49,10 @@
   border: 3px solid var(--sudoku-line);
   border-radius: .9rem;
   background: var(--sudoku-deep);
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .sudoku-board.is-won { animation: sudoku-won 1.2s ease-in-out 2; }
 @keyframes sudoku-won { 50% { box-shadow: 0 0 0 .45rem #ffda8f, 0 0 2.2rem #ffc83d; } }

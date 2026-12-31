@@ -19,6 +19,7 @@
   var timerEl = document.querySelector("[data-sudoku-timer]");
   var level = "easy", solution = [], given = [], cells = [], selected = -1, highlighted = 0;
   var startedAt = 0, timerId = null, finished = false, mistakes = 0;
+  var press = null, suppressPressClick = false;
 
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
@@ -115,7 +116,13 @@
   function focusSelected() {
     boardEl.children[selected]?.focus({ preventScroll: true });
   }
+  function cancelPress() {
+    if (!press) return;
+    clearTimeout(press.timer);
+    press = null;
+  }
   function closeContext() {
+    cancelPress();
     contextEl.hidden = true;
   }
   function render() {
@@ -161,13 +168,12 @@
   }
   function selectCell(index) {
     selected = index;
-    if (given[index]) highlighted = cells[index];
+    if (cells[index]) highlighted = cells[index];
     render();
   }
-  function openContext(event, button, x, y, aboveY = y) {
+  function openContext(button, x, y, aboveY = y) {
     var index = Number(button.dataset.sudokuCell);
     if (finished || given[index]) return;
-    event.preventDefault();
     selectCell(index);
     var used = new Set(level === "hard" ? [] : boxCells(index).map(function (cell) { return cells[cell]; }));
     contextPicksEl.innerHTML = PLUSH.map(function (_, i) {
@@ -181,6 +187,21 @@
     contextEl.style.top = Math.max(8, top) + "px";
     contextPicksEl.firstElementChild.focus({ preventScroll: true });
   }
+  function openContextAtCell(button) {
+    var bounds = button.getBoundingClientRect();
+    openContext(button, bounds.left, bounds.bottom, bounds.top);
+  }
+  function isTouch(event) {
+    return event.pointerType === "touch" || (!event.pointerType &&
+      (event.sourceCapabilities?.firesTouchEvents || matchMedia("(hover: none)").matches));
+  }
+  function openPressedCell() {
+    if (!press) return;
+    var button = press.button;
+    cancelPress();
+    suppressPressClick = true;
+    openContextAtCell(button);
+  }
   function setStatus(zh, en) {
     statusEl.innerHTML = zh + ' <span lang="en">' + en + "</span>";
   }
@@ -193,8 +214,8 @@
     selected = -1; highlighted = 0; finished = false; mistakes = 0;
     startedAt = Date.now(); tick();
     clearInterval(timerId); timerId = setInterval(tick, 1000);
-    setStatus("右键点可编辑格来填入或清除玩偶，触屏上直接点格子。点题目给的玩偶或右侧玩偶可高亮同类。每行、每列、每个九宫格里，九只娃娃各出现一次。",
-      "Right-click or tap a square on a touchscreen to place or erase a plushie. Select a given plushie or one on the side to highlight its matches. Each row, column and box holds all nine plushies once.");
+    setStatus("触屏上轻点空格选玩偶，长按自己填过的格子可更换或清除。用鼠标可右键打开菜单。点棋盘上或右侧的玩偶可高亮同类。每行、每列、每个九宫格里，九只娃娃各出现一次。",
+      "On a touchscreen, tap an empty square to choose a plushie. Press and hold a square you filled to change or erase it. With a mouse, right-click to open the menu. Select a plushie on the board or on the side to highlight its matches. Each row, column and box holds all nine plushies once.");
     render();
   }
   function checkWin() {
@@ -210,25 +231,56 @@
     var btn = e.target.closest("[data-sudoku-cell]");
     if (!btn || finished) return;
     var index = Number(btn.dataset.sudokuCell);
-    if (index === selected && !given[index] && cells[index]) highlighted = cells[index];
-    var touch = e.pointerType === "touch" || (!e.pointerType && e.detail > 0 && matchMedia("(hover: none)").matches);
-    if (touch && !given[index]) {
-      var bounds = btn.getBoundingClientRect();
-      openContext(e, btn, bounds.left, bounds.bottom, bounds.top);
+    if (e.detail > 0 && isTouch(e) && !cells[index]) {
+      openContextAtCell(btn);
       return;
     }
     selectCell(index);
   });
+  boardEl.addEventListener("pointerdown", function (e) {
+    var btn = e.target.closest("[data-sudoku-cell]");
+    if (!btn || finished || e.pointerType !== "touch" || !e.isPrimary) return;
+    var index = Number(btn.dataset.sudokuCell);
+    if (given[index] || !cells[index]) return;
+    press = { button: btn, id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(openPressedCell, 450) };
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress();
+  });
+  function endPress(e) {
+    if (press?.id === e.pointerId) cancelPress();
+  }
+  document.addEventListener("pointerup", endPress);
+  document.addEventListener("pointercancel", endPress);
+  document.addEventListener("mousedown", function (e) {
+    // A synthetic mouse press on release would focus the board and close the menu.
+    if (suppressPressClick) e.preventDefault();
+  }, true);
+  document.addEventListener("click", function (e) {
+    // Releasing a long press must not also select a cell or pick a plushie.
+    if (!suppressPressClick || e.detail === 0) return;
+    suppressPressClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   boardEl.addEventListener("contextmenu", function (e) {
     var btn = e.target.closest("[data-sudoku-cell]");
-    if (btn) openContext(e, btn, e.clientX, e.clientY);
+    if (!btn) return;
+    if (isTouch(e) || press || suppressPressClick) {
+      e.preventDefault();
+      if (press?.button === btn) openPressedCell();
+      return;
+    }
+    if (finished || given[Number(btn.dataset.sudokuCell)]) return;
+    e.preventDefault();
+    openContext(btn, e.clientX, e.clientY);
   });
   boardEl.addEventListener("keydown", function (e) {
     if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
     var btn = e.target.closest("[data-sudoku-cell]");
-    if (!btn) return;
-    var bounds = btn.getBoundingClientRect();
-    openContext(e, btn, bounds.left, bounds.bottom, bounds.top);
+    if (!btn || finished || given[Number(btn.dataset.sudokuCell)]) return;
+    e.preventDefault();
+    openContextAtCell(btn);
   });
   paletteEl.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-sudoku-pick]");
@@ -243,7 +295,7 @@
     var v = Number(btn.dataset.sudokuPick);
     if (v && v !== solution[selected] && cells[selected] !== v) mistakes++;
     cells[selected] = v;
-    render();
+    selectCell(selected);
     if (!checkWin() && v && v !== solution[selected]) {
       setStatus("这只娃娃好像不在这里，再看看行、列和九宫格。", "That plushie may not belong there — check its row, column and box.");
     }
@@ -258,8 +310,10 @@
     if (e.relatedTarget && !contextEl.contains(e.relatedTarget)) closeContext();
   });
   document.addEventListener("pointerdown", function (e) {
+    if (e.isPrimary) suppressPressClick = false;
+    cancelPress();
     if (!contextEl.hidden && !contextEl.contains(e.target)) closeContext();
-  });
+  }, true);
   window.addEventListener("resize", closeContext);
   window.addEventListener("scroll", closeContext);
   window.addEventListener("suphy:nav", function () {
@@ -281,8 +335,9 @@
     if (!empties.length) return;
     var idx = selected >= 0 && cells[selected] !== solution[selected] && !given[selected]
       ? selected : empties[Math.floor(Math.random() * empties.length)];
-    cells[idx] = solution[idx]; selected = idx;
-    render(); checkWin();
+    cells[idx] = solution[idx];
+    selectCell(idx);
+    checkWin();
   });
   document.addEventListener("keydown", function (e) {
     if (e.defaultPrevented || finished || selected < 0 || !contextEl.hidden || !viewEl.classList.contains("on")) return;
@@ -294,7 +349,10 @@
     else if (/^[1-9]$/.test(e.key) && !given[selected]) {
       var v = Number(e.key);
       if (v !== solution[selected] && cells[selected] !== v) mistakes++;
-      cells[selected] = v; render(); checkWin(); return;
+      cells[selected] = v;
+      selectCell(selected);
+      checkWin();
+      return;
     } else if ((e.key === "Backspace" || e.key === "Delete") && !given[selected]) cells[selected] = 0;
     else return;
     e.preventDefault(); selectCell(selected);
