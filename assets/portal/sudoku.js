@@ -17,6 +17,7 @@
   var eraseEl = contextPicksEl.querySelector(".sudoku-erase");
   var paletteEraseEl = eraseEl.cloneNode(true);
   paletteEraseEl.title = eraseEl.getAttribute("aria-label");
+  var candidateHintsEl = document.querySelector("[data-sudoku-candidate-hints]");
   var statusEl = document.querySelector("[data-sudoku-status]");
   var timerEl = document.querySelector("[data-sudoku-timer]");
   var level = "easy", solution = [], given = [], cells = [], selected = -1, highlighted = 0;
@@ -114,8 +115,11 @@
     return bad;
   }
   function pickButton(value, remaining) {
-    var label = plushLabel(value) + (remaining === undefined ? "" : "，剩余 " + remaining + " 格");
-    return '<button type="button" class="sudoku-pick' + (remaining === 0 ? " is-done" : "") +
+    var inPalette = remaining !== undefined;
+    var active = inPalette && value === highlighted;
+    var label = plushLabel(value) + (inPalette ? "，剩余 " + remaining + " 格" : "") +
+      (active ? "，已高亮 Highlighted" : "");
+    return '<button type="button" class="sudoku-pick' + (remaining === 0 ? " is-done" : "") + (active ? " is-highlighted" : "") +
       '" data-sudoku-pick="' + value + '" aria-label="' + label + '">' +
       plushTile(value) + "</button>";
   }
@@ -137,7 +141,7 @@
     var focusedPick = paletteEl.contains(focused) ? focused.dataset.sudokuPick : undefined;
     closeContext();
     var bad = conflicts();
-    var showCandidates = level === "easy" && highlighted > 0;
+    var showCandidates = candidateHintsEl.checked && highlighted > 0;
     var matchingRows = new Set(), matchingCols = new Set();
     var counts = {};
     cells.forEach(function (v, i) {
@@ -216,8 +220,8 @@
     statusEl.innerHTML = zh + ' <span lang="en">' + en + "</span>";
   }
   function showInstructions() {
-    setStatus("先选中一个格子，再点棋盘下方的玩偶填入，或点橡皮擦清除。触屏上轻点空格或长按自己填过的格子也能打开菜单，鼠标可用右键。每行、每列、每个九宫格里，九只娃娃各出现一次。",
-      "Select a square, then choose a plushie below the board or use the eraser to clear it. On a touchscreen, tap an empty square or hold a square you filled to open its menu. With a mouse, right-click. Each row, column and box holds all nine plushies once.");
+    setStatus("选中可编辑格后，点棋盘下方的玩偶填入，或点橡皮擦清除。未选中可编辑格时，点下方的玩偶可高亮同类。触屏上轻点空格或长按自己填过的格子也能打开菜单，鼠标可用右键。每行、每列、每个九宫格里，九只娃娃各出现一次。",
+      "Select an editable square, then choose a plushie below the board or use the eraser. With no editable square selected, choosing a plushie highlights all its matches. On a touchscreen, tap an empty square or hold a square you filled to open its menu. With a mouse, right-click. Each row, column and box holds all nine plushies once.");
   }
   function tick() {
     var s = Math.floor((Date.now() - startedAt) / 1000);
@@ -295,11 +299,17 @@
   function applyPick(e) {
     var btn = e.target.closest("[data-sudoku-pick]");
     if (!btn || finished) return;
+    var v = Number(btn.dataset.sudokuPick);
     if (selected < 0 || given[selected]) {
-      setStatus("先选中一个可以编辑的格子。", "Select a square you can edit first.");
+      if (v && e.currentTarget === paletteEl) {
+        highlighted = v;
+        render();
+        showInstructions();
+      } else {
+        setStatus("先选中一个可以编辑的格子。", "Select a square you can edit first.");
+      }
       return;
     }
-    var v = Number(btn.dataset.sudokuPick);
     if (v && v !== solution[selected] && cells[selected] !== v) mistakes++;
     cells[selected] = v;
     selectCell(selected);
@@ -336,13 +346,17 @@
   });
   document.querySelectorAll("[data-sudoku-level]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      level = btn.dataset.sudokuLevel;
+      var nextLevel = btn.dataset.sudokuLevel;
+      if (nextLevel !== level) candidateHintsEl.checked = nextLevel === "easy";
+      level = nextLevel;
       document.querySelectorAll("[data-sudoku-level]").forEach(function (b) {
         b.setAttribute("aria-pressed", String(b === btn));
       });
       newGame();
     });
   });
+  candidateHintsEl.checked = candidateHintsEl.defaultChecked;
+  candidateHintsEl.addEventListener("change", render);
   document.querySelector("[data-sudoku-new]").addEventListener("click", newGame);
   document.querySelector("[data-sudoku-hint]").addEventListener("click", function () {
     if (finished) return;
