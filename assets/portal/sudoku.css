@@ -96,7 +96,8 @@
 }
 .sudoku-cell.is-selected::after { background: #20523e; box-shadow: inset 0 0 0 2px var(--sudoku-mint); }
 .sudoku-cell:is(.is-highlighted, .is-candidate)::after { background: var(--sudoku-highlight-fill); }
-.sudoku-cell.is-sole-candidate::after { background: color-mix(in srgb, var(--sudoku-orange) 52%, #15332a); }
+.sudoku-cell.is-row-candidate::after { background: color-mix(in srgb, var(--sudoku-orange) 60%, #15332a); }
+.sudoku-cell.is-sole-candidate::after { background: color-mix(in srgb, var(--sudoku-orange) 74%, #15332a); }
 .sudoku-cell.is-highlighted::after { border: 2px solid var(--sudoku-orange); }
 .sudoku-cell.is-bad.is-selected::after {
   background: transparent;
