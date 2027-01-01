@@ -21,8 +21,9 @@
   var statusEl = document.querySelector("[data-sudoku-status]");
   var timerEl = document.querySelector("[data-sudoku-timer]");
   var undoEl = document.querySelector("[data-sudoku-undo]");
+  var markEl = document.querySelector("[data-sudoku-mark]");
   var level = "easy", solution = [], given = [], cells = [], selected = -1, highlighted = 0;
-  var moves = [];
+  var marks = [], moves = [], marking = false;
   var startedAt = 0, finishedAt = 0, timerId = null, winAnimationId = null, finished = false, mistakes = 0;
   var press = null, openedPressId = null;
 
@@ -87,6 +88,11 @@
     return '<img class="sudoku-plush" src="/assets/portal/plush/' + PLUSH[value - 1][0] + '.webp" alt="">' +
       '<span class="sudoku-num" aria-hidden="true">' + value + '</span>';
   }
+  function markTiles(values) {
+    return '<span class="sudoku-marks" aria-hidden="true">' + PLUSH.map(function (_, i) {
+      return '<span>' + (values.has(i + 1) ? i + 1 : "") + '</span>';
+    }).join("") + '</span>';
+  }
   function plushLabel(value) {
     var p = PLUSH[value - 1];
     return p[1] + " " + p[2] + " " + value;
@@ -144,6 +150,8 @@
     var focusedPick = paletteEl.contains(focused) ? focused.dataset.sudokuPick : undefined;
     closeContext();
     undoEl.disabled = moves.length === 0;
+    markEl.disabled = finished;
+    markEl.setAttribute("aria-pressed", String(marking));
     var bad = conflicts();
     var showCandidates = candidateHintsEl.checked && highlighted > 0;
     var matchingRows = new Set(), matchingCols = new Set();
@@ -167,7 +175,10 @@
         var first = candidates[0], last = candidates[candidates.length - 1];
         var kind = "regular";
         if (candidates.length === 1) kind = "sole";
-        else if (Math.floor(first / 9) === Math.floor(last / 9) && last - first === candidates.length - 1) kind = "row";
+        else if (Math.floor(first / 9) === Math.floor(last / 9) ||
+          candidates.every(function (index) { return index % 9 === first % 9; })) {
+          kind = "line";
+        }
         candidates.forEach(function (index) { candidateKinds.set(index, kind); });
       }
     }
@@ -180,18 +191,21 @@
         (v && v === highlighted ? " is-highlighted" : "") +
         (candidateKind ? " is-candidate" : "") +
         (candidateKind === "sole" ? " is-sole-candidate" : "") +
-        (candidateKind === "row" ? " is-row-candidate" : "") +
+        (candidateKind === "line" ? " is-line-candidate" : "") +
         (bad.has(i) ? " is-bad" : "") +
         (c % 3 === 2 && c < 8 ? " edge-r" : "") + (r % 3 === 2 && r < 8 ? " edge-b" : "");
       if (given[i]) button.removeAttribute("aria-keyshortcuts");
       else button.setAttribute("aria-keyshortcuts", "Shift+F10");
       var emptyLabel = candidateKind ? "候选空格 Candidate square" : "空格 Empty";
       if (candidateKind === "sole") emptyLabel = "本九宫格唯一候选空格 Only candidate square in this box";
-      else if (candidateKind === "row") emptyLabel = "本九宫格同排候选空格 Candidate in this box’s only candidate row";
+      else if (candidateKind === "line") emptyLabel = "本九宫格同行或同列候选空格 Candidate in this box’s only candidate row or column";
+      var cellMarks = marks[i];
+      if (cellMarks.size) emptyLabel += "，标记 Marks " + Array.from(cellMarks).sort().join(", ");
       var label = v ? plushLabel(v) : emptyLabel;
       if (button.getAttribute("aria-label") !== label) {
         button.setAttribute("aria-label", label);
-        button.innerHTML = v ? plushTile(v) : "";
+        if (v) button.innerHTML = plushTile(v);
+        else button.innerHTML = cellMarks.size ? markTiles(cellMarks) : "";
       }
     });
     var usedInSelectedBox = candidateHintsEl.checked && cells[selected] === 0
@@ -209,11 +223,11 @@
   }
   function selectCell(index) {
     selected = index;
-    if (cells[index]) highlighted = cells[index];
+    if (!marking && cells[index]) highlighted = cells[index];
     render();
   }
   function toggleHighlight(value) {
-    highlighted = highlighted === value ? 0 : value;
+    highlighted = marking || highlighted === value ? 0 : value;
     render();
   }
   function openContext(button, x, y, aboveY = y) {
@@ -253,6 +267,11 @@
     statusEl.innerHTML = zh + ' <span lang="en">' + en + "</span>";
   }
   function showInstructions() {
+    if (marking) {
+      setStatus("标记已开启。选中空格，再点下方或菜单里的玩偶添加数字。再点同一个玩偶可移除该数字。",
+        "Marking is on. Select an empty square, then choose a plushie below the board or in the square’s menu to add its number. Choose it again to remove that number.");
+      return;
+    }
     setStatus("高亮玩偶后，点空格可直接填入，再点同种玩偶可取消高亮。也可以先选空格，再点下方的玩偶填入。要更换玩偶，请先清除。触屏上，未高亮时轻点空格，或长按自己填过的格子，都能打开菜单。鼠标可用右键。每行、每列、每个九宫格里，九只娃娃各出现一次。",
       "With a plushie highlighted, choose an empty square to place it. Choose the same plushie again to turn off its highlight. You can also select an empty square first, then choose a plushie below the board. Erase a plushie before changing it. On a touchscreen, tap an empty square with no plushie highlighted or hold a square you filled to open its menu. With a mouse, right-click. Each row, column and box holds all nine plushies once.");
   }
@@ -266,6 +285,8 @@
   }
   function restartGame() {
     cells = solution.map(function (value, index) { return given[index] ? value : 0; });
+    marks = cells.map(function () { return new Set(); });
+    marking = false;
     selected = -1; highlighted = 0; finished = false; mistakes = 0;
     moves.length = 0;
     stopWinAnimation();
@@ -285,6 +306,7 @@
     clearInterval(timerId);
     tick();
     paletteEraseEl.remove();
+    markEl.disabled = true;
     setStatus("完成啦！九只娃娃都找到自己的位置了，用时 " + timerEl.textContent + "，放错 " + mistakes + " 次。",
       "Finished! Every plushie is home. Time " + timerEl.textContent + ", mistakes " + mistakes + ".");
     boardEl.classList.add("is-won");
@@ -349,16 +371,21 @@
     e.preventDefault();
     openContextAtCell(btn);
   });
+  function rememberMove(index) {
+    moves.push({ index: index, value: cells[index], marks: new Set(marks[index]), mistakes: mistakes });
+  }
   function changeCell(index, value) {
-    moves.push({ index: index, value: cells[index], mistakes: mistakes });
+    rememberMove(index);
     if (value && value !== solution[index]) mistakes++;
     cells[index] = value;
+    marks[index].clear();
     selectCell(index);
   }
   function undoMove() {
     var move = moves.pop();
     if (!move) return;
     cells[move.index] = move.value;
+    marks[move.index] = move.marks;
     mistakes = move.mistakes;
     if (finished) {
       startedAt += Date.now() - finishedAt;
@@ -371,7 +398,23 @@
     if (undoEl.disabled) focusSelected();
     setStatus("已撤销上一步。", "Undid the last move.");
   }
+  function toggleMark(value) {
+    if (cells[selected] !== 0) {
+      setStatus("请先选中一个空格，再添加标记。", "Select an empty square to add a mark.");
+      return;
+    }
+    rememberMove(selected);
+    var cellMarks = marks[selected];
+    if (cellMarks.has(value)) cellMarks.delete(value);
+    else cellMarks.add(value);
+    render();
+    showInstructions();
+  }
   function choosePlush(value, fromPalette = false) {
+    if (marking) {
+      toggleMark(value);
+      return;
+    }
     if (cells[selected] !== 0 || given[selected] || (fromPalette && value === highlighted)) {
       toggleHighlight(value);
       showInstructions();
@@ -435,6 +478,12 @@
   candidateHintsEl.checked = candidateHintsEl.defaultChecked;
   candidateHintsEl.addEventListener("change", render);
   undoEl.addEventListener("click", undoMove);
+  markEl.addEventListener("click", function () {
+    marking = !marking;
+    highlighted = 0;
+    render();
+    showInstructions();
+  });
   document.querySelector("[data-sudoku-new]").addEventListener("click", newGame);
   document.querySelector("[data-sudoku-restart]").addEventListener("click", restartGame);
   document.querySelector("[data-sudoku-hint]").addEventListener("click", function () {
