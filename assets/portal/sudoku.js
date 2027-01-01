@@ -20,8 +20,10 @@
   var candidateHintsEl = document.querySelector("[data-sudoku-candidate-hints]");
   var statusEl = document.querySelector("[data-sudoku-status]");
   var timerEl = document.querySelector("[data-sudoku-timer]");
+  var undoEl = document.querySelector("[data-sudoku-undo]");
   var level = "easy", solution = [], given = [], cells = [], selected = -1, highlighted = 0;
-  var startedAt = 0, timerId = null, finished = false, mistakes = 0;
+  var moves = [];
+  var startedAt = 0, finishedAt = 0, timerId = null, winAnimationId = null, finished = false, mistakes = 0;
   var press = null, openedPressId = null;
 
   // Keep each button mounted so it receives the end of a touch while the menu is open.
@@ -142,6 +144,7 @@
     var restoreFocus = boardEl.contains(focused) || contextEl.contains(focused);
     var focusedPick = paletteEl.contains(focused) ? focused.dataset.sudokuPick : undefined;
     closeContext();
+    undoEl.disabled = moves.length === 0;
     var bad = conflicts();
     var showCandidates = candidateHintsEl.checked && highlighted > 0;
     var matchingRows = new Set(), matchingCols = new Set();
@@ -153,20 +156,32 @@
         matchingCols.add(i % 9);
       }
     });
+    var candidateCounts = new Map();
+    if (showCandidates) {
+      for (var box = 0; box < 9; box++) {
+        var indices = boxCells(Math.floor(box / 3) * 27 + (box % 3) * 3);
+        if (indices.some(function (index) { return cells[index] === highlighted; })) continue;
+        var candidates = indices.filter(function (index) {
+          return !cells[index] && !matchingRows.has(Math.floor(index / 9)) && !matchingCols.has(index % 9);
+        });
+        candidates.forEach(function (index) { candidateCounts.set(index, candidates.length); });
+      }
+    }
     cells.forEach(function (v, i) {
       var button = boardEl.children[i];
       var r = Math.floor(i / 9), c = i % 9;
-      var candidate = showCandidates && !v && !matchingRows.has(r) && !matchingCols.has(c) &&
-        !boxCells(i).some(function (cell) { return cells[cell] === highlighted; });
+      var candidateCount = candidateCounts.get(i);
       button.className = "sudoku-cell" + (given[i] ? " is-given" : "") +
         (i === selected && !given[i] ? " is-selected" : "") +
         (v && v === highlighted ? " is-highlighted" : "") +
-        (candidate ? " is-candidate" : "") +
+        (candidateCount ? " is-candidate" : "") +
+        (candidateCount === 1 ? " is-sole-candidate" : "") +
         (bad.has(i) ? " is-bad" : "") +
         (c % 3 === 2 && c < 8 ? " edge-r" : "") + (r % 3 === 2 && r < 8 ? " edge-b" : "");
       if (given[i]) button.removeAttribute("aria-keyshortcuts");
       else button.setAttribute("aria-keyshortcuts", "Shift+F10");
-      var emptyLabel = candidate ? "候选空格 Candidate square" : "空格 Empty";
+      var emptyLabel = candidateCount ? "候选空格 Candidate square" : "空格 Empty";
+      if (candidateCount === 1) emptyLabel = "本九宫格唯一候选空格 Only candidate square in this box";
       var label = v ? plushLabel(v) : emptyLabel;
       if (button.getAttribute("aria-label") !== label) {
         button.setAttribute("aria-label", label);
@@ -189,6 +204,10 @@
   function selectCell(index) {
     selected = index;
     if (cells[index]) highlighted = cells[index];
+    render();
+  }
+  function toggleHighlight(value) {
+    highlighted = highlighted === value ? 0 : value;
     render();
   }
   function openContext(button, x, y, aboveY = y) {
@@ -228,16 +247,22 @@
     statusEl.innerHTML = zh + ' <span lang="en">' + en + "</span>";
   }
   function showInstructions() {
-    setStatus("选中空格后，点下方的玩偶填入。要更换玩偶，请先清除，再填入。没有选中空格时，点下方的玩偶可高亮同类。触屏可轻点空格或长按自己填过的格子打开菜单，鼠标可用右键。每行、每列、每个九宫格里，九只娃娃各出现一次。",
-      "Select an empty square, then choose a plushie below the board. To change a plushie, erase it first. With no empty square selected, choosing a plushie highlights its matches. On a touchscreen, tap an empty square or hold a square you filled to open its menu. With a mouse, right-click. Each row, column and box holds all nine plushies once.");
+    setStatus("高亮玩偶后，点空格可直接填入，再点同种玩偶可取消高亮。也可以先选空格，再点下方的玩偶填入。要更换玩偶，请先清除。触屏上，未高亮时轻点空格，或长按自己填过的格子，都能打开菜单。鼠标可用右键。每行、每列、每个九宫格里，九只娃娃各出现一次。",
+      "With a plushie highlighted, choose an empty square to place it. Choose the same plushie again to turn off its highlight. You can also select an empty square first, then choose a plushie below the board. Erase a plushie before changing it. On a touchscreen, tap an empty square with no plushie highlighted or hold a square you filled to open its menu. With a mouse, right-click. Each row, column and box holds all nine plushies once.");
   }
   function tick() {
-    var s = Math.floor((Date.now() - startedAt) / 1000);
+    var s = Math.floor(((finished ? finishedAt : Date.now()) - startedAt) / 1000);
     timerEl.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function stopWinAnimation() {
+    clearTimeout(winAnimationId);
+    boardEl.classList.remove("is-won");
   }
   function newGame() {
     makePuzzle(LEVELS[level]);
     selected = -1; highlighted = 0; finished = false; mistakes = 0;
+    moves.length = 0;
+    stopWinAnimation();
     startedAt = Date.now(); tick();
     clearInterval(timerId); timerId = setInterval(tick, 1000);
     showInstructions();
@@ -245,23 +270,32 @@
   }
   function checkWin() {
     if (cells.some(function (v, i) { return v !== solution[i]; })) return false;
-    finished = true; clearInterval(timerId);
+    finished = true;
+    finishedAt = Date.now();
+    clearInterval(timerId);
+    tick();
     paletteEraseEl.remove();
     setStatus("完成啦！九只娃娃都找到自己的位置了，用时 " + timerEl.textContent + "，放错 " + mistakes + " 次。",
       "Finished! Every plushie is home. Time " + timerEl.textContent + ", mistakes " + mistakes + ".");
     boardEl.classList.add("is-won");
-    setTimeout(function () { boardEl.classList.remove("is-won"); }, 2400);
+    winAnimationId = setTimeout(stopWinAnimation, 2400);
     return true;
   }
   boardEl.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-sudoku-cell]");
     if (!btn || finished) return;
     var index = Number(btn.dataset.sudokuCell);
-    if (e.detail > 0 && isTouch(e) && !cells[index]) {
+    if (cells[index]) {
+      selected = index;
+      toggleHighlight(cells[index]);
+    } else if (highlighted) {
+      selected = index;
+      choosePlush(highlighted);
+    } else if (e.detail > 0 && isTouch(e)) {
       openContextAtCell(btn);
-      return;
+    } else {
+      selectCell(index);
     }
-    selectCell(index);
   });
   boardEl.addEventListener("touchstart", function (e) {
     var btn = e.target.closest("[data-sudoku-cell]");
@@ -305,16 +339,35 @@
     e.preventDefault();
     openContextAtCell(btn);
   });
-  function choosePlush(value) {
-    if (cells[selected] !== 0 || given[selected]) {
-      highlighted = value;
-      render();
+  function changeCell(index, value) {
+    moves.push({ index: index, value: cells[index], mistakes: mistakes });
+    if (value && value !== solution[index]) mistakes++;
+    cells[index] = value;
+    selectCell(index);
+  }
+  function undoMove() {
+    var move = moves.pop();
+    if (!move) return;
+    cells[move.index] = move.value;
+    mistakes = move.mistakes;
+    if (finished) {
+      startedAt += Date.now() - finishedAt;
+      finished = false;
+      stopWinAnimation();
+      tick();
+      timerId = setInterval(tick, 1000);
+    }
+    selectCell(move.index);
+    if (undoEl.disabled) focusSelected();
+    setStatus("已撤销上一步。", "Undid the last move.");
+  }
+  function choosePlush(value, fromPalette = false) {
+    if (cells[selected] !== 0 || given[selected] || (fromPalette && value === highlighted)) {
+      toggleHighlight(value);
       showInstructions();
       return;
     }
-    if (value !== solution[selected]) mistakes++;
-    cells[selected] = value;
-    selectCell(selected);
+    changeCell(selected, value);
     if (checkWin()) return;
     if (value !== solution[selected]) {
       setStatus("这只娃娃好像不在这里，再看看行、列和九宫格。", "That plushie may not belong there — check its row, column and box.");
@@ -324,15 +377,14 @@
   }
   function clearSelected() {
     if (!cells[selected] || given[selected]) return;
-    cells[selected] = 0;
-    selectCell(selected);
+    changeCell(selected, 0);
     showInstructions();
   }
   function applyPick(e) {
     var btn = e.target.closest("[data-sudoku-pick]");
     if (!btn || finished) return;
     var value = Number(btn.dataset.sudokuPick);
-    if (value) choosePlush(value);
+    if (value) choosePlush(value, e.currentTarget === paletteEl);
     else clearSelected();
   }
   paletteEl.addEventListener("click", applyPick);
@@ -372,6 +424,7 @@
   });
   candidateHintsEl.checked = candidateHintsEl.defaultChecked;
   candidateHintsEl.addEventListener("change", render);
+  undoEl.addEventListener("click", undoMove);
   document.querySelector("[data-sudoku-new]").addEventListener("click", newGame);
   document.querySelector("[data-sudoku-hint]").addEventListener("click", function () {
     if (finished) return;
@@ -381,8 +434,7 @@
       return;
     }
     var idx = cells[selected] === 0 ? selected : empties[Math.floor(Math.random() * empties.length)];
-    cells[idx] = solution[idx];
-    selectCell(idx);
+    changeCell(idx, solution[idx]);
     if (!checkWin()) showInstructions();
   });
   document.addEventListener("keydown", function (e) {
