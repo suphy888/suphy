@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/assets/portal/pinyin.css">
     <link rel="stylesheet" href="/assets/portal/science.css">
     <link rel="stylesheet" href="/assets/portal/claw-machine.css?v=17">
-    <link rel="stylesheet" href="/assets/portal/sudoku.css?v=11">
+    <link rel="stylesheet" href="/assets/portal/sudoku.css?v=14">
     <link rel="stylesheet" href="/assets/settings/settings.css">
     <link rel="stylesheet" href="/assets/account/profile.css">
     <link rel="stylesheet" href="./assets/theme.css">
@@ -198,6 +198,12 @@
             <div class="sudoku-actions">
               <button type="button" class="sudoku-main" data-sudoku-new>新的一局 <span lang="en">New game</span></button>
               <button type="button" class="sudoku-plain" data-sudoku-hint>帮助 <span lang="en">Help</span></button>
+              <button type="button" class="sudoku-plain sudoku-undo" data-sudoku-undo aria-label="撤销上一步 Undo last move" title="撤销上一步 Undo last move" disabled>
+                <svg class="lucide lucide-undo-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 14-5-5 5-5"/>
+                  <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+                </svg>
+              </button>
               <span class="sudoku-timer" data-sudoku-timer>0:00</span>
             </div>
           </div>
@@ -1447,7 +1453,7 @@
     <script src="/assets/portal/claw-effects.js?v=12"></script>
     <script src="/assets/portal/star-sky.js?v=1"></script>
     <script src="/assets/portal/claw-machine.js?v=14"></script>
-    <script src="/assets/portal/sudoku.js?v=12"></script>
+    <script src="/assets/portal/sudoku.js?v=15"></script>
     <script src="/assets/portal/multiplication.js"></script>
     <script type="module" src="/assets/shell/shell.js?v=88eabd5853"></script>
   </body>
