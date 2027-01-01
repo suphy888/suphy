@@ -82,7 +82,6 @@
       else removed++;
     }
     given = puzzle.map(function (v) { return v !== 0; });
-    cells = puzzle.slice();
   }
   function plushTile(value) {
     return '<img class="sudoku-plush" src="/assets/portal/plush/' + PLUSH[value - 1][0] + '.webp" alt="">' +
@@ -156,7 +155,7 @@
         matchingCols.add(i % 9);
       }
     });
-    var candidateCounts = new Map();
+    var candidateKinds = new Map();
     if (showCandidates) {
       for (var box = 0; box < 9; box++) {
         var indices = boxCells(Math.floor(box / 3) * 27 + (box % 3) * 3);
@@ -164,24 +163,31 @@
         var candidates = indices.filter(function (index) {
           return !cells[index] && !matchingRows.has(Math.floor(index / 9)) && !matchingCols.has(index % 9);
         });
-        candidates.forEach(function (index) { candidateCounts.set(index, candidates.length); });
+        if (!candidates.length) continue;
+        var first = candidates[0], last = candidates[candidates.length - 1];
+        var kind = "regular";
+        if (candidates.length === 1) kind = "sole";
+        else if (Math.floor(first / 9) === Math.floor(last / 9) && last - first === candidates.length - 1) kind = "row";
+        candidates.forEach(function (index) { candidateKinds.set(index, kind); });
       }
     }
     cells.forEach(function (v, i) {
       var button = boardEl.children[i];
       var r = Math.floor(i / 9), c = i % 9;
-      var candidateCount = candidateCounts.get(i);
+      var candidateKind = candidateKinds.get(i);
       button.className = "sudoku-cell" + (given[i] ? " is-given" : "") +
         (i === selected && !given[i] ? " is-selected" : "") +
         (v && v === highlighted ? " is-highlighted" : "") +
-        (candidateCount ? " is-candidate" : "") +
-        (candidateCount === 1 ? " is-sole-candidate" : "") +
+        (candidateKind ? " is-candidate" : "") +
+        (candidateKind === "sole" ? " is-sole-candidate" : "") +
+        (candidateKind === "row" ? " is-row-candidate" : "") +
         (bad.has(i) ? " is-bad" : "") +
         (c % 3 === 2 && c < 8 ? " edge-r" : "") + (r % 3 === 2 && r < 8 ? " edge-b" : "");
       if (given[i]) button.removeAttribute("aria-keyshortcuts");
       else button.setAttribute("aria-keyshortcuts", "Shift+F10");
-      var emptyLabel = candidateCount ? "候选空格 Candidate square" : "空格 Empty";
-      if (candidateCount === 1) emptyLabel = "本九宫格唯一候选空格 Only candidate square in this box";
+      var emptyLabel = candidateKind ? "候选空格 Candidate square" : "空格 Empty";
+      if (candidateKind === "sole") emptyLabel = "本九宫格唯一候选空格 Only candidate square in this box";
+      else if (candidateKind === "row") emptyLabel = "本九宫格同排候选空格 Candidate in this box’s only candidate row";
       var label = v ? plushLabel(v) : emptyLabel;
       if (button.getAttribute("aria-label") !== label) {
         button.setAttribute("aria-label", label);
@@ -258,8 +264,8 @@
     clearTimeout(winAnimationId);
     boardEl.classList.remove("is-won");
   }
-  function newGame() {
-    makePuzzle(LEVELS[level]);
+  function restartGame() {
+    cells = solution.map(function (value, index) { return given[index] ? value : 0; });
     selected = -1; highlighted = 0; finished = false; mistakes = 0;
     moves.length = 0;
     stopWinAnimation();
@@ -267,6 +273,10 @@
     clearInterval(timerId); timerId = setInterval(tick, 1000);
     showInstructions();
     render();
+  }
+  function newGame() {
+    makePuzzle(LEVELS[level]);
+    restartGame();
   }
   function checkWin() {
     if (cells.some(function (v, i) { return v !== solution[i]; })) return false;
@@ -426,6 +436,7 @@
   candidateHintsEl.addEventListener("change", render);
   undoEl.addEventListener("click", undoMove);
   document.querySelector("[data-sudoku-new]").addEventListener("click", newGame);
+  document.querySelector("[data-sudoku-restart]").addEventListener("click", restartGame);
   document.querySelector("[data-sudoku-hint]").addEventListener("click", function () {
     if (finished) return;
     var empties = cells.map(function (v, i) { return v === 0 ? i : -1; }).filter(function (i) { return i >= 0; });
