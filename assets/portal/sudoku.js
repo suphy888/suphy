@@ -19,6 +19,7 @@
   var statusEl = document.querySelector("[data-sudoku-status]");
   var timerEl = document.querySelector("[data-sudoku-timer]");
   var undoEl = document.querySelector("[data-sudoku-undo]");
+  var restoreEl = document.querySelector("[data-sudoku-restore]");
   var markEl = document.querySelector("[data-sudoku-mark]");
   var helpEl = document.querySelector("[data-sudoku-help]");
   var level = "easy", solution = [], given = [], cells = [], highlighted = 0;
@@ -151,6 +152,7 @@
     var focusedPick = paletteEl.contains(focused) ? focused.dataset.sudokuPick : undefined;
     closeContext();
     undoEl.disabled = moves.length === 0;
+    restoreEl.disabled = mistakes === 0;
     markEl.disabled = finished;
     helpEl.disabled = finished;
     markEl.setAttribute("aria-pressed", String(mode === "mark"));
@@ -384,7 +386,10 @@
   }
   function changeCell(index, value) {
     var move = rememberMove(index);
-    if (value && value !== solution[index]) mistakes++;
+    if (value && value !== solution[index]) {
+      move.isMistake = true;
+      mistakes++;
+    }
     cells[index] = value;
     marks[index].clear();
     if (!value) return;
@@ -392,14 +397,15 @@
       if (marks[cell].delete(value)) move.removedMarks.push({ index: cell, value: value });
     });
   }
-  function undoMove() {
-    var move = moves.pop();
-    if (!move) return;
-    cells[move.index] = move.value;
-    marks[move.index] = move.marks;
-    move.removedMarks.forEach(function (mark) { marks[mark.index].add(mark.value); });
-    if (selectedEmpty === move.index && move.value) selectedEmpty = null;
-    mistakes = move.mistakes;
+  function rewindMoves(remaining) {
+    while (moves.length > remaining) {
+      var move = moves.pop();
+      cells[move.index] = move.value;
+      marks[move.index] = move.marks;
+      move.removedMarks.forEach(function (mark) { marks[mark.index].add(mark.value); });
+      if (selectedEmpty === move.index && move.value) selectedEmpty = null;
+      mistakes = move.mistakes;
+    }
     if (finished) {
       startedAt += Date.now() - finishedAt;
       finished = false;
@@ -407,10 +413,30 @@
       tick();
       timerId = setInterval(tick, 1000);
     }
+  }
+  function undoMove() {
+    var move = moves[moves.length - 1];
+    if (!move) return;
+    rewindMoves(moves.length - 1);
     var restoreFocus = !moves.length && document.activeElement === undoEl;
     render();
     if (restoreFocus) boardEl.children[move.index].focus({ preventScroll: true });
     setStatus("已撤销上一步。", "Undid the last move.");
+  }
+  function restoreBeforeMistake() {
+    var firstMistake = moves.findIndex(function (move) { return move.isMistake; });
+    if (firstMistake === -1) return;
+    var index = moves[firstMistake].index;
+    rewindMoves(firstMistake);
+    mode = "fill";
+    highlighted = 0;
+    selectedEmpty = index;
+    revealedIndex = null;
+    render();
+    boardEl.children[index].focus();
+    var row = Math.floor(index / 9) + 1, col = index % 9 + 1;
+    setStatus("已恢复到第一次填错前。可以从第 " + row + " 行第 " + col + " 列继续。",
+      "Restored the board to before the first mistake. Continue at row " + row + ", column " + col + ".");
   }
   function placePlush(index, value) {
     if (mode !== "mark" || index === selectedEmpty) {
@@ -431,7 +457,8 @@
     render();
     if (won) return;
     if (value !== solution[index]) {
-      setStatus("这只娃娃好像不在这里，再看看行、列和九宫格。", "That plushie may not belong there — check its row, column and box.");
+      setStatus("这只娃娃好像不在这里。点「恢复到出错前」可回到第一次填错之前。",
+        "That plushie may not belong there. Tap Restore to return to before the first mistake.");
     } else {
       showInstructions();
     }
@@ -488,6 +515,7 @@
   candidateHintsEl.checked = candidateHintsEl.defaultChecked;
   candidateHintsEl.addEventListener("change", render);
   undoEl.addEventListener("click", undoMove);
+  restoreEl.addEventListener("click", restoreBeforeMistake);
   function toggleMode(nextMode) {
     mode = mode === nextMode ? "fill" : nextMode;
     if (mode === "help") selectedEmpty = null;
