@@ -23,7 +23,7 @@
   var helpEl = document.querySelector("[data-sudoku-help]");
   var level = "easy", solution = [], given = [], cells = [], highlighted = 0;
   var marks = [], moves = [], mode = "fill";
-  var revealedIndex = null, contextIndex = null;
+  var selectedEmpty = null, revealedIndex = null, contextIndex = null;
   var startedAt = 0, finishedAt = 0, timerId = null, winAnimationId = null, finished = false, mistakes = 0;
 
   // Keep the cell buttons mounted so they retain keyboard focus as the board updates.
@@ -103,6 +103,15 @@
       return (top + Math.floor(i / 3)) * 9 + left + i % 3;
     });
   }
+  function usedAroundCell(index) {
+    var rowStart = index - index % 9, col = index % 9;
+    var used = new Set(boxCells(index).map(function (cell) { return cells[cell]; }));
+    for (var i = 0; i < 9; i++) {
+      used.add(cells[rowStart + i]);
+      used.add(cells[i * 9 + col]);
+    }
+    return used;
+  }
   function conflicts() {
     var bad = new Set();
     function scan(idxs) {
@@ -120,12 +129,13 @@
     }
     return bad;
   }
-  function pickButton(value, remaining) {
+  function pickButton(value, remaining, candidate = false) {
     var inPalette = remaining !== undefined;
     var active = inPalette && value === highlighted;
     var label = plushLabel(value) + (inPalette ? "，剩余 " + remaining + " 格" : "") +
-      (active ? "，已高亮 Highlighted" : "");
-    var classes = "sudoku-pick" + (remaining === 0 ? " is-done" : "") + (active ? " is-highlighted" : "");
+      (active ? "，已高亮 Highlighted" : "") + (candidate ? "，可填入选中格 Candidate for the selected square" : "");
+    var classes = "sudoku-pick" + (remaining === 0 ? " is-done" : "") +
+      (active ? " is-highlighted" : "") + (candidate ? " is-candidate" : "");
     var pressed = inPalette ? ' aria-pressed="' + active + '"' : "";
     return '<button type="button" class="' + classes +
       '" data-sudoku-pick="' + value + '" aria-label="' + label + '"' + pressed + '>' +
@@ -178,9 +188,11 @@
     cells.forEach(function (v, i) {
       var button = boardEl.children[i];
       var r = Math.floor(i / 9), c = i % 9;
+      var selected = i === selectedEmpty;
       var revealed = i === revealedIndex;
       var candidateKind = revealed ? undefined : candidateKinds.get(i);
       button.className = "sudoku-cell" + (given[i] ? " is-given" : "") +
+        (selected ? " is-selected" : "") +
         (revealed ? " is-answer" : "") +
         (!revealed && v && v === highlighted ? " is-highlighted" : "") +
         (candidateKind ? " is-candidate" : "") +
@@ -193,6 +205,7 @@
       var emptyLabel = candidateKind ? "候选空格 Candidate square" : "空格 Empty";
       if (candidateKind === "sole") emptyLabel = "本九宫格唯一候选空格 Only candidate square in this box";
       else if (candidateKind === "line") emptyLabel = "本九宫格同行或同列候选空格 Candidate in this box’s only candidate row or column";
+      if (selected) emptyLabel += "，已选中 Selected";
       var cellMarks = marks[i];
       if (cellMarks.size) emptyLabel += "，标记 Marks " + Array.from(cellMarks).sort().join(", ");
       var label = v ? plushLabel(v) : emptyLabel;
@@ -204,16 +217,19 @@
         else button.innerHTML = cellMarks.size ? markTiles(cellMarks) : "";
       }
     });
+    var usedAroundSelection = candidateHintsEl.checked && selectedEmpty !== null ? usedAroundCell(selectedEmpty) : null;
     paletteEl.innerHTML = PLUSH.map(function (_, i) {
       var value = i + 1;
       var remaining = Math.max(0, 9 - (counts[value] || 0));
-      return '<div class="sudoku-palette-item">' + pickButton(value, remaining) +
+      var candidate = remaining > 0 && usedAroundSelection !== null && !usedAroundSelection.has(value);
+      return '<div class="sudoku-palette-item">' + pickButton(value, remaining, candidate) +
         '<span class="sudoku-pick-remaining">' + remaining + '</span></div>';
     }).join("");
     if (contextCell) contextCell.focus({ preventScroll: true });
     else if (focusedPick !== undefined) paletteEl.querySelector('[data-sudoku-pick="' + focusedPick + '"]').focus({ preventScroll: true });
   }
   function toggleHighlight(value) {
+    selectedEmpty = null;
     highlighted = highlighted === value ? 0 : value;
     render();
   }
@@ -251,12 +267,12 @@
       return;
     }
     if (mode === "mark") {
-      setStatus("标记已开启。高亮一只娃娃后，点空格添加它的数字，再点同一格移除该数字。",
-        "Mark is on. Highlight a plushie, then tap an empty square to add its number. Tap the same square again to remove that number.");
+      setStatus("标记已开启。可以先选空格再点底栏娃娃，也可以先高亮娃娃再点空格。再点同一格移除该数字。",
+        "Mark is on. Select an empty square and pick a plushie below, or highlight a plushie first and then tap an empty square. Tap the same square again to remove its number.");
       return;
     }
-    setStatus("点娃娃切换高亮，点空格填入。点已高亮的自填娃娃清除它，再点底栏同种娃娃取消高亮。每行、每列、每个九宫格里，九只娃娃各出现一次。",
-      "Tap a plushie to highlight it, then tap an empty square to place it. Tap a highlighted plushie you placed to erase it. Tap the same plushie in the tray to turn off its highlight. Each row, column and box holds all nine plushies once.");
+    setStatus("可以先选空格再点底栏娃娃，也可以先高亮娃娃再点空格填入。点已高亮的自填娃娃清除它，再点底栏同种娃娃取消高亮。每行、每列、每个九宫格里，九只娃娃各出现一次。",
+      "Select an empty square and pick a plushie below, or highlight a plushie first and then tap an empty square to place it. Tap a highlighted plushie you placed to erase it. Tap the same plushie in the tray to turn off its highlight. Each row, column and box holds all nine plushies once.");
   }
   function tick() {
     var s = Math.floor(((finished ? finishedAt : Date.now()) - startedAt) / 1000);
@@ -270,6 +286,7 @@
     cells = solution.map(function (value, index) { return given[index] ? value : 0; });
     marks = cells.map(function () { return new Set(); });
     mode = "fill";
+    selectedEmpty = null;
     revealedIndex = null;
     highlighted = 0; finished = false; mistakes = 0;
     moves.length = 0;
@@ -307,7 +324,12 @@
       setStatus("第 " + row + " 行第 " + col + " 列的正确答案是 " + answer[1] + "（" + value + "）。",
         "The answer for row " + row + ", column " + col + " is " + answer[2] + " (" + value + ").");
     } else if (!cells[index]) {
-      if (highlighted) placePlush(index, highlighted);
+      if (highlighted) {
+        placePlush(index, highlighted);
+      } else {
+        selectedEmpty = index;
+        render();
+      }
     } else if (cells[index] === highlighted) {
       clearCell(index);
     } else {
@@ -354,19 +376,29 @@
     }
   });
   function rememberMove(index) {
-    moves.push({ index: index, value: cells[index], marks: new Set(marks[index]), mistakes: mistakes });
+    var move = {
+      index: index, value: cells[index], marks: new Set(marks[index]), removedMarks: [], mistakes: mistakes
+    };
+    moves.push(move);
+    return move;
   }
   function changeCell(index, value) {
-    rememberMove(index);
+    var move = rememberMove(index);
     if (value && value !== solution[index]) mistakes++;
     cells[index] = value;
     marks[index].clear();
+    if (!value) return;
+    boxCells(index).forEach(function (cell) {
+      if (marks[cell].delete(value)) move.removedMarks.push({ index: cell, value: value });
+    });
   }
   function undoMove() {
     var move = moves.pop();
     if (!move) return;
     cells[move.index] = move.value;
     marks[move.index] = move.marks;
+    move.removedMarks.forEach(function (mark) { marks[mark.index].add(mark.value); });
+    if (selectedEmpty === move.index && move.value) selectedEmpty = null;
     mistakes = move.mistakes;
     if (finished) {
       startedAt += Date.now() - finishedAt;
@@ -381,6 +413,10 @@
     setStatus("已撤销上一步。", "Undid the last move.");
   }
   function placePlush(index, value) {
+    if (mode !== "mark" || index === selectedEmpty) {
+      selectedEmpty = null;
+      highlighted = value;
+    }
     if (mode === "mark") {
       rememberMove(index);
       var cellMarks = marks[index];
@@ -391,7 +427,6 @@
       return;
     }
     changeCell(index, value);
-    highlighted = value;
     var won = checkWin();
     render();
     if (won) return;
@@ -410,7 +445,9 @@
   paletteEl.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-sudoku-pick]");
     if (!btn || finished) return;
-    toggleHighlight(Number(btn.dataset.sudokuPick));
+    var value = Number(btn.dataset.sudokuPick);
+    if (selectedEmpty !== null) placePlush(selectedEmpty, value);
+    else toggleHighlight(value);
   });
   contextPicksEl.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-sudoku-pick]");
@@ -453,6 +490,7 @@
   undoEl.addEventListener("click", undoMove);
   function toggleMode(nextMode) {
     mode = mode === nextMode ? "fill" : nextMode;
+    if (mode === "help") selectedEmpty = null;
     revealedIndex = null;
     render();
     showInstructions();
