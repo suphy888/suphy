@@ -227,7 +227,7 @@
     render();
   }
   function toggleHighlight(value) {
-    highlighted = marking || highlighted === value ? 0 : value;
+    highlighted = highlighted === value ? 0 : value;
     render();
   }
   function openContext(button, x, y, aboveY = y) {
@@ -268,12 +268,12 @@
   }
   function showInstructions() {
     if (marking) {
-      setStatus("标记已开启。选中空格，再点下方或菜单里的玩偶添加数字。再点同一个玩偶可移除该数字。",
-        "Marking is on. Select an empty square, then choose a plushie below the board or in the square’s menu to add its number. Choose it again to remove that number.");
+      setStatus("标记已开启。高亮玩偶后，点空格即可标记。也可以先选空格，再点下方或菜单里的玩偶。再次点击下方高亮的玩偶，可移除所选格里的对应标记。",
+        "Marking is on. Highlight a plushie, then tap an empty square to add its mark. You can also select an empty square first and choose a plushie below the board or from the square’s menu. Tap the highlighted plushie below the board again to remove its mark from the selected square.");
       return;
     }
-    setStatus("高亮玩偶后，点空格可直接填入，再点同种玩偶可取消高亮。也可以先选空格，再点下方的玩偶填入。要更换玩偶，请先清除。触屏上，未高亮时轻点空格，或长按自己填过的格子，都能打开菜单。鼠标可用右键。每行、每列、每个九宫格里，九只娃娃各出现一次。",
-      "With a plushie highlighted, choose an empty square to place it. Choose the same plushie again to turn off its highlight. You can also select an empty square first, then choose a plushie below the board. Erase a plushie before changing it. On a touchscreen, tap an empty square with no plushie highlighted or hold a square you filled to open its menu. With a mouse, right-click. Each row, column and box holds all nine plushies once.");
+    setStatus("高亮玩偶后，点空格可直接填入。也可以先选空格，再点下方的玩偶填入。再次点击下方高亮的玩偶，可清除所选格里自己填入的同款玩偶。触屏上，未高亮时轻点空格，或长按自己填过的格子，都能打开菜单。鼠标可用右键。每行、每列、每个九宫格里，九只娃娃各出现一次。",
+      "With a plushie highlighted, tap an empty square to place it. You can also select an empty square first and choose a plushie below the board. Tap the highlighted plushie below the board again to erase it from the selected square if you placed it there. On a touchscreen, tap an empty square with no plushie highlighted or hold a square you filled to open its menu. With a mouse, right-click. Each row, column and box holds all nine plushies once.");
   }
   function tick() {
     var s = Math.floor(((finished ? finishedAt : Date.now()) - startedAt) / 1000);
@@ -322,7 +322,8 @@
       toggleHighlight(cells[index]);
     } else if (highlighted) {
       selected = index;
-      choosePlush(highlighted);
+      if (marking && marks[index].has(highlighted)) render();
+      else choosePlush(highlighted);
     } else if (e.detail > 0 && isTouch(e)) {
       openContextAtCell(btn);
     } else {
@@ -403,6 +404,7 @@
       setStatus("请先选中一个空格，再添加标记。", "Select an empty square to add a mark.");
       return;
     }
+    highlighted = value;
     rememberMove(selected);
     var cellMarks = marks[selected];
     if (cellMarks.has(value)) cellMarks.delete(value);
@@ -410,12 +412,12 @@
     render();
     showInstructions();
   }
-  function choosePlush(value, fromPalette = false) {
+  function choosePlush(value) {
     if (marking) {
       toggleMark(value);
       return;
     }
-    if (cells[selected] !== 0 || given[selected] || (fromPalette && value === highlighted)) {
+    if (cells[selected] !== 0) {
       toggleHighlight(value);
       showInstructions();
       return;
@@ -433,12 +435,30 @@
     changeCell(selected, 0);
     showInstructions();
   }
+  function choosePalettePlush(value) {
+    if (value === highlighted) {
+      if (marking && marks[selected]?.has(value)) {
+        toggleMark(value);
+        return;
+      }
+      if (!marking && cells[selected] === value && !given[selected]) {
+        clearSelected();
+        return;
+      }
+    } else if (cells[selected] === 0) {
+      choosePlush(value);
+      return;
+    }
+    toggleHighlight(value);
+    showInstructions();
+  }
   function applyPick(e) {
     var btn = e.target.closest("[data-sudoku-pick]");
     if (!btn || finished) return;
     var value = Number(btn.dataset.sudokuPick);
-    if (value) choosePlush(value, e.currentTarget === paletteEl);
-    else clearSelected();
+    if (!value) clearSelected();
+    else if (e.currentTarget === paletteEl) choosePalettePlush(value);
+    else choosePlush(value);
   }
   paletteEl.addEventListener("click", applyPick);
   contextPicksEl.addEventListener("click", applyPick);
@@ -480,7 +500,6 @@
   undoEl.addEventListener("click", undoMove);
   markEl.addEventListener("click", function () {
     marking = !marking;
-    highlighted = 0;
     render();
     showInstructions();
   });
