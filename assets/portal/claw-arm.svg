@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-45 -30 155 185" width="155" height="185">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="-30" y1="70" x2="22" y2="52">
+      <stop offset="0" stop-color="#6b4207"/>
+      <stop offset=".16" stop-color="#c98a17"/>
+      <stop offset=".34" stop-color="#ffe894"/>
+      <stop offset=".44" stop-color="#fffdeb"/>
+      <stop offset=".56" stop-color="#f3bd3a"/>
+      <stop offset=".78" stop-color="#a96a0c"/>
+      <stop offset=".9" stop-color="#dca23a"/>
+      <stop offset="1" stop-color="#6b4207"/>
+    </linearGradient>
+    <linearGradient id="h" gradientUnits="userSpaceOnUse" x1="46" y1="150" x2="60" y2="112">
+      <stop offset="0" stop-color="#6b4207"/>
+      <stop offset=".16" stop-color="#c98a17"/>
+      <stop offset=".34" stop-color="#ffe894"/>
+      <stop offset=".44" stop-color="#fffdeb"/>
+      <stop offset=".56" stop-color="#f3bd3a"/>
+      <stop offset=".78" stop-color="#a96a0c"/>
+      <stop offset=".9" stop-color="#dca23a"/>
+      <stop offset="1" stop-color="#6b4207"/>
+    </linearGradient>
+    <radialGradient id="b" cx=".36" cy=".3" r=".8">
+      <stop offset="0" stop-color="#fffef0"/>
+      <stop offset=".35" stop-color="#ffdc70"/>
+      <stop offset=".75" stop-color="#c98414"/>
+      <stop offset="1" stop-color="#6b4207"/>
+    </radialGradient>
+  </defs>
+  <path d="M-15 -8C-42 40 -38 98 8 126C36 143 72 150 100 145C78 134 54 124 38 108C8 80 2 42 17 0Z" fill="url(#g)" stroke="#5a3605" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M2 116C10 125 36 143 98 144C76 134 54 124 39 109C30 101 22 90 17 80Z" fill="url(#h)"/>
+  <path d="M-15 14C-27 52 -21 92 12 115C26 125 42 131 58 134" fill="none" stroke="#fffef0" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+  <circle cx="0" cy="0" r="17" fill="url(#b)" stroke="#5a3605" stroke-width="3"/>
+  <path d="M-7.65 5.949999999999999L7.65 -5.949999999999999" stroke="#7a4b08" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
