@@ -6,6 +6,7 @@
   --sudoku-ink: #e9fff7;
   --sudoku-muted: #b4cfc4;
   --sudoku-gold: #f2c14e;
+  --sudoku-answer: #9bdfff;
   --sudoku-orange: #ffa14e;
   --sudoku-highlight-fill: color-mix(in srgb, var(--sudoku-orange) 28%, #15332a);
   --sudoku-error: #ff9ca9;
@@ -85,9 +86,8 @@
 .sudoku-cell > .sudoku-plush[src$="/frog.webp"] { transform: translateY(-1.75%); }
 .sudoku-cell.edge-r { border-right: 3px solid var(--sudoku-box-line); }
 .sudoku-cell.edge-b { border-bottom: 3px solid var(--sudoku-box-line); }
-.sudoku-cell.is-given { background: #15332a; cursor: default; }
+.sudoku-cell.is-given { background: #15332a; }
 .sudoku-cell.is-bad { background: #41242d; box-shadow: inset 0 0 0 1.5px var(--sudoku-error); }
-.sudoku-cell.is-bad.is-selected { box-shadow: none; }
 .sudoku-cell.is-bad::before {
   content: "×";
   position: absolute;
@@ -97,8 +97,8 @@
   color: var(--sudoku-error);
   font: 800 clamp(.65rem, 1.9vw, 1rem)/1 sans-serif;
 }
-.sudoku-cell:is(.is-selected, .is-highlighted, .is-candidate, :focus-visible) { isolation: isolate; }
-.sudoku-cell:is(.is-selected, .is-highlighted, .is-candidate, :focus-visible)::after {
+.sudoku-cell:is(.is-answer, .is-highlighted, .is-candidate, :focus-visible) { isolation: isolate; }
+.sudoku-cell:is(.is-answer, .is-highlighted, .is-candidate, :focus-visible)::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -106,14 +106,13 @@
   border-radius: .4rem;
   pointer-events: none;
 }
-.sudoku-cell.is-selected::after { background: #20523e; box-shadow: inset 0 0 0 2px var(--sudoku-mint); }
 .sudoku-cell:is(.is-highlighted, .is-candidate)::after { background: var(--sudoku-highlight-fill); }
 .sudoku-cell.is-line-candidate::after { background: color-mix(in srgb, var(--sudoku-orange) 60%, #15332a); }
 .sudoku-cell.is-sole-candidate::after { background: color-mix(in srgb, var(--sudoku-orange) 74%, #15332a); }
 .sudoku-cell.is-highlighted::after { border: 2px solid var(--sudoku-orange); }
-.sudoku-cell.is-bad.is-selected::after {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--sudoku-mint), inset 0 0 0 4px var(--sudoku-error);
+.sudoku-cell.is-answer::after {
+  background: #18374b;
+  border: 2px solid var(--sudoku-answer);
 }
 .sudoku-cell.is-bad.is-highlighted::after { background: color-mix(in srgb, var(--sudoku-orange) 28%, transparent); }
 .sudoku-cell:focus-visible::after { outline: 2px solid var(--sudoku-gold); }
@@ -128,7 +127,7 @@
   font-weight: 700;
   line-height: 1.2;
 }
-.sudoku-cell.is-selected .sudoku-num { color: var(--sudoku-mint); }
+.sudoku-cell.is-answer .sudoku-num { color: var(--sudoku-answer); }
 .sudoku-cell.is-bad .sudoku-num { color: var(--sudoku-error); }
 .sudoku-marks {
   position: absolute;
@@ -168,6 +167,11 @@
   color: var(--sudoku-deep);
   background: var(--sudoku-mint);
 }
+.sudoku-help[aria-pressed="true"] {
+  border-color: var(--sudoku-answer);
+  color: var(--sudoku-deep);
+  background: var(--sudoku-answer);
+}
 .sudoku-levels small { display: block; font-weight: 400; }
 .sudoku-hint-switch {
   display: flex;
@@ -201,11 +205,10 @@
 
 .sudoku-palette {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: clamp(.25rem, .8vw, .45rem);
 }
 .sudoku-palette-item { display: grid; gap: .15rem; min-width: 0; }
-.sudoku-palette > .sudoku-erase { align-self: start; }
 .sudoku-pick-remaining {
   color: var(--ink);
   font-size: 1rem;
@@ -224,7 +227,6 @@
 .sudoku-pick:hover { border-color: var(--sudoku-mint); background: #20523e; }
 .sudoku-pick.is-done { opacity: .35; }
 .sudoku-pick.is-done + .sudoku-pick-remaining { color: var(--ink-soft); }
-.sudoku-pick.is-candidate + .sudoku-pick-remaining { color: var(--accent); }
 .sudoku-palette .sudoku-pick.is-highlighted {
   border-color: var(--sudoku-orange);
   box-shadow: inset 0 0 0 1px var(--sudoku-orange);
@@ -261,7 +263,7 @@
   padding: 0;
 }
 .sudoku-undo .lucide { width: 1.25rem; height: 1.25rem; }
-.sudoku-undo:disabled, .sudoku-mark:disabled { opacity: .45; cursor: default; }
+.sudoku-undo:disabled, .sudoku-mark:disabled, .sudoku-help:disabled { opacity: .45; cursor: default; }
 .sudoku-timer {
   padding: .2rem .7rem;
   color: var(--sudoku-mint);
